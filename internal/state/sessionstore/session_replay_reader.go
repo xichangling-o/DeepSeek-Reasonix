@@ -20,7 +20,13 @@ type sessionRecordReader struct {
 }
 
 func newSessionRecordReader(r io.Reader, path string, maxBytes int64) *sessionRecordReader {
-	return &sessionRecordReader{reader: bufio.NewReader(r), path: path, maxBytes: maxBytes}
+	return newSessionRecordReaderAt(r, path, maxBytes, 0)
+}
+
+// newSessionRecordReaderAt starts the byte budget and the damage offsets at
+// base, so a replay that begins mid-log reports absolute positions.
+func newSessionRecordReaderAt(r io.Reader, path string, maxBytes, base int64) *sessionRecordReader {
+	return &sessionRecordReader{reader: bufio.NewReader(r), path: path, maxBytes: maxBytes, offset: base}
 }
 
 func (r *sessionRecordReader) readByte() (byte, error) {

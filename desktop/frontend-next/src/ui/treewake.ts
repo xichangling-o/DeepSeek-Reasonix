@@ -1,16 +1,20 @@
-const WAKE_WINDOW_MS = 1_000;
 const WAKE_SETTLE_MS = 100;
+// Switching focus between two windows fired a full server round (~2s of
+// /runtimes and /tree) per switch. Wakes within this interval keep the last
+// read; real tree changes still arrive through onTreeChanged, ungated.
+const WAKE_MIN_INTERVAL_MS = 10_000;
 
 export function watchTreeWake(refresh: () => void): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let next = 0;
+  let last = Number.NEGATIVE_INFINITY;
   const wake = () => {
     if (document.visibilityState !== "visible" || timer !== undefined) return;
+    if (Date.now() - last < WAKE_MIN_INTERVAL_MS) return;
     timer = setTimeout(() => {
       timer = undefined;
-      next = Date.now() + WAKE_WINDOW_MS;
+      last = Date.now();
       refresh();
-    }, Math.max(WAKE_SETTLE_MS, next - Date.now()));
+    }, WAKE_SETTLE_MS);
   };
   window.addEventListener("focus", wake);
   window.addEventListener("online", wake);

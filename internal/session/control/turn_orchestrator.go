@@ -132,8 +132,8 @@ func (o *turnOrchestrator) runSubagentSkillTurns(ctx context.Context, skills []s
 	}
 	if c.hooks.Enabled() {
 		c.mu.Lock()
-		c.turn++
-		turn := c.turn
+		c.turnProgress.count++
+		turn := c.turnProgress.count
 		c.mu.Unlock()
 		if block, _ := c.hooks.PromptSubmit(ctx, input, turn); block {
 			return nil
@@ -236,8 +236,8 @@ func (o *turnOrchestrator) runOrchestratedTurn(ctx context.Context, turn orchest
 	// aborts before any model call; Stop fires once when the turn returns.
 	if c.hooks.Enabled() {
 		c.mu.Lock()
-		c.turn++
-		turn := c.turn
+		c.turnProgress.count++
+		turn := c.turnProgress.count
 		c.mu.Unlock()
 		if block, _ := c.hooks.PromptSubmit(ctx, input, turn); block {
 			return nil // the hook's notify callback already surfaced the reason

@@ -8,10 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"reasonix/internal/contract/config"
+	"reasonix/internal/ext/pluginpkg"
 	"reasonix/internal/ext/theme"
 )
 
@@ -41,25 +45,61 @@ type themeView struct {
 	Warnings []string `json:"warnings,omitempty"`
 }
 
-// The list carries every pack's full token set, not just the active one's. A
-// picker that has to fetch a pack before it can preview it cannot preview on
-// hover, and the whole payload is a few hundred colours.
+// The list carries every pack's full token set so a picker can preview on
+// hover, and the settings surface reads it every few seconds: a rebuild is
+// ~240ms on a real install. A signature of everything the list derives from —
+// the user config, the theme packs dir with each manifest, the plugin packages
+// that ship themes — gates a cached copy; any install, removal or edit changes it.
+var themeListCache struct {
+	mu    sync.Mutex
+	sig   string
+	views []themeView
+}
+
+func themeListSignature() string {
+	paths := []string{config.UserConfigPath()}
+	if dir := theme.Dir(); dir != "" {
+		paths = append(paths, dir)
+		if entries, err := os.ReadDir(dir); err == nil {
+			for _, e := range entries {
+				if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+					continue
+				}
+				paths = append(paths, filepath.Join(dir, e.Name(), "theme.json"))
+			}
+		}
+	}
+	home := config.RootDir(config.RootHome)
+	paths = append(paths, pluginpkg.PluginsDir(home), filepath.Join(home, "plugin-packages.json"))
+	return pathsSignature(paths...)
+}
+
 func (s *Server) themes(w http.ResponseWriter, r *http.Request) {
-	active := ""
-	if cfg, err := config.Load(); err == nil {
-		active = strings.TrimSpace(cfg.Desktop.ThemePack)
+	sig := themeListSignature()
+	themeListCache.mu.Lock()
+	cached := themeListCache.sig == sig
+	views := themeListCache.views
+	themeListCache.mu.Unlock()
+	if !cached {
+		active := ""
+		if cfg, err := config.Load(); err == nil {
+			active = strings.TrimSpace(cfg.Desktop.ThemePack)
+		}
+		packs := theme.List()
+		views = make([]themeView, 0, len(packs))
+		for _, p := range packs {
+			views = append(views, themeView{
+				ID: p.ID, Name: p.Name, Author: p.Author, Description: p.Description,
+				Active: p.ID == active, Tokens: p.Tokens,
+				Background: p.Background, Sky: p.Sky, HasPreview: p.HasPreview, Removable: p.Removable,
+				Warnings: p.Warnings,
+			})
+		}
+		themeListCache.mu.Lock()
+		themeListCache.sig, themeListCache.views = sig, views
+		themeListCache.mu.Unlock()
 	}
-	packs := theme.List()
-	out := make([]themeView, 0, len(packs))
-	for _, p := range packs {
-		out = append(out, themeView{
-			ID: p.ID, Name: p.Name, Author: p.Author, Description: p.Description,
-			Active: p.ID == active, Tokens: p.Tokens,
-			Background: p.Background, Sky: p.Sky, HasPreview: p.HasPreview, Removable: p.Removable,
-			Warnings: p.Warnings,
-		})
-	}
-	writeJSONCached(w, r, out)
+	writeJSONCached(w, r, views)
 }
 
 // An empty id is the default appearance, which is a real choice rather than a

@@ -15,6 +15,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"net/http/pprof"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -267,6 +268,7 @@ func run(lease io.Reader, handshakeTo, logs io.Writer, page string, shell shellI
 		fmt.Fprintln(logs, "reasonix-studio-host:", err)
 		return 1
 	}
+	serveDebugProfiles(ctx, logs)
 	// The credential-writing setup surface opens only on a loopback address,
 	// and this is the first host that has one to show it.
 	hub.EnableProviderSetupForListener(bound.listener.Addr().String())
@@ -319,6 +321,38 @@ func bind(next http.Handler) (*bound, error) {
 // nothing here changes what the hub's own auth and CSRF middleware do.
 func (b *bound) serve(ctx context.Context) error {
 	return serve.RunGracefulHandler(ctx, b.listener, b.handler)
+}
+
+// serveDebugProfiles opens the un-gated pprof endpoint when the process was
+// started with REASONIX_DEBUG_PPROF=1: the main listener's loopback credential
+// is what an external profiler cannot answer, so the profiles get their own
+// 127.0.0.1 port, named in the log. The main gate stays untouched, and the
+// whole listener runs beside startup — the handshake must never wait on it.
+func serveDebugProfiles(ctx context.Context, logs io.Writer) {
+	if os.Getenv("REASONIX_DEBUG_PPROF") != "1" {
+		return
+	}
+	go func() {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/debug/pprof/", pprof.Index)
+		mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+		mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+		mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+		mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			fmt.Fprintf(logs, "reasonix-studio-host: pprof listener: %v\n", err)
+			return
+		}
+		fmt.Fprintf(logs, "reasonix-studio-host: pprof at http://%s/debug/pprof/\n", ln.Addr())
+		go func() {
+			<-ctx.Done()
+			_ = ln.Close()
+		}()
+		if err := http.Serve(ln, mux); err != http.ErrServerClosed {
+			fmt.Fprintf(logs, "reasonix-studio-host: pprof server: %v\n", err)
+		}
+	}()
 }
 
 // launchCredential mints what this launch is guarded by. Never read from

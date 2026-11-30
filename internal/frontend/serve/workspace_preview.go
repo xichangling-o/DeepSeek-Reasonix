@@ -16,6 +16,23 @@ func (s *Server) workspacePreviewRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /workspace/preview/content", s.workspacePreviewContent)
 }
 
+// registerWorkspaceRoutes mounts the workspace file, preparation and preview
+// routes.
+func (s *Server) registerWorkspaceRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /workspace", s.workspace)
+	mux.HandleFunc("POST /workspace/prepare", s.startWorkspacePreparation)
+	mux.HandleFunc("GET /workspace/prepare/{id}", s.readWorkspacePreparation)
+	mux.HandleFunc("POST /workspace/prepare/{id}/cancel", s.readWorkspacePreparation)
+	mux.HandleFunc("GET /workspace/files", s.workspaceFiles)
+	mux.HandleFunc("GET /workspace/file", s.workspaceFileRead)
+	s.workspacePreviewRoutes(mux)
+	mux.HandleFunc("GET /workspace/image", s.workspaceImage)
+	mux.HandleFunc("PUT /workspace/file", s.workspaceFileWrite)
+	mux.HandleFunc("POST /workspace/editor", s.openInEditor)
+	mux.HandleFunc("POST /workspace/open-document", s.openDocument)
+	mux.HandleFunc("GET /workspace/locate", s.workspaceLocate)
+}
+
 func refusePreview(w http.ResponseWriter, err error) {
 	code, status := "workspace.preview_failed", http.StatusInternalServerError
 	for _, candidate := range []struct {

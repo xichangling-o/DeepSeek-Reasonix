@@ -8,7 +8,7 @@ import { PeerSettings } from "./PeerSettings";
 import { usePeers } from "./usePeers";
 import type { PeersSettingsStore } from "./usePeersSettings";
 
-const POLL_MS = 2000;
+const POLL_MS = 10_000;
 
 export function PeerMessages({ port, settings }: { port: AgentPort; settings: PeersSettingsStore }) {
   const { state, failed, refresh } = usePeers(port, POLL_MS);

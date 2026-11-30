@@ -243,6 +243,31 @@ func TestPluginSkillShortAliasIsHiddenAndProjectSkillKeepsShortName(t *testing.T
 	}
 }
 
+func TestPluginSkillRootIgnoresMarkerlessCompanionDocs(t *testing.T) {
+	home := testenv.TempDir(t)
+	skillDir := testenv.TempDir(t)
+	writeSkill(t, skillDir, "SKILL.md", "---\nname: writing-for-agents\ndescription: Write agent documents\n---\nbody")
+	writeSkill(t, skillDir, "SKILL-MECHANICS.md", "# Skill mechanics\ncompanion reference without frontmatter")
+
+	var stderr bytes.Buffer
+	st := New(Options{
+		HomeDir:         home,
+		CustomPaths:     []string{skillDir},
+		PluginPaths:     map[string][]string{config.CanonicalSkillPath(skillDir): {"mattpocock-skills"}},
+		DisableBuiltins: true,
+		Stderr:          &stderr,
+	})
+	if sk, ok := st.Read("writing-for-agents"); !ok || sk.Description != "Write agent documents" {
+		t.Fatalf("the declared skill should load: %+v, %v", sk, ok)
+	}
+	if _, ok := st.Read("SKILL-MECHANICS"); ok {
+		t.Fatal("a frontmatter-less companion doc must not load as a skill")
+	}
+	if strings.Count(stderr.String(), "has no description") != 0 {
+		t.Fatalf("companion doc should not warn:\n%s", stderr.String())
+	}
+}
+
 func TestListDecodesGB18030SkillFile(t *testing.T) {
 	home := testenv.TempDir(t)
 	root := testenv.TempDir(t)

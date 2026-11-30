@@ -62,7 +62,7 @@ describe("a sub-agent run read from the kernel's record", () => {
     expect(calls.length).toBe(settled);
   });
 
-  it("reads further pages straight away when the run holds more than one page", async () => {
+  it("reads further pages on its own when the run holds more than one page", async () => {
     const { port, calls } = reader([
       page([say("one", 1)], 0, { total: 2 }),
       page([say("two", 2)], 1, { live: false, run: run({ state: "completed" }) }),
@@ -82,6 +82,20 @@ describe("a sub-agent run read from the kernel's record", () => {
     const { port } = reader([page([say("x", 1)], 0)]);
     render(<AgentRunView port={port} run={{ ref: "sa_1", name: "audit" }} shown={false} />);
     expect(port.subagentTranscript).not.toHaveBeenCalled();
+  });
+
+  it("holds the live poll while the window is hidden and resumes when it shows", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const visible = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const { port, calls } = reader([page([say("first", 1)], 0)]);
+    render(<AgentRunView port={port} run={{ ref: "sa_1", name: "audit" }} shown />);
+    await screen.findByText(/first/);
+    const settled = calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000); });
+    expect(calls.length).toBe(settled);
+    visible.mockReturnValue("visible");
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(calls.length).toBe(settled + 1);
   });
 });
 

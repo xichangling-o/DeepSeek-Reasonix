@@ -3,7 +3,7 @@ import type { AgentPort, PeerProject } from "../port/port";
 import { HeldPeerMessage } from "./HeldPeerMessage";
 import { usePeers } from "./usePeers";
 
-const POLL_MS = 3000;
+const POLL_MS = 10_000;
 
 export function PeerHeldBar({ port, project }: { port: AgentPort; project?: PeerProject }) {
   const { state, refresh } = usePeers(port, POLL_MS);

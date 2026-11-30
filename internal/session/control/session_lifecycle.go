@@ -43,11 +43,11 @@ func (c *Controller) sessionRecoveredHandler() func(SessionRecoveryInfo) error {
 func (c *Controller) maybeSessionStart(ctx context.Context) {
 	c.hooks.SetSessionID(c.parentSessionID())
 	c.mu.Lock()
-	if c.startedOnce {
+	if c.turnProgress.started {
 		c.mu.Unlock()
 		return
 	}
-	c.startedOnce = true
+	c.turnProgress.started = true
 	c.mu.Unlock()
 	c.enqueueHookContexts(c.hooks.SessionStart(ctx))
 	c.extensionSessionEvent(extension.PointSessionStart, dispatch.PhaseStart, c.SessionPath())
@@ -125,7 +125,7 @@ func (c *Controller) NewSession() error {
 	// on the NEW path (rebindCheckpoints just moved it).
 	c.ClearGoal()
 	c.mu.Lock()
-	c.startedOnce = true // NewSession fires SessionStart itself; don't re-fire on the next turn
+	c.turnProgress.started = true // NewSession fires SessionStart itself; don't re-fire on the next turn
 	c.mu.Unlock()
 	c.hooks.SetSessionID(c.parentSessionID())
 	c.enqueueHookContexts(c.hooks.SessionStart(context.Background(), "clear"))
@@ -211,7 +211,7 @@ func (c *Controller) ClearSession() error {
 	// Same contract as NewSession: the fresh session starts with no active goal.
 	c.ClearGoal()
 	c.mu.Lock()
-	c.startedOnce = true
+	c.turnProgress.started = true
 	c.mu.Unlock()
 	c.hooks.SetSessionID(c.parentSessionID())
 	c.enqueueHookContexts(c.hooks.SessionStart(context.Background(), "clear"))
@@ -548,7 +548,7 @@ func (c *Controller) close(fireSessionEnd bool, jobsMode closeJobsMode) {
 		c.goalRetry.cancel()
 		c.awaitResume.cancel()
 		c.mu.Lock()
-		started := c.startedOnce
+		started := c.turnProgress.started
 		cancel := c.gate.cancel
 		// Seal turn admission and drop anything already parked: a parked turn
 		// must not start against a controller that is being torn down, and

@@ -150,13 +150,17 @@ type sessionEventWireRecord struct {
 }
 
 type sessionEventIndex struct {
-	SchemaVersion int       `json:"schema_version"`
-	LogSize       int64     `json:"log_size"`
-	MessageCount  int       `json:"message_count"`
-	Revision      int64     `json:"revision"`
-	ContentDigest string    `json:"content_digest"`
-	WriterID      string    `json:"writer_id"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	SchemaVersion int   `json:"schema_version"`
+	LogSize       int64 `json:"log_size"`
+	// LastReplaceOffset is where the newest replace record starts; a replace
+	// rewrites the whole transcript, so the bytes before it are WAL history.
+	// 0 means unknown — replay starts at the top.
+	LastReplaceOffset int64     `json:"last_replace_offset,omitempty"`
+	MessageCount      int       `json:"message_count"`
+	Revision          int64     `json:"revision"`
+	ContentDigest     string    `json:"content_digest"`
+	WriterID          string    `json:"writer_id"`
+	UpdatedAt         time.Time `json:"updated_at"`
 }
 
 func SessionEventLogPath(sessionPath string) string {
@@ -196,9 +200,8 @@ type sessionEventReplay struct {
 	dropped int
 	sizes   []int64
 	// collectionItems counts the elements in every JSON array nested below a
-	// live message. Keeping this alongside msgs bounds slices such as tool calls,
-	// images, memory citations, and interrupted-turn recovery metadata without
-	// coupling replay safety to today's provider.Message field list.
+	// live message, bounding slices such as tool calls, images, and memory
+	// citations without coupling replay safety to today's field list.
 	collectionItems int
 	// times mirrors msgs with each message's record CreatedAt. Replace events
 	// collapse per-turn history, so their messages get the zero time and
@@ -222,8 +225,8 @@ type sessionEventReplay struct {
 // returned with damaged=true so writers can self-heal. Unsupported schema
 // versions and unknown event types stay hard errors — they mean a newer writer
 // owns this log, and truncating it would discard that writer's data.
-func replaySessionEventLog(path string) (sessionEventReplay, error) {
-	return replaySessionEventLogWithLimits(path, defaultSessionReplayLimits)
+func replaySessionEventLog(logPath string) (sessionEventReplay, error) {
+	return replaySessionEventLogWithLimits(logPath, defaultSessionReplayLimits)
 }
 
 // nativeSessionEventSchema reports whether this build writes and replays records
@@ -240,112 +243,6 @@ func replaySessionEventLogWithLimits(path string, limits sessionReplayLimits) (s
 		backfillUnavailableImages(path, replay.msgs)
 	}
 	return replay, err
-}
-
-func replaySessionEventRecords(path string, limits sessionReplayLimits) (sessionEventReplay, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return sessionEventReplay{}, err
-	}
-	defer f.Close()
-	info, err := f.Stat()
-	if err != nil {
-		return sessionEventReplay{}, err
-	}
-	replay := sessionEventReplay{size: info.Size()}
-	if info.Size() > limits.maxBytes {
-		return replay, sessionReplayLimitError(path, "encoded_bytes", info.Size(), limits.maxBytes)
-	}
-	reader := newSessionRecordReader(limits.reader(f), path, limits.maxBytes)
-	for {
-		if err := limits.err(); err != nil {
-			return replay, err
-		}
-		raw, _, err := reader.next()
-		if err != nil {
-			if err := limits.err(); err != nil {
-				return replay, err
-			}
-			if errors.Is(err, ErrSessionReplayLimitExceeded) {
-				return replay, err
-			}
-			if errors.Is(err, io.EOF) {
-				return replay, nil
-			}
-			replay.damaged = true
-			return replay, nil
-		}
-		var rec sessionEventWireRecord
-		if err := json.Unmarshal(raw, &rec); err != nil {
-			replay.damaged = true
-			return replay, nil
-		}
-		if !nativeSessionEventSchema(rec.SchemaVersion) {
-			return replay, fmt.Errorf("decode session event log %s: unsupported schema version %d", path, rec.SchemaVersion)
-		}
-		if replay.records >= limits.maxRecords {
-			return replay, sessionReplayLimitError(path, "event_records", int64(replay.records+1), int64(limits.maxRecords))
-		}
-		switch rec.Type {
-		case sessionEventTypeReplace:
-			if limits.tailBudget == 0 {
-				if err := limits.payloadErr(path, int64(len(rec.Messages))); err != nil {
-					return replay, err
-				}
-			}
-			replay.dropped, replay.sizes = 0, nil
-			msgs, collectionItems, err := decodeSessionEventMessages(path, rec.Messages, 0, 0, limits)
-			if err == nil {
-				collectionItems, err = resolveSessionEventImages(path, msgs, rec.ImageBlobs, collectionItems, limits)
-			}
-			if err != nil {
-				if errors.Is(err, ErrSessionReplayLimitExceeded) || limits.err() != nil {
-					return replay, err
-				}
-				replay.damaged = true
-				return replay, nil
-			}
-			replay.msgs = msgs
-			replay.payloadBytes = int64(len(rec.Messages))
-			replay.collectionItems = collectionItems
-			replay.times = make([]time.Time, len(replay.msgs))
-			replay.trimToTail(limits)
-		case sessionEventTypeAppend:
-			if rec.MessageIndex != replay.dropped+len(replay.msgs) {
-				replay.damaged = true
-				return replay, nil
-			}
-			if limits.tailBudget == 0 {
-				if err := limits.payloadErr(path, replay.payloadBytes+int64(len(rec.Messages))); err != nil {
-					return replay, err
-				}
-			}
-			msgs, collectionItems, err := decodeSessionEventMessages(
-				path, rec.Messages, len(replay.msgs), replay.collectionItems, limits,
-			)
-			if err == nil {
-				collectionItems, err = resolveSessionEventImages(path, msgs, rec.ImageBlobs, collectionItems, limits)
-			}
-			if err != nil {
-				if errors.Is(err, ErrSessionReplayLimitExceeded) || limits.err() != nil {
-					return replay, err
-				}
-				replay.damaged = true
-				return replay, nil
-			}
-			replay.msgs = append(replay.msgs, msgs...)
-			replay.payloadBytes += int64(len(rec.Messages))
-			replay.collectionItems = collectionItems
-			for range msgs {
-				replay.times = append(replay.times, rec.CreatedAt)
-			}
-			replay.trimToTail(limits)
-		default:
-			return replay, fmt.Errorf("decode session event log %s: unsupported event type %q", path, rec.Type)
-		}
-		replay.records++
-		replay.lastGoodEnd = reader.offset
-	}
 }
 
 // decodeSessionEventMessages preflights both the top-level message count and
@@ -414,8 +311,7 @@ func resolveSessionEventImages(
 // when the native layer owns it and it holds at least one decodable record.
 // Foreign files squatting the log path (legacy import leftovers) are ignored
 // in favor of the .jsonl checkpoint. damaged reports that a native log could
-// not be replayed to its end (torn tail or corrupt record); callers that write
-// should rewrite-and-compact to heal it.
+// not be replayed to its end; callers that write should rewrite-and-compact.
 func loadSessionMessages(sessionPath string) (msgs []provider.Message, fromEvents, damaged bool, err error) {
 	return loadSessionMessagesWithLimits(sessionPath, defaultSessionReplayLimits)
 }
@@ -479,14 +375,9 @@ func repairSessionEventLogTail(sessionPath string) error {
 	if replay.lastGoodEnd >= replay.size {
 		return nil
 	}
-	// Salvage the bytes the truncation below discards. A torn tail is usually
-	// one partial record, but replay also stops at a buried undecodable or
-	// out-of-order record (e.g. two runtimes interleaving appends on one log) —
-	// then everything past it, including intact turns, would be silently and
-	// permanently lost (#6607). Preservation is best-effort: it must not block
-	// the repair (the log has to become appendable again either way), and its
-	// most likely failure — a full disk — is the same condition that tears
-	// tails in the first place.
+	// Salvage the bytes the truncation discards: replay also stops at a buried
+	// undecodable or out-of-order record (two runtimes interleaving appends on
+	// one log), where truncation would lose intact turns (#6607).
 	if preserveErr := preserveDamagedEventLogTail(sessionPath, path, replay.lastGoodEnd, replay.size); preserveErr != nil {
 		slog.Warn("session: could not preserve damaged event log tail; truncating anyway",
 			"path", path, "from", replay.lastGoodEnd, "size", replay.size, "err", preserveErr)
@@ -693,7 +584,18 @@ func readSessionEventIndex(sessionPath string) (*sessionEventIndex, error) {
 	return &idx, nil
 }
 
-func writeSessionEventIndex(path string, msgs []provider.Message, digest [sha256.Size]byte, revision int64) error {
+// inheritedLastReplace carries the previous index's last replace offset into a
+// save that only appended: the replace before those appends is still the newest
+// one. An absent index answers 0, which disables guided replay until the next
+// save that writes a replace.
+func inheritedLastReplace(sessionPath string) int64 {
+	if idx, err := readSessionEventIndex(sessionPath); err == nil && idx != nil {
+		return idx.LastReplaceOffset
+	}
+	return 0
+}
+
+func writeSessionEventIndex(path string, msgs []provider.Message, digest [sha256.Size]byte, revision int64, lastReplace int64) error {
 	indexPath := store.SessionEventIndex(path)
 	if indexPath == "" {
 		return nil
@@ -711,13 +613,14 @@ func writeSessionEventIndex(path string, msgs []provider.Message, digest [sha256
 		return err
 	}
 	idx := sessionEventIndex{
-		SchemaVersion: sessionEventSchemaVersion,
-		LogSize:       logInfo.Size(),
-		MessageCount:  len(msgs),
-		Revision:      revision,
-		ContentDigest: digestString(digest),
-		WriterID:      SessionWriterID(),
-		UpdatedAt:     time.Now().UTC(),
+		SchemaVersion:     sessionEventSchemaVersion,
+		LogSize:           logInfo.Size(),
+		LastReplaceOffset: lastReplace,
+		MessageCount:      len(msgs),
+		Revision:          revision,
+		ContentDigest:     digestString(digest),
+		WriterID:          SessionWriterID(),
+		UpdatedAt:         time.Now().UTC(),
 	}
 	b, err := json.MarshalIndent(idx, "", "  ")
 	if err != nil {

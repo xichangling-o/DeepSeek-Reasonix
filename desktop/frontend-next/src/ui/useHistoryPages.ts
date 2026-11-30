@@ -17,9 +17,18 @@ export interface HistoryPaging {
   reload: () => Promise<void>;
 }
 
+// A keystroke used to chain GET /history/page immediately; the 250ms here and
+// in the rail/market searches absorbs the burst, and the cleanup cancels the
+// page a cleared query was about to spend.
+const SEARCH_DEBOUNCE_MS = 250;
+
 export function useHistorySearch(paging: HistoryPaging, open: boolean, query: string) {
   useEffect(() => {
-    if (open && query.trim() && paging.hasMore && !paging.busy && !paging.failed) void paging.more().catch(() => {});
+    if (!open) return;
+    const timer = setTimeout(() => {
+      if (query.trim() && paging.hasMore && !paging.busy && !paging.failed) void paging.more().catch(() => {});
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
   }, [open, query, paging.revision, paging.hasMore, paging.busy, paging.failed, paging.more]);
 }
 

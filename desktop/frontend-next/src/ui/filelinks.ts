@@ -35,6 +35,16 @@ export function isLocalPathShape(src: string): boolean {
   return /^file:/i.test(raw) || /^[a-z]:[\\/]/i.test(raw) || (raw.startsWith("/") && !raw.startsWith("//")) || raw.startsWith("\\\\");
 }
 
+// The cached stage hands back hast (element/text with tagName and
+// properties), which the resolution passes rewrite in place.
+interface HastNode {
+	type: string;
+	tagName?: string;
+	properties?: Record<string, unknown>;
+	value?: string;
+	children?: HastNode[];
+}
+
 interface Node {
   type: string;
   url?: string;
@@ -45,44 +55,108 @@ interface Node {
 const TOKEN = /[^\s<>"'`()\[\]{}，。；！？：]+/g;
 const FILE = /(?:^|\/)[^/]+\.[a-z0-9]{1,16}$/i;
 
+export function applyFileLinks(tree: HastNode, resolve?: (href: string) => string | null) {
+	if (!resolve) return;
+	const walk = (node: HastNode, insidePre: boolean) => {
+		const kids = node.children;
+		if (!kids) return;
+		for (let i = 0; i < kids.length; i++) {
+			const child = kids[i];
+			const tag = child.type === "element" ? (child as HastElement).tagName : undefined;
+			if (tag === "a") {
+				const href = (child as HastElement).properties?.href;
+				if (typeof href === "string" && href) {
+					const path = resolve(href);
+					if (path) (child as HastElement).properties!.href = path.split("/").map(encodeURIComponent).join("/");
+				}
+				continue;
+			}
+			if (tag === "code" && !insidePre) {
+				const value = hastText(child);
+				if (value && /[\\/]/.test(value) && FILE.test(value.replaceAll("\\", "/"))) {
+					const path = resolve(value);
+					if (path) {
+						kids[i] = { type: "element", tagName: "a", properties: { href: path.split("/").map(encodeURIComponent).join("/") }, children: [child] };
+						continue;
+					}
+				}
+			}
+			if (child.type === "text" && child.value && !insidePre) {
+				const out: HastNode[] = [];
+				let at = 0;
+				for (const match of child.value.matchAll(TOKEN)) {
+					const value = match[0].replace(/[.,;!?]+$/, "");
+					if (!/[\\/]/.test(value) || !FILE.test(value.replaceAll("\\", "/"))) continue;
+					const path = resolve(value);
+					if (!path) continue;
+					if (match.index > at) out.push({ type: "text", value: child.value.slice(at, match.index) });
+					out.push({ type: "element", tagName: "a", properties: { href: path.split("/").map(encodeURIComponent).join("/") }, children: [{ type: "text", value }] });
+					at = match.index + value.length;
+				}
+				if (out.length) {
+					if (at < child.value.length) out.push({ type: "text", value: child.value.slice(at) });
+					kids.splice(i, 1, ...out);
+					i += out.length - 1;
+					continue;
+				}
+			}
+			walk(child, insidePre || tag === "pre");
+		}
+	};
+	walk(tree, false);
+}
+
 export function remarkFileLinks(resolve?: (href: string) => string | null) {
-  return (tree: Node) => {
-    if (!resolve) return;
-    const walk = (node: Node) => {
-      if (node.type === "link") {
-        const path = node.url && resolve(node.url);
-        if (path) node.url = path.split("/").map(encodeURIComponent).join("/");
-        return;
-      }
-      if (!node.children) return;
-      node.children = node.children.flatMap((child) => {
-        if (child.type === "inlineCode" && child.value && /[\\/]/.test(child.value) && FILE.test(child.value.replaceAll("\\", "/"))) {
-          const path = resolve(child.value);
-          if (path) return [{ type: "link", url: path.split("/").map(encodeURIComponent).join("/"), children: [child] }];
-        }
-        if (child.type === "text" && child.value) {
-          const out: Node[] = [];
-          let at = 0;
-          for (const match of child.value.matchAll(TOKEN)) {
-            const value = match[0].replace(/[.,;!?]+$/, "");
-            if (!/[\\/]/.test(value) || !FILE.test(value.replaceAll("\\", "/"))) continue;
-            const path = resolve(value);
-            if (!path) continue;
-            if (match.index > at) out.push({ type: "text", value: child.value.slice(at, match.index) });
-            out.push({ type: "link", url: path.split("/").map(encodeURIComponent).join("/"), children: [{ type: "text", value }] });
-            at = match.index + value.length;
-          }
-          if (out.length) {
-            if (at < child.value.length) out.push({ type: "text", value: child.value.slice(at) });
-            return out;
-          }
-        }
-        walk(child);
-        return [child];
-      });
-    };
-    walk(tree);
-  };
+	return (tree: Node) => {
+		if (!resolve) return;
+		const walk = (node: Node) => {
+			if (node.type === "link") {
+				const path = node.url && resolve(node.url);
+				if (path) node.url = path.split("/").map(encodeURIComponent).join("/");
+				return;
+			}
+			if (!node.children) return;
+			node.children = node.children.flatMap((child) => {
+				if (child.type === "inlineCode" && child.value && /[\\/]/.test(child.value) && FILE.test(child.value.replaceAll("\\", "/"))) {
+					const path = resolve(child.value);
+					if (path) return [{ type: "link", url: path.split("/").map(encodeURIComponent).join("/"), children: [child] }];
+				}
+				if (child.type === "text" && child.value) {
+					const out: Node[] = [];
+					let at = 0;
+					for (const match of child.value.matchAll(TOKEN)) {
+						const value = match[0].replace(/[.,;!?]+$/, "");
+						if (!/[\\/]/.test(value) || !FILE.test(value.replaceAll("\\", "/"))) continue;
+						const path = resolve(value);
+						if (!path) continue;
+						if (match.index > at) out.push({ type: "text", value: child.value.slice(at, match.index) });
+						out.push({ type: "link", url: path.split("/").map(encodeURIComponent).join("/"), children: [{ type: "text", value }] });
+						at = match.index + value.length;
+					}
+					if (out.length) {
+						if (at < child.value.length) out.push({ type: "text", value: child.value.slice(at) });
+						return out;
+					}
+				}
+				walk(child);
+				return [child];
+			});
+		};
+		walk(tree);
+	};
+}
+
+interface HastElement {
+	type: "element";
+	tagName: string;
+	properties?: Record<string, unknown>;
+	children?: HastNode[];
+}
+
+function hastText(node: Node): string {
+	if (node.type === "text") return node.value ?? "";
+	if (node.type === "element" || node.type === "root") return (node.children ?? []).map(hastText).join("");
+	return "";
 }
 
 /** A picture in a folder the user granted is carried as GRANTED/<n>/<path> until the
@@ -92,17 +166,26 @@ export const GRANTED = ".granted";
 /** A picture the model wrote as a file path: inside the workspace it becomes a
  *  workspace-relative address the controlled image channel can serve, outside it
  *  becomes OUTSIDE_IMAGE, so no local address ever reaches an <img>. */
+export function applyLocalImages(tree: HastNode, resolve?: (src: string) => string | null, granted?: (src: string) => string | null) {
+	if (!resolve) return;
+	const walk = (node: HastNode) => {
+		const kids = node.children;
+		if (!kids) return;
+		for (const child of kids) {
+			if (child.type === "element" && child.tagName === "img") {
+				const src = child.properties?.src;
+				if (typeof src === "string" && src) {
+					const path = resolve(src) ?? (granted && isLocalPathShape(src) ? granted(src) : null);
+					if (path) child.properties!.src = path.split("/").map(encodeURIComponent).join("/");
+					else if (isLocalPathShape(src)) child.properties!.src = OUTSIDE_IMAGE;
+				}
+			}
+			walk(child);
+		}
+	};
+	walk(tree);
+}
+
 export function remarkLocalImages(resolve?: (src: string) => string | null, granted?: (src: string) => string | null) {
-  return (tree: Node) => {
-    if (!resolve) return;
-    const walk = (node: Node) => {
-      if (node.type === "image" && node.url) {
-        const path = resolve(node.url) ?? (granted && isLocalPathShape(node.url) ? granted(node.url) : null);
-        if (path) node.url = path.split("/").map(encodeURIComponent).join("/");
-        else if (isLocalPathShape(node.url)) node.url = OUTSIDE_IMAGE;
-      }
-      node.children?.forEach(walk);
-    };
-    walk(tree);
-  };
+	return (tree: Node) => applyLocalImages(tree, resolve, granted);
 }

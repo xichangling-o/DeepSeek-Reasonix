@@ -74,3 +74,56 @@ func TestResumeStillAnnouncesColdResume(t *testing.T) {
 		t.Errorf("resume emitted %d cold-resume notices, want 1", n)
 	}
 }
+
+// A hub open and an explicit /resume seconds apart bind the same path twice;
+// the minute window keeps one session's idle gap to a single announcement.
+func TestTwoResumesAnnounceColdOnce(t *testing.T) {
+	var got []event.Event
+	c, path := coldNoticeController(t, event.FuncSink(func(e event.Event) { got = append(got, e) }))
+	defer c.Close()
+
+	loaded, err := sessionstore.LoadSession(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	c.Resume(loaded, path)
+	c.Resume(loaded, path)
+
+	if n := coldNotices(got); n != 1 {
+		t.Errorf("two resumes of one session emitted %d cold-resume notices, want 1", n)
+	}
+}
+
+// The window is per session: switching to another session is a new idle gap
+// the user did sit through, not a repeat of the first one.
+func TestResumeOfAnotherSessionAnnouncesAgain(t *testing.T) {
+	var got []event.Event
+	c, path := coldNoticeController(t, event.FuncSink(func(e event.Event) { got = append(got, e) }))
+	defer c.Close()
+
+	loaded, err := sessionstore.LoadSession(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	c.Resume(loaded, path)
+
+	otherDir := testenv.TempDir(t)
+	saved := sessionstore.NewSession("sys")
+	saved.Add(provider.Message{Role: provider.RoleUser, Content: "task"})
+	other := sessionstore.NewSessionPath(otherDir, "other")
+	if err := saved.Save(other); err != nil {
+		t.Fatalf("save other: %v", err)
+	}
+	if _, err := sessionstore.EnsureBranchMeta(other); err != nil {
+		t.Fatalf("meta other: %v", err)
+	}
+	otherLoaded, err := sessionstore.LoadSession(other)
+	if err != nil {
+		t.Fatalf("load other: %v", err)
+	}
+	c.Resume(otherLoaded, other)
+
+	if n := coldNotices(got); n != 2 {
+		t.Errorf("resume of another session emitted %d cold-resume notices, want 2", n)
+	}
+}

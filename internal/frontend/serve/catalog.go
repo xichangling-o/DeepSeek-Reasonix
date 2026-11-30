@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"reasonix/internal/base/secrets"
 	"reasonix/internal/base/textutil"
@@ -357,6 +358,43 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 		s.mcpForProject(w, root)
 		return
 	}
+	// The pane re-reads on every surface-ready event and turn boundary; the
+	// signature gate turns the repeats into cached answers. A copy older than
+	// the stale age is answered as is and refreshed in the background.
+	sig := s.mcpSignature()
+	s.mcpCache.mu.Lock()
+	hit := s.mcpCache.built && s.mcpCache.sig == sig
+	stale := hit && time.Since(s.mcpCache.at) > mcpCacheStaleAge
+	var servers []mcpEntry
+	var scope control.CapabilityScope
+	if hit {
+		servers, scope = s.mcpCache.servers, s.mcpCache.scope
+	}
+	if stale && !s.mcpCache.refreshing {
+		s.mcpCache.refreshing = true
+		s.mcpCache.mu.Unlock()
+		go func() {
+			out, refreshed := s.buildMcpCatalog()
+			fresh := s.mcpSignature()
+			s.mcpCache.mu.Lock()
+			s.mcpCache.sig, s.mcpCache.servers, s.mcpCache.scope, s.mcpCache.at = fresh, out, refreshed, time.Now()
+			s.mcpCache.refreshing = false
+			s.mcpCache.mu.Unlock()
+		}()
+		writeJSON(w, map[string]any{"servers": servers, "scope": scope})
+		return
+	}
+	s.mcpCache.mu.Unlock()
+	if !hit {
+		servers, scope = s.buildMcpCatalog()
+		s.mcpCache.mu.Lock()
+		s.mcpCache.sig, s.mcpCache.servers, s.mcpCache.scope, s.mcpCache.built, s.mcpCache.at = sig, servers, scope, true, time.Now()
+		s.mcpCache.mu.Unlock()
+	}
+	writeJSON(w, map[string]any{"servers": servers, "scope": scope})
+}
+
+func (s *Server) buildMcpCatalog() ([]mcpEntry, control.CapabilityScope) {
 	ctl := s.ctl()
 	configured := ctl.ConfiguredMCPServers()
 	declared := make(map[string]control.MCPServerState, len(configured))
@@ -402,7 +440,7 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, row)
 	}
-	writeJSON(w, map[string]any{"servers": out, "scope": scopeView(ctl)})
+	return out, scopeView(ctl)
 }
 
 func mcpHeldViews(held []plugin.HeldTool) ([]mcpHeld, string, int) {

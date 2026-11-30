@@ -62,6 +62,7 @@ import { useBrowserFull } from "./browserfull";
 import { refreshTodos } from "../state/restore";
 import { speedOf } from "./speed";
 import { RuntimeBar } from "./RuntimeBar";
+import { isRawKernelWarning, seeKernelWarning, unseenKernelWarning } from "../state/kernel_warnings";
 import { PeerHeldBar } from "./PeerHeldBar";
 import { PostureNote, postureNote } from "./PostureNote";
 import { MemorySuggestRow } from "./MemorySuggestRow";
@@ -384,8 +385,16 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
   const brought = useBroughtResults(s.items);
   const refreshTree = useCallback((git?: WorkspaceGit) => {
     void port.changes().then(setTree).catch(() => setTree(null));
-    if (git) setGit(git);
-    else void port.workspaceGit().then(setGit).catch(() => setGit(null));
+    void (git ? Promise.resolve(git) : port.workspaceGit()).then((g) => {
+      if (g.repo || g.absent) { setGit(g); return; }
+      // A root that is only a folder of repositories has no git identity of
+      // its own; the first repository below it is what the chip stands for.
+      // The refused card stays — git said why, and that is the answer.
+      port.gitRepos().then((list) => {
+        const nested = list.repos.find((r) => r.dir !== "");
+        return nested ? port.workspaceGit(nested.dir) : g;
+      }).then((next) => setGit(next)).catch(() => setGit(g));
+    }).catch(() => setGit(null));
   }, [port]);
   useEffect(() => { if (ready || counts.wrote) refreshTree(); }, [ready, refreshTree, status?.sessionPath, running, counts.wrote]);
 
@@ -688,7 +697,11 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
           {s.error && (
             <ErrorBar text={s.error} onDismiss={() => dispatch({ kind: "__error", text: "" } as never)} onReport={onFeedback} />
           )}
-          <RuntimeBar notices={s.runtime} onSettings={onSettings} onSeen={(id) => dispatch({ kind: "__runtime_seen", id } as never)} watch={s} onStall={(a) => a === "stop" ? void port.cancel().catch(fail) : a === "continue" ? void submit(t("common.continue")) : dispatch({ kind: a === "mute" ? "__stall_mute" : "__stall_dismiss" } as never)} />
+          <RuntimeBar notices={s.runtime.filter(unseenKernelWarning)} onSettings={onSettings} onSeen={(id) => {
+            const n = s.runtime.find((x) => x.id === id);
+            if (n && isRawKernelWarning(n)) seeKernelWarning(n.text);
+            dispatch({ kind: "__runtime_seen", id } as never);
+          }} watch={s} onStall={(a) => a === "stop" ? void port.cancel().catch(fail) : a === "continue" ? void submit(t("common.continue")) : dispatch({ kind: a === "mute" ? "__stall_mute" : "__stall_dismiss" } as never)} />
         </div>
       </div>
 

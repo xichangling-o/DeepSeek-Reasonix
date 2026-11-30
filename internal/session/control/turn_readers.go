@@ -4,7 +4,7 @@ package control
 func (c *Controller) Turn() int {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.turn
+	return c.turnProgress.count
 }
 
 // ResetPlannerSession clears the planner's conversation history so the next

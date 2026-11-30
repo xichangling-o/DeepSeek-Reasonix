@@ -43,6 +43,7 @@
     "docx-preview": "0.4.1",
     "dompurify": "^3.4.17",
     "exceljs": "4.4.0",
+    "hast-util-to-jsx-runtime": "2.3.6",
     "katex": "^0.19.1",
     "lucide-react": "^1.69.0",
     "maplibre-gl": "6.16.0",
@@ -60,7 +61,10 @@
     "remark-gemoji": "^8.0.0",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
+    "remark-parse": "11.0.0",
+    "remark-rehype": "11.1.2",
     "ssf": "0.11.2",
+    "unified": "11.0.5",
     "zod": "3.25.76"
   },
   "devDependencies": {

@@ -467,7 +467,7 @@ func (s *Store) roots() []discoveryRoot {
 		}
 		out = append(out, discoveryRoot{
 			Root:              Root{Dir: d.dir, Scope: d.scope, Priority: len(out), Status: pathStatus(d.dir)},
-			requireFlatMarker: d.requireFlatMarker,
+			requireFlatMarker: d.requireFlatMarker || len(s.pluginPaths[key]) > 0,
 			plugins:           append([]string(nil), s.pluginPaths[key]...),
 			forceSubagent:     len(s.pluginAgentPaths[key]) > 0,
 		})
@@ -783,9 +783,9 @@ func (s *Store) parse(path, stem string, scope Scope) (Skill, bool) {
 	return s.parseSkill(path, stem, scope, false)
 }
 
-// parseFlat reads a flat <name>.md skill candidate. Claude skill roots can also
-// contain ordinary documentation, so those flat files need explicit skill
-// frontmatter before they are treated as skills.
+// parseFlat reads a flat <name>.md skill candidate. Claude and plugin-declared
+// roots can also contain ordinary documentation, so those flat files need
+// explicit skill frontmatter before they are treated as skills.
 func (s *Store) parseFlat(path, stem string, scope Scope, requireSkillMarker bool) (Skill, bool) {
 	return s.parseSkill(path, stem, scope, requireSkillMarker)
 }

@@ -9,6 +9,8 @@ import { Transcript } from "./Transcript";
 import { AgentAvatar } from "./cards/SubagentGroup";
 
 const POLL_MS = 1500;
+// Catch-up pages used to chain with no gap, a burst of /rt reads per tab open.
+const PAGE_GAP_MS = 100;
 const noop = async () => undefined as never;
 const none = { entering: [] as string[], onEntered: () => {}, waiting: {}, onExtInvoke: () => {}, checkpoints: new Map(), onOpenProject: () => {}, onKeepHere: () => {}, takeovers: {}, needsProject: false };
 
@@ -34,11 +36,19 @@ export function AgentRunView({ port, run, shown, onShowCall }: { port: AgentPort
         setInfo(page.run);
         setFailed("");
         if (page.messages.length) setMessages((all) => (after === 0 ? page.messages : [...all, ...page.messages]));
-        if (page.next < page.total) void read(page.next);
-        else if (page.live) timer = setTimeout(() => void read(page.next), POLL_MS);
+        if (page.next < page.total) timer = setTimeout(() => void read(page.next), PAGE_GAP_MS);
+        else if (page.live) pollLive(page.next);
       } catch (e) {
         if (current) setFailed(reason(e));
       }
+    };
+    // A hidden window cannot see the run, so the live beat holds there and
+    // resumes on the next tick after it shows again; a finished run never polls.
+    const pollLive = (after: number) => {
+      timer = setTimeout(() => {
+        if (document.visibilityState !== "visible") { pollLive(after); return; }
+        void read(after);
+      }, POLL_MS);
     };
     if (shown) void read(0);
     return () => {

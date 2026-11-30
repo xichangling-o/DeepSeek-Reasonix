@@ -5,7 +5,7 @@ import { HttpError } from "../port/port";
 import type { HistoryPage } from "../port/session";
 import { useHistoryPages, useHistorySearch } from "./useHistoryPages";
 
-afterEach(cleanup);
+afterEach(() => { vi.useRealTimers(); cleanup(); });
 const page = (snapshot = "one", cursor = "older"): HistoryPage => ({ snapshot, start: cursor ? 1 : 0, end: 2, total: 2, hasMoreBefore: !!cursor, nextCursor: cursor,
   messages: [{ role: "user", content: snapshot, msgIndex: 1 }], toolContext: [] });
 function deferred<T>() { let resolve!: (value: T) => void; const promise = new Promise<T>((done) => { resolve = done; }); return { promise, resolve }; }
@@ -84,6 +84,7 @@ it("reloads a changed snapshot without appending stale rows", async () => {
 });
 
 it("searches beyond the loaded tail and stops requesting pages when the query is cleared", async () => {
+  vi.useFakeTimers();
   const older = deferred<HistoryPage>();
   const port = { history: vi.fn(async () => []), historyPage: vi.fn().mockResolvedValueOnce({ ...page(), start: 3, end: 4, total: 4 }).mockReturnValueOnce(older.promise) };
   const dispatch = vi.fn();
@@ -94,8 +95,11 @@ it("searches beyond the loaded tail and stops requesting pages when the query is
   }, { initialProps: { query: "" } });
   await act(async () => { await result.current.load(); });
   rerender({ query: "needle" });
+  await act(async () => { vi.advanceTimersByTime(250); });
   expect(port.historyPage).toHaveBeenCalledTimes(2);
   rerender({ query: "" });
+  await act(async () => { vi.advanceTimersByTime(2_000); });
+  expect(port.historyPage).toHaveBeenCalledTimes(2);
   await act(async () => { older.resolve({ ...page("one", "yet-older"), start: 1, end: 3, total: 4, messages: [{ role: "user", content: "needle", msgIndex: 1 }] }); });
   expect(dispatch.mock.calls.at(-1)?.[0].items[0].text).toBe("needle");
   expect(port.historyPage).toHaveBeenCalledTimes(2);
@@ -125,12 +129,15 @@ it("continues searching when fast page responses batch busy state transitions", 
   expect(dispatch.mock.calls.map(([event]) => event.kind)).toEqual(["__restore", "__history_prepend", "__history_prepend"]);
 });
 
-it("searches the next page when a committed revision is the only changed read state", () => {
+it("searches the next page when a committed revision is the only changed read state", async () => {
+  vi.useFakeTimers();
   const more = vi.fn(async () => {});
   const paging = { snapshot: "one", revision: 1, hasMore: true, busy: false, failed: false, earlier: 0, more, reload: vi.fn(async () => {}) };
   const { rerender } = renderHook(({ revision }) => useHistorySearch({ ...paging, revision }, true, "needle"), { initialProps: { revision: 1 } });
+  await act(async () => { vi.advanceTimersByTime(250); });
   expect(more).toHaveBeenCalledTimes(1);
   rerender({ revision: 2 });
+  await act(async () => { vi.advanceTimersByTime(250); });
   expect(more).toHaveBeenCalledTimes(2);
 });
 

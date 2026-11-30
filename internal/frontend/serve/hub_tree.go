@@ -11,6 +11,7 @@ import (
 	"reasonix/internal/state/sessionstore"
 	"slices"
 	"strings"
+	"time"
 
 	"reasonix/internal/base/backgroundwork"
 	"reasonix/internal/base/fileutil"
@@ -54,14 +55,30 @@ func (h *Hub) registerTreeRoutes(mux *http.ServeMux) {
 // something was said there. Titles come from each project's cache and
 // are never generated here — the pane that opens a session does that.
 func (h *Hub) tree(w http.ResponseWriter, r *http.Request) {
-	defer backgroundwork.Shared.Read()()
 	window, ok := parseTreeWindow(w, r)
 	if !ok {
 		return
 	}
+	// The wake and glance beats re-read the listing every few seconds; the
+	// signature gate answers those repeats from the cache. Only the
+	// parameterless read caches — a search window's query spells many keys.
+	cacheable := r.URL.RawQuery == ""
+	sig := h.treeSignature()
+	h.treeCache.mu.Lock()
+	hit := cacheable && h.treeCache.sig == sig && h.treeCache.view != nil
+	var out []treeWorkspace
+	if hit {
+		out = h.treeCache.view
+	}
+	h.treeCache.mu.Unlock()
+	if hit {
+		writeJSON(w, out)
+		return
+	}
+	defer backgroundwork.Shared.Read()()
 	open := h.openSessions()
 	roots := groupWorkspaces(h.roots())
-	out := make([]treeWorkspace, 0, len(roots))
+	out = make([]treeWorkspace, 0, len(roots))
 	for _, ref := range roots {
 		// Open means a pane is driving this folder — true from the moment one is
 		// opened, before its first turn has written a transcript to list.
@@ -94,6 +111,20 @@ func (h *Hub) tree(w http.ResponseWriter, r *http.Request) {
 		pageRecentTree(out, window.offset, window.limit)
 	} else {
 		h.reportOrphanPanes(out)
+	}
+	// A listing still counting its rows or metadata moves without a tree change
+	// or a disk write, so its view must not be cached into a frozen state.
+	storable := true
+	for _, node := range out {
+		if node.CountsComplete != nil && !*node.CountsComplete || node.PendingMetadata > 0 {
+			storable = false
+			break
+		}
+	}
+	if storable {
+		h.treeCache.mu.Lock()
+		h.treeCache.sig, h.treeCache.view, h.treeCache.at = sig, out, time.Now()
+		h.treeCache.mu.Unlock()
 	}
 	writeJSON(w, out)
 }

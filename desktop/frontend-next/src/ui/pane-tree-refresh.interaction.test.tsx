@@ -101,6 +101,27 @@ describe("branch switch results in the pane", () => {
   }
 });
 
+describe("the composer's branch chip in a folder-of-repos workspace", () => {
+  // A workspace root that is only a folder of repositories answers repo:false;
+  // the chip then stands for the first repository below it instead of claiming
+  // the workspace is not version-controlled at all.
+  it("stands for the first repository below the root", async () => {
+    const pane = open();
+    const root = { repo: false, name: "", branch: "", detached: false, added: 0, removed: 0, untracked: 0 };
+    const nested = { repo: true, name: "account-server", branch: "release-9", detached: false, added: 0, removed: 0, untracked: 0 };
+    const reading = vi.spyOn(pane.port, "workspaceGit").mockImplementation(async (repo?: string) => (repo ? nested : root));
+    vi.spyOn(pane.port, "gitRepos").mockResolvedValue({ repos: [{ dir: "account-server", name: "account-server", branch: "release-9", detached: false }], truncated: false });
+
+    pane.send({ kind: "turn_started" });
+    pane.send({ kind: "turn_done" });
+
+    await waitFor(() => expect(reading).toHaveBeenCalledWith("account-server"));
+    const chip = await screen.findByRole("button", { name: t("composer.configure_workspace") });
+    await waitFor(() => expect(chip.textContent).toContain("release-9"));
+    expect(screen.queryByText(t("composer.no_git_repository"))).toBeNull();
+  });
+});
+
 describe("branch switch in flight", () => {
   it("says which branch it is moving to until the switch answers, then names the branch", async () => {
     const pane = open();

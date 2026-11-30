@@ -53,7 +53,11 @@ export function useShare(hub: HubPort, onError: (e: unknown) => void, watch = tr
   useEffect(() => {
     if (!watch) return;
     void read().catch(() => {});
-    const timer = setInterval(() => read().catch(() => {}), POLL_MS);
+    const timer = setInterval(() => {
+      // A hidden window is not watching a pairing code; poll when it is back.
+      if (typeof document !== "undefined" && document.hidden) return;
+      void read().catch(() => {});
+    }, POLL_MS);
     return () => clearInterval(timer);
   }, [watch, read]);
 

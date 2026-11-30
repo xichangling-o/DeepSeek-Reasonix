@@ -9,6 +9,12 @@ import (
 )
 
 func (h *Hub) treeChanged() {
+	// Any kernel-side or HTTP-side tree change invalidates the cached listing,
+	// including the memory-only ones (title fill) that the disk signature
+	// cannot see.
+	h.treeCache.mu.Lock()
+	h.treeCache.generation++
+	h.treeCache.mu.Unlock()
 	h.changes.Emit(event.Event{Kind: event.Notice, Code: event.NoticeCodeSessionTreeChanged})
 }
 

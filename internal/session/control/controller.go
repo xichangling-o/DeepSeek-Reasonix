@@ -102,8 +102,13 @@ type Controller struct {
 	hookContexts []string
 	// testCacheColdAfter overrides cacheColdAfter() in tests. Zero uses the
 	// vendor-aware resolution from config.
-	testCacheColdAfter   time.Duration
-	startedOnce          bool      // guards the one-shot SessionStart hook on first turn
+	testCacheColdAfter time.Duration
+	// turnProgress is this session's turn bookkeeping: the count hooks see and
+	// the one-shot SessionStart guard. Both only move forward.
+	turnProgress struct {
+		count   int
+		started bool
+	}
 	closeOnce            sync.Once // makes close idempotent under racing teardown paths
 	onSessionRecovered   func(SessionRecoveryInfo) error
 	onSessionPathChanged func(path string)
@@ -183,22 +188,17 @@ type Controller struct {
 	// diagnostic noise for the UI; keep logging/diagnostics, but emit the user
 	// notice once per controller/session path.
 	recoveryDepthCapNotices map[string]bool
-	// snapshotMu serializes the whole save/recovery handoff for this controller.
-	// Agent-level path locks protect individual files, but recovery also moves
-	// controller-owned state (sessionPath, guardianPath, checkpoints, rewrite
-	// baseline). Letting a second snapshot observe that migration halfway through
-	// can turn one conflict into a recovery cascade. Session/path swaps
-	// (new/clear/branch/switch/resume/SetSessionPath) hold it for the same
-	// reason: a save that reads the old path but the new session would write one
-	// transcript's messages into another's file, or manufacture a bogus conflict.
-	// Not reentrant — never call snapshot (or anything that snapshots, such as
-	// recoverInterruptedTurn or maybeColdResumePrune) while holding it.
+	// coldAnnounced is the path and moment of the last cold-resume notice: a
+	// hub open and a /resume bind one open seconds apart, so the idle gap is
+	// heard once per session per minute.
+	coldAnnounced coldNotice
+	// snapshotMu serializes the whole save/recovery handoff, including the
+	// session swaps that hold it: one transcript's messages must not land in
+	// another's file. Not reentrant — never snapshot while holding it.
 	snapshotMu sync.Mutex
 	// grantsMu orders sidecar writes of session grants; the grants are read after
 	// it is held, so the write that runs last carries the latest answers.
 	grantsMu sync.Mutex
-	// turn counts model turns this session, passed to hooks in their payload.
-	turn int
 
 	displayRecorder func(content, display string)
 
@@ -1139,14 +1139,13 @@ func (c *Controller) InheritLifecycleFrom(prev *Controller) {
 		return
 	}
 	prev.mu.Lock()
-	started := prev.startedOnce
-	turn := prev.turn
+	progress := prev.turnProgress
 	prev.mu.Unlock()
 
 	c.mu.Lock()
-	c.startedOnce = started
-	if c.turn < turn {
-		c.turn = turn
+	c.turnProgress.started = progress.started
+	if c.turnProgress.count < progress.count {
+		c.turnProgress.count = progress.count
 	}
 	c.mu.Unlock()
 }

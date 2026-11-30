@@ -13,24 +13,44 @@ class Source {
 }
 afterEach(()=>{Source.all=[];vi.restoreAllMocks();vi.unstubAllGlobals();vi.useRealTimers();});
 
-it("refreshes on attach, changes and a recovered gap, while unchanged watermarks cost no reads",()=>{
+it("refreshes on real changes and a recovered gap, while watermarks only advance the cursor",()=>{
  vi.stubGlobal("EventSource",Source);
  const refresh=vi.fn();const stop=watchTree(refresh);const source=Source.all[0];
  expect(source.url).toBe("/tree/events");
  source.send({kind:"stream_watermark",seq:4});
- expect(refresh).toHaveBeenCalledTimes(1);
+ expect(refresh).toHaveBeenCalledTimes(0);
  source.send({kind:"stream_watermark",seq:4});
  source.send({kind:"stream_watermark",seq:4});
- expect(refresh).toHaveBeenCalledTimes(1);
+ expect(refresh).toHaveBeenCalledTimes(0);
  source.send({kind:"notice",code:"session_tree_changed",seq:5});
+ expect(refresh).toHaveBeenCalledTimes(1);
  source.send({kind:"stream_watermark",seq:5});
- expect(refresh).toHaveBeenCalledTimes(2);
+ expect(refresh).toHaveBeenCalledTimes(1);
  source.send({kind:"stream_gap",seq:8});
  source.send({kind:"stream_watermark",seq:0});
- expect(refresh).toHaveBeenCalledTimes(4);
+ expect(refresh).toHaveBeenCalledTimes(2);
  source.send({kind:"notice",code:"unrelated",seq:9});
- expect(refresh).toHaveBeenCalledTimes(4);
+ expect(refresh).toHaveBeenCalledTimes(2);
  stop();expect(source.close).toHaveBeenCalledOnce();
+});
+
+it("shares one connection across subscribers and closes it when the last leaves",()=>{
+ vi.stubGlobal("EventSource",Source);
+ const a=vi.fn();const b=vi.fn();const c=vi.fn();
+ const stopA=watchTree(a);const stopB=watchTree(b);const stopC=watchTree(c);
+ expect(Source.all).toHaveLength(1);
+ Source.all[0].send({kind:"notice",code:"session_tree_changed",seq:1});
+ expect(a).toHaveBeenCalledTimes(1);expect(b).toHaveBeenCalledTimes(1);expect(c).toHaveBeenCalledTimes(1);
+ stopA();stopB();
+ Source.all[0].send({kind:"notice",code:"session_tree_changed",seq:2});
+ expect(a).toHaveBeenCalledTimes(1);expect(c).toHaveBeenCalledTimes(2);
+ stopC();
+ expect(Source.all[0].close).toHaveBeenCalledOnce();
+ const stopAgain=watchTree(a);
+ expect(Source.all).toHaveLength(2);
+ Source.all[1].send({kind:"notice",code:"session_tree_changed",seq:3});
+ expect(a).toHaveBeenCalledTimes(2);
+ stopAgain();
 });
 
 it("resumes a silent connection from the last invalidation cursor",()=>{
@@ -56,11 +76,11 @@ it("uses the existing remote replay transport without reading the tree on unchan
   const stop = watchTree(refresh);
   await vi.advanceTimersByTimeAsync(0);
   expect(fetch.mock.calls[0][0]).toBe(`/tree/events/replay?lastEventId=${Number.MAX_SAFE_INTEGER}`);
-  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(refresh).toHaveBeenCalledTimes(0);
   await vi.advanceTimersByTimeAsync(1500);
   expect(fetch.mock.calls[1][0]).toBe("/tree/events/replay?lastEventId=4");
-  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(refresh).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(1500);
-  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(refresh).toHaveBeenCalledTimes(1);
   stop();
 });

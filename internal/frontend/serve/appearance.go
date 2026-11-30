@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"reasonix/internal/contract/config"
+	"sync"
 )
 
 // wallpaperTypes is the allowlist. The extension is derived from the type
@@ -222,13 +223,33 @@ func viewOf(a config.AppearanceConfig, language, width string) appearanceView {
 	return out
 }
 
+// The appearance view is a pure read of the user config, which the settings
+// surface reads every few seconds; config.Load is ~214ms on a real install.
+// The config file's stat is the change signal — every save rewrites it.
+var appearanceCache struct {
+	mu   sync.Mutex
+	sig  string
+	view appearanceView
+}
+
 func (s *Server) appearance(w http.ResponseWriter, r *http.Request) {
-	cfg, err := config.Load()
-	if err != nil {
-		writeErr(w, http.StatusInternalServerError, err)
-		return
+	sig := pathsSignature(config.UserConfigPath())
+	appearanceCache.mu.Lock()
+	cached := appearanceCache.sig == sig
+	view := appearanceCache.view
+	appearanceCache.mu.Unlock()
+	if !cached {
+		cfg, err := config.Load()
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, err)
+			return
+		}
+		view = viewOf(cfg.Desktop.Appearance, cfg.DesktopLanguage(), cfg.DesktopConversationWidth())
+		appearanceCache.mu.Lock()
+		appearanceCache.sig, appearanceCache.view = sig, view
+		appearanceCache.mu.Unlock()
 	}
-	writeJSON(w, viewOf(cfg.Desktop.Appearance, cfg.DesktopLanguage(), cfg.DesktopConversationWidth()))
+	writeJSON(w, view)
 }
 
 // Sizes are clamped rather than rejected: a value out of range is a slider

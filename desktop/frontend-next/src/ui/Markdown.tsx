@@ -2,36 +2,9 @@ import { createElement, isValidElement, memo, useEffect, useState, type JSX, typ
 import ReactMarkdown, { type Components, type ExtraProps } from "react-markdown";
 import { t } from "../i18n";
 import { CodeBlock } from "./CodeBlock";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import { remarkCodeSpanLink, remarkTrimAutolink } from "./autolink";
-import { OUTSIDE_IMAGE, remarkFileLinks, remarkLocalImages } from "./filelinks";
-import rehypeRaw from "rehype-raw";
-import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import { OUTSIDE_IMAGE, applyFileLinks, applyLocalImages, remarkFileLinks, remarkLocalImages } from "./filelinks";
 import { useRevealed } from "./reveal";
-
-// Model output is untrusted markup, so raw HTML is parsed and then cut back to
-// an allowlist. These four tags carry meaning no markdown syntax expresses;
-// nothing that can navigate, load, or script survives the filter. Subscript and
-// superscript ride here rather than on a shorthand plugin: Pandoc's ~2~ collides
-// with GFM's ~~strikethrough~~, and one mechanism beats two that fight.
-const schema = {
-  ...defaultSchema,
-  tagNames: [...(defaultSchema.tagNames ?? []), "mark", "sub", "sup", "kbd"],
-  attributes: {
-    ...defaultSchema.attributes,
-    // KaTeX marks its output with classes; sanitizing runs before it, so the
-    // math wrappers remark-math emits have to survive to be rendered.
-    "*": [...(defaultSchema.attributes?.["*"] ?? []), "className"],
-  },
-};
-
-// A single tilde is how "500~1000" writes a range; read as strikethrough, two
-// ranges on one line strike out everything between them. Only ~~ strikes.
-const BASE_REMARK = [[remarkGfm, { singleTilde: false }], remarkMath, remarkTrimAutolink, remarkCodeSpanLink];
-// Order is load-bearing: raw parses HTML into nodes, sanitize prunes them, and
-// katex renders afterwards so its generated markup is not pruned in turn.
-const BASE_REHYPE = [rehypeRaw, [rehypeSanitize, schema]];
+import { BASE_REHYPE, BASE_REMARK, EMOJIS, HLJS, KATEX, cachedBlockHast, katexHast, renderBlockHast, sanitizeHast, type HastRoot } from "./markdown_cache";
 
 // KaTeX and its fonts are about half the bundle, and most coding sessions never
 // produce a formula, so it is fetched the first time one appears. No lookbehind
@@ -62,21 +35,6 @@ function normalizeMath(md: string) {
 
 type Plugin = unknown;
 type Slot = { plugin: Plugin | null; loading: Promise<void> | null; load: () => Promise<Plugin> };
-
-const KATEX: Slot = {
-  plugin: null,
-  loading: null,
-  // Red source text beats an exception: the message stays readable and the
-  // render cannot take the window down with it.
-  load: () =>
-    Promise.all([import("rehype-katex"), import("katex/dist/katex.min.css")]).then(
-      ([mod]) => [mod.default, { throwOnError: false }] as Plugin,
-    ),
-};
-/** Classes, not inline colours: a highlighter writing its own hex values would
- *  leave the token system and stop following the theme. */
-const HLJS: Slot = { plugin: null, loading: null, load: () => import("rehype-highlight").then((m) => m.default) };
-const EMOJIS: Slot = { plugin: null, loading: null, load: () => import("remark-gemoji").then((m) => m.default) };
 
 /** Fetched the first time the text calls for one. Every read of a slot goes
  *  through a thunk because a plugin is a function: useState takes one as a lazy
@@ -200,75 +158,100 @@ const DIRECTED: Components = {
 // live is the tail of a message still arriving; tail alone is only the last
 // block, which a settled message has too.
 const Block = memo(function Block({ src, math, emoji, code, tail, live, local, images }: { src: string; math: Plugin | null; emoji: Plugin | null; code: Plugin | null; tail?: boolean; live?: boolean; local?: LocalRefs; images: boolean }) {
-  // Inside the memo, so a settled block normalises once instead of per chunk.
-  const body = normalizeMath(tail ? balanceFences(src) : src);
-  return (
-    <ReactMarkdown
-      remarkPlugins={([...BASE_REMARK, [remarkFileLinks, local?.linkable ?? local?.path], [remarkLocalImages, local?.path, local?.granted], ...(emoji ? [emoji] : [])]) as never}
-      rehypePlugins={([...BASE_REHYPE, math, code].filter(Boolean)) as never}
-      components={{
-        ...DIRECTED,
-        // Every link here comes from model output; a webview navigating away
-        // would replace the app with the page.
-        a: ({ children, href }) => {
-          const open = local && href ? local.link(href) : null;
-          if (open) {
-            return (
-              <a
-                href={href}
-                title={local?.title?.(href!)}
-                data-action-click="workbench.file" data-target={local?.path?.(href!) ?? href}
-                data-action-contextmenu={local?.menu ? "workbench.menu" : undefined}
-                data-action-keydown={local?.menu ? "workbench.menu" : undefined}
-                onContextMenu={(e) => local?.menu?.(e, href!)}
-                onKeyDown={(e) => {
-                  if (e.key !== "ContextMenu" && !(e.key === "F10" && e.shiftKey)) return;
-                  local?.menu?.(e, href!);
-                }}
-                onClick={(e) => {
-                  e.preventDefault();
-                  open();
-                }}
-              >
-                {children}
-              </a>
-            );
-          }
-          // An anchor alone points into a document this view does not number
-          // headings for; followed as a link it would reload the window.
-          if (local && href?.startsWith("#")) return <a>{children}</a>;
-          return (
-            <a href={href} target="_blank" rel="noreferrer noopener">
-              {children}
-            </a>
-          );
-        },
-        img: ({ src, alt, title }) => {
-          const at = local && typeof src === "string" ? local.image(src) : null;
-          if (images && src === OUTSIDE_IMAGE) {
-            return <span className="md-noimg md-outside-image" title={t("chat.this_picture_is_outside_the")}>{alt}</span>;
-          }
-          if (images && !at && typeof src !== "string") return <span className="md-noimg">{alt}</span>;
-          return images ? (
-            <img src={at || (src as string | undefined)} alt={alt} title={title} />
-          ) : (
-            <span className="md-noimg">{alt}</span>
-          );
-        },
-        pre: ({ children }) => (
-          <CodeBlock lang={langOf(children)} source={textOf(children)} live={live}>{children}</CodeBlock>
-        ),
-        table: ({ children }) => (
-          <div className="md-tw">
-            <table>{children}</table>
-          </div>
-        ),
-      }}
-    >
-      {body}
-    </ReactMarkdown>
-  );
+	// Inside the memo, so a settled block normalises once instead of per chunk.
+	const body = normalizeMath(tail ? balanceFences(src) : src);
+	const components: Components = {
+		...DIRECTED,
+		// Every link here comes from model output; a webview navigating away
+		// would replace the app with the page.
+		a: ({ children, href }) => {
+			const open = local && href ? local.link(href) : null;
+			if (open) {
+				return (
+					<a
+						href={href}
+						title={local?.title?.(href!)}
+						data-action-click="workbench.file" data-target={local?.path?.(href!) ?? href}
+						data-action-contextmenu={local?.menu ? "workbench.menu" : undefined}
+						data-action-keydown={local?.menu ? "workbench.menu" : undefined}
+						onContextMenu={(e) => local?.menu?.(e, href!)}
+						onKeyDown={(e) => {
+							if (e.key !== "ContextMenu" && !(e.key === "F10" && e.shiftKey)) return;
+							local?.menu?.(e, href!);
+						}}
+						onClick={(e) => {
+							e.preventDefault();
+							open();
+						}}
+					>
+						{children}
+					</a>
+				);
+			}
+			// An anchor alone points into a document this view does not number
+			// headings for; followed as a link it would reload the window.
+			if (local && href?.startsWith("#")) return <a>{children}</a>;
+			return (
+				<a href={href} target="_blank" rel="noreferrer noopener">
+					{children}
+				</a>
+			);
+		},
+		img: ({ src, alt, title }) => {
+			const at = local && typeof src === "string" ? local.image(src) : null;
+			if (images && src === OUTSIDE_IMAGE) {
+				return <span className="md-noimg md-outside-image" title={t("chat.this_picture_is_outside_the")}>{alt}</span>;
+			}
+			if (images && !at && typeof src !== "string") return <span className="md-noimg">{alt}</span>;
+			return images ? (
+				<img src={at || (src as string | undefined)} alt={alt} title={title} />
+			) : (
+				<span className="md-noimg">{alt}</span>
+			);
+		},
+		pre: ({ children }) => (
+			<CodeBlock lang={langOf(children)} source={textOf(children)} live={live}>{children}</CodeBlock>
+		),
+		table: ({ children }) => (
+			<div className="md-tw">
+				<table>{children}</table>
+			</div>
+		),
+	};
+	if (live) return renderViaReactMarkdown(body, components, { math, emoji, code }, local);
+	// A settled block parses once per content and shape: the cached stage holds
+	// everything that only depends on the text, and link and image resolution
+	// stays on this mount so a file created after the block was first shown
+	// still resolves. Any failure in the cached stages falls back to the
+	// streaming renderer — a broken cache must never blank the transcript.
+	try {
+		const cached = cachedBlockHast(body, { math, emoji, code });
+		if (!cached) return renderViaReactMarkdown(body, components, { math, emoji, code }, local);
+		const root = structuredClone(cached) as HastRoot;
+		applyFileLinks(root, local?.linkable ?? local?.path);
+		applyLocalImages(root, local?.path, local?.granted);
+		return renderBlockHast(katexHast(sanitizeHast(root)), components);
+	} catch {
+		return renderViaReactMarkdown(body, components, { math, emoji, code }, local);
+	}
 });
+
+function renderViaReactMarkdown(
+	body: string,
+	components: Components,
+	plugins: { math: Plugin | null; emoji: Plugin | null; code: Plugin | null },
+	local?: LocalRefs,
+) {
+	return (
+		<ReactMarkdown
+			remarkPlugins={([...BASE_REMARK, [remarkFileLinks, local?.linkable ?? local?.path], [remarkLocalImages, local?.path, local?.granted], ...(plugins.emoji ? [plugins.emoji] : [])]) as never}
+			rehypePlugins={([...BASE_REHYPE, plugins.math, plugins.code].filter(Boolean)) as never}
+			components={components}
+		>
+			{body}
+		</ReactMarkdown>
+	);
+}
 
 /** images=false is for text nobody in the conversation wrote: a picture
  *  address in it is a request the reader never chose to make. */

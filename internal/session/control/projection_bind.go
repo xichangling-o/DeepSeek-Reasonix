@@ -58,7 +58,25 @@ func (c *Controller) maybeColdResumePrune(path string, announce bool) {
 	if !announce || state != agent.CacheStateCold {
 		return
 	}
+	// A hub open and an explicit /resume bind the same open seconds apart;
+	// the person hears the idle gap once per session per minute.
+	c.mu.Lock()
+	dupe := c.coldAnnounced.path == path && time.Since(c.coldAnnounced.at) < time.Minute
+	if !dupe {
+		c.coldAnnounced = coldNotice{path: path, at: time.Now()}
+	}
+	c.mu.Unlock()
+	if dupe {
+		return
+	}
 	c.sink.Emit(event.Event{Kind: event.Notice, Level: event.LevelInfo, Text: fmt.Sprintf(
 		"resumed after %s idle (provider cache likely expired) — full history kept; compaction deferred until context pressure",
 		time.Since(last).Round(time.Minute))})
+}
+
+// coldNotice is one announced cold resume: which session and when, so the
+// per-session-per-minute window has both halves in one field.
+type coldNotice struct {
+	path string
+	at   time.Time
 }

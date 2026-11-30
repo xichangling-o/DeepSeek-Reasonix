@@ -82,7 +82,10 @@ type Hub struct {
 	// stance is the Ask/Auto/YOLO posture every pane this hub opens starts in.
 	stance  *approvalStance
 	changes *Broadcaster
-	muxes   *eventMuxes
+	// treeCache serves the sidebar listing from a signature-gated snapshot; see
+	// treeSignature. The rebuild walks every session directory per read.
+	treeCache treeListCache
+	muxes     *eventMuxes
 	// dispatch remembers the panes a task was handed to; see dispatch.go.
 	dispatch dispatchBook
 }

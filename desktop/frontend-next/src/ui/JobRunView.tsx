@@ -11,6 +11,9 @@ export interface JobsLive { jobs: JobEntry[]; cancel?: (id: string) => Promise<v
 export const JobsLiveContext = createContext<JobsLive>({ jobs: [] });
 
 const POLL_MS = 2000;
+// A failed read retried forever would pay 4s polls for a job that may be gone;
+// a success resets the budget.
+const RETRIES = 8;
 const GONE = "job.not_running";
 const FOLLOW_SLACK = 24;
 
@@ -31,21 +34,29 @@ export function JobRunView({ port, id, name, shown }: { port: Pick<AgentPort, "j
     if (!shown) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const read = () => {
+    const read = (left: number) => {
       port.jobOutput(id)
         .then((next) => {
           if (!alive) return;
           setOut(next);
           setFailed("");
-          if (next.status === "running") timer = setTimeout(read, POLL_MS);
+          if (next.status === "running") pollLive();
         })
         .catch((e) => {
           if (!alive || (e instanceof HttpError && e.reason?.code === GONE)) return;
           setFailed(reason(e));
-          timer = setTimeout(read, POLL_MS * 2);
+          if (left > 0) timer = setTimeout(() => read(left - 1), POLL_MS * 2);
         });
     };
-    read();
+    // A hidden window cannot see the output, so the beat holds there and
+    // resumes on the next tick after it shows again.
+    const pollLive = () => {
+      timer = setTimeout(() => {
+        if (document.visibilityState !== "visible") { pollLive(); return; }
+        read(RETRIES);
+      }, POLL_MS);
+    };
+    read(RETRIES);
     return () => {
       alive = false;
       clearTimeout(timer);

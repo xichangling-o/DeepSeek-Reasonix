@@ -66,7 +66,15 @@ func (s *Session) writeRecoveryBranchAtPath(
 	if err != nil {
 		return RecoveryBranchInfo{}, false, err
 	}
+	lastReplace := inheritedLastReplace(path)
 	if probe.native {
+		// An isolated recovery compacts (replace at offset 0); a plain one
+		// appends its replace at the current log end.
+		if shutdown {
+			lastReplace = 0
+		} else {
+			lastReplace = sessionEventLogSize(path)
+		}
 		if err := writeRecoveryEventLog(path, msgs, digest, shutdown); err != nil {
 			return RecoveryBranchInfo{}, false, err
 		}
@@ -79,7 +87,7 @@ func (s *Session) writeRecoveryBranchAtPath(
 	if err != nil {
 		return RecoveryBranchInfo{}, false, err
 	}
-	if err := writeSessionEventIndex(path, msgs, digest, meta.Revision); err != nil {
+	if err := writeSessionEventIndex(path, msgs, digest, meta.Revision, lastReplace); err != nil {
 		slog.Warn("session: keeping recovery branch after event index write failure", "path", path, "err", err)
 	}
 	s.markPersisted(path, digest, version, meta.Revision, rewriteVersion)

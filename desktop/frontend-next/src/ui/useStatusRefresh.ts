@@ -33,7 +33,15 @@ export function useStatusRefresh(port: AgentPort, adopt: (status: SessionStatus)
       if (!alive.current) return;
       clearTimeout(timer.current);
       const gap = Math.min(CAP_MS, FIRST_MS * 2 ** tries.current++);
-      timer.current = setTimeout(() => void refresh(), gap);
+      timer.current = setTimeout(() => {
+        // A window nobody is looking at still owes its pane the answer, so the
+        // retry parks instead of firing into a hidden document.
+        if (typeof document !== "undefined" && document.hidden) {
+          timer.current = setTimeout(() => void refresh(), CAP_MS);
+          return;
+        }
+        void refresh();
+      }, gap);
     },
   ), [port, adopt, settled]);
   return refresh;

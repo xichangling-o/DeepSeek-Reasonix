@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { HttpError } from "../port/http_error";
 import "./testkit";
 import { JobRunView, JobsLiveContext } from "./JobRunView";
 import { DeckChips } from "./DeckChips";
 import { useAgentTabs } from "./useAgentTabs";
 import type { JobEntry, JobOutput } from "../port/port";
 
-afterEach(cleanup);
+afterEach(() => { vi.useRealTimers(); cleanup(); });
 
 const running: JobEntry = { id: "bash-1", kind: "bash", label: "npm run test", description: "跑桌面端测试", detail: "npm run test 2>&1 | tail -40", status: "running", startedAt: Date.now() - 741_000 };
 const failed: JobEntry = { ...running, id: "bash-2", status: "failed", startedAt: 1_000, endedAt: 243_000, exitCode: 1 };
@@ -43,6 +44,28 @@ describe("a background job's workbench tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "回到最新输出" }));
     expect(document.querySelector(".jobrun-foot")?.textContent).toContain("跟着最新输出");
     expect(out.scrollTop).toBe(4000);
+  });
+
+  it("retries a failed read a bounded number of times, then keeps the error", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const p = { jobOutput: vi.fn(async () => { throw new HttpError(503, "boom"); }) };
+    render(<JobsLiveContext.Provider value={{ jobs: [] }}><JobRunView port={p} id="bash-1" name="x" shown /></JobsLiveContext.Provider>);
+    expect((await screen.findByRole("alert")).textContent).toContain("boom");
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_000 * 12); });
+    expect(p.jobOutput).toHaveBeenCalledTimes(1 + 8);
+  });
+
+  it("holds the live poll while the window is hidden and resumes when it shows", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const visible = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const p = port({ text: "tail\n" });
+    render(<JobsLiveContext.Provider value={{ jobs: [running] }}><JobRunView port={p} id="bash-1" name="x" shown /></JobsLiveContext.Provider>);
+    await waitFor(() => expect(p.jobOutput).toHaveBeenCalledTimes(1));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+    expect(p.jobOutput).toHaveBeenCalledTimes(1);
+    visible.mockReturnValue("visible");
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+    expect(p.jobOutput).toHaveBeenCalledTimes(2);
   });
 });
 

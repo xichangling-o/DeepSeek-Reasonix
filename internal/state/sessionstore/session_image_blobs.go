@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"reasonix/internal/base/fileutil"
@@ -177,9 +178,76 @@ func syncSessionDir(dir string) {
 	_ = f.Close()
 }
 
+// sessionImageBlobCache holds data URLs of already-verified blobs. A key is
+// the SHA-256 of its content, so a cached URL can never go stale; a hit still
+// stats the backing file, because a blob that has vanished must stay visible
+// to the checkpoint-restore path. Reopening a session otherwise re-reads and
+// re-hashes every blob it references on every load.
+type sessionImageBlobCache struct {
+	mu      sync.Mutex
+	entries map[string]sessionImageBlobEntry
+	bytes   int64
+	clock   int64
+}
+
+type sessionImageBlobEntry struct {
+	url  string
+	path string
+	used int64
+}
+
+const sessionImageBlobCacheBudget = 128 << 20
+
+var sessionBlobCache = &sessionImageBlobCache{entries: make(map[string]sessionImageBlobEntry)}
+
+func (c *sessionImageBlobCache) get(key string) (string, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.entries[key]
+	if !ok {
+		return "", false
+	}
+	if _, err := os.Stat(e.path); err != nil {
+		// The blob file is gone; drop the entry so the restore path runs.
+		delete(c.entries, key)
+		c.bytes -= int64(len(e.url))
+		return "", false
+	}
+	c.clock++
+	e.used = c.clock
+	c.entries[key] = e
+	return e.url, true
+}
+
+func (c *sessionImageBlobCache) put(key, url, path string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.entries[key]; !ok {
+		c.bytes += int64(len(url))
+	}
+	c.clock++
+	c.entries[key] = sessionImageBlobEntry{url: url, path: path, used: c.clock}
+	for c.bytes > sessionImageBlobCacheBudget {
+		victim, oldest := "", int64(-1)
+		for k, e := range c.entries {
+			if oldest < 0 || e.used < oldest {
+				victim, oldest = k, e.used
+			}
+		}
+		if victim == "" {
+			return
+		}
+		c.bytes -= int64(len(c.entries[victim].url))
+		delete(c.entries, victim)
+	}
+}
+
 // readSessionImageBlob returns the data URL a key names, or false when the key
 // is malformed or the blob is missing, oversized or does not hash to its name.
 func readSessionImageBlob(dir, key string) (string, bool) {
+	if url, ok := sessionBlobCache.get(key); ok {
+		return url, true
+	}
 	path, ok := sessionImageBlobPath(dir, key)
 	if !ok {
 		return "", false
@@ -193,7 +261,9 @@ func readSessionImageBlob(dir, key string) (string, bool) {
 	if err != nil || int64(len(b)) > sessionImageBlobMaxBytes || sessionImageKey(string(b)) != key {
 		return "", false
 	}
-	return string(b), true
+	url := string(b)
+	sessionBlobCache.put(key, url, path)
+	return url, true
 }
 
 // resolveSessionImages puts each referenced image back on its message. A blob

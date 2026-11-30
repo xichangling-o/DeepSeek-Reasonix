@@ -23,7 +23,7 @@ func TestCloseIsIdempotent(t *testing.T) {
 		return hook.SpawnResult{ExitCode: 0}
 	}, nil)
 	c := New(Options{Runner: &fakeTurnRunner{}, Hooks: hooks})
-	// A completed turn arms startedOnce so SessionEnd is eligible to fire.
+	// A completed turn arms the SessionStart guard so SessionEnd is eligible to fire.
 	if err := c.Run(context.Background(), "hi"); err != nil {
 		t.Fatal(err)
 	}

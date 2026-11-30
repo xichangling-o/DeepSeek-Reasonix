@@ -99,6 +99,10 @@ type Server struct {
 	// branchModelFallback is set while opening a branch whose saved model is gone.
 	// resumeInto consumes it when it emits the single user-facing notice.
 	branchModelFallback string
+	// mcpCache serves the MCP listing from a signature-gated snapshot; see
+	// mcpSignature. The rebuild reads config and per-server sidecars from disk,
+	// which a running turn's own writes make seconds slow.
+	mcpCache mcpListCache
 }
 
 // New builds a Server. bc must be what the controller's events reach; a host

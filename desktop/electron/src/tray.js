@@ -4,7 +4,7 @@ const { trayImage } = require("./trayimage.js");
 // How often the fold is re-read. It is a projection the kernel recomputes on
 // demand, so a missed read costs nothing the next one does not restore — which
 // is why it is pulled on a timer rather than carried on the stream.
-const FOLD_INTERVAL_MS = 5000;
+const FOLD_INTERVAL_MS = 15_000;
 
 // installTray brings the icon up and reports whether there is one. A shell with
 // no icon must never background its window: hiding it would leave a running

@@ -246,8 +246,8 @@ func (c *Controller) runReady(ctx context.Context, input string) (err error) {
 	}
 	if c.hooks.Enabled() {
 		c.mu.Lock()
-		c.turn++
-		turn := c.turn
+		c.turnProgress.count++
+		turn := c.turnProgress.count
 		c.mu.Unlock()
 		if block, _ := c.hooks.PromptSubmit(ctx, input, turn); block {
 			return nil
