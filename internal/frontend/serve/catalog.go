@@ -3,6 +3,7 @@ package serve
 import (
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -361,7 +362,9 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 	// The pane re-reads on every surface-ready event and turn boundary; the
 	// signature gate turns the repeats into cached answers. A copy older than
 	// the stale age is answered as is and refreshed in the background.
+	sigAt := time.Now()
 	sig := s.mcpSignature()
+	sigD := time.Since(sigAt)
 	s.mcpCache.mu.Lock()
 	hit := s.mcpCache.built && s.mcpCache.sig == sig
 	stale := hit && time.Since(s.mcpCache.at) > mcpCacheStaleAge
@@ -387,6 +390,9 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 	s.mcpCache.mu.Unlock()
 	if !hit {
 		servers, scope = s.buildMcpCatalog()
+		// A cold build is the one a fresh pane waits on; the request line alone
+		// cannot tell the signature walk from the catalog work behind it.
+		slog.Info("serve: mcp catalog cold request", "root", root, "signature", sigD.Round(time.Millisecond).String())
 		s.mcpCache.mu.Lock()
 		s.mcpCache.sig, s.mcpCache.servers, s.mcpCache.scope, s.mcpCache.built, s.mcpCache.at = sig, servers, scope, true, time.Now()
 		s.mcpCache.mu.Unlock()
@@ -396,7 +402,10 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) buildMcpCatalog() ([]mcpEntry, control.CapabilityScope) {
 	ctl := s.ctl()
+	started := time.Now()
+	t := time.Now()
 	configured := ctl.ConfiguredMCPServers()
+	configuredD := time.Since(t)
 	declared := make(map[string]control.MCPServerState, len(configured))
 	for _, st := range configured {
 		declared[st.Entry.Name] = st
@@ -412,8 +421,11 @@ func (s *Server) buildMcpCatalog() ([]mcpEntry, control.CapabilityScope) {
 			failures[f.Name] = f
 		}
 	}
+	t = time.Now()
+	healths := ctl.MCPServerHealth()
+	healthD := time.Since(t)
 	out := make([]mcpEntry, 0, len(configured))
-	for _, health := range ctl.MCPServerHealth() {
+	for _, health := range healths {
 		st, configured := declared[health.Name]
 		row := mcpEntry{
 			Name: health.Name, State: health.Status, Enabled: health.Status != control.MCPHealthPending && (st.Enabled || !configured),
@@ -440,7 +452,17 @@ func (s *Server) buildMcpCatalog() ([]mcpEntry, control.CapabilityScope) {
 		}
 		out = append(out, row)
 	}
-	return out, scopeView(ctl)
+	rowsD := time.Since(t)
+	scope := scopeView(ctl)
+	// Cold builds run on a pane's first read; this is what made that read slow,
+	// so the next slow open is attributable without another instrumented round.
+	slog.Info("serve: mcp catalog built",
+		"root", ctl.WorkspaceRoot(),
+		"configured", configuredD.Round(time.Millisecond).String(),
+		"health", healthD.Round(time.Millisecond).String(),
+		"rows", rowsD.Round(time.Millisecond).String(),
+		"total", time.Since(started).Round(time.Millisecond).String())
+	return out, scope
 }
 
 func mcpHeldViews(held []plugin.HeldTool) ([]mcpHeld, string, int) {

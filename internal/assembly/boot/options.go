@@ -86,6 +86,10 @@ type Options struct {
 	// the user's default mode applies. A resume, a headless run and a sub-agent
 	// leave it false and start as they always did.
 	NewConversation bool
+	// ResolvedShell hands the build an interpreter a host discovered earlier, so
+	// opening another session skips the launch probes for the same root and
+	// config. Nil runs shell discovery as usual.
+	ResolvedShell *sandbox.Shell
 	// Tests that compare prompt bytes must not depend on host discovery probes.
 	resolvedShell *sandbox.Shell
 	clock         func() time.Time

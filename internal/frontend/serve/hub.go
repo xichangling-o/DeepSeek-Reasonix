@@ -12,6 +12,7 @@ import (
 	"reasonix/internal/state/sessionstore"
 	"strings"
 	"sync"
+	"time"
 
 	"reasonix/internal/assembly/boot"
 	"reasonix/internal/model/billing"
@@ -88,6 +89,9 @@ type Hub struct {
 	muxes     *eventMuxes
 	// dispatch remembers the panes a task was handed to; see dispatch.go.
 	dispatch dispatchBook
+	// shells remembers each root's discovered interpreter, so a session opened
+	// later skips the launch probes; see openBound and shell_cache.go.
+	shells sync.Map
 }
 
 // approvalStance is the Ask/Auto/YOLO posture the frontend is in, held by the
@@ -235,11 +239,13 @@ func (h *Hub) AuthToken() string { return h.auth.Token() }
 func (h *Hub) AuthMode() string { return h.auth.Mode() }
 
 // share gives a pane what every pane of this hub holds in common: the gate, the
-// surface it files usage under, and the record of skill warnings already shown.
+// surface it files usage under, the record of skill warnings already shown, and
+// the per-root interpreter cache a rebuild reads instead of re-probing.
 func (h *Hub) share(srv *Server) {
 	srv.auth = h.auth
 	srv.surface = h.surface()
 	srv.skillNotices = &h.skillNotices
+	srv.shellFor, srv.rememberShell = h.rootShell, h.rememberShell
 }
 
 // Adopt takes over a runtime the host assembled before the hub existed — the
@@ -354,27 +360,7 @@ func (h *Hub) openBound(ctx context.Context, req OpenRequest, inherited *agentco
 	bc := NewBroadcaster()
 	paneSink := h.decorateSink(bc)
 	build := func(model string, fallback bool) (*boot.BuildResult, error) {
-		opts := boot.Options{
-			AgentComposition:         req.AgentComposition,
-			Composition:              binding,
-			ComputerDriver:           h.opts.ComputerDriver,
-			Model:                    strings.TrimSpace(model),
-			AgentPreset:              preset,
-			WorkspaceRoot:            root,
-			SessionDir:               SessionDirFor(root),
-			Sink:                     paneSink,
-			NativeSurfaces:           h.opts.NativeSurfaces,
-			Stderr:                   os.Stderr,
-			DiagnosticSink:           h.skillNotices.once(paneSink),
-			StatsSource:              h.surface(),
-			FeedbackSurface:          feedbackSurface(h.surface()),
-			AccountsURL:              accountsBaseURL(),
-			BalanceStore:             h.wallets,
-			OpenOnFallbackModel:      fallback,
-			ProviderResolver:         h.opts.ProviderResolver,
-			CleanupPendingReconciler: BackgroundCleanupReconciler,
-			NewConversation:          strings.TrimSpace(req.SessionPath) == "",
-		}
+		opts := h.bootOptions(req, root, binding, preset, model, fallback, paneSink)
 		if inherited != nil {
 			return boot.BuildRuntime(ctx, opts)
 		}
@@ -389,6 +375,7 @@ func (h *Hub) openBound(ctx context.Context, req OpenRequest, inherited *agentco
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", root, err)
 	}
+	h.rememberShell(root, built.Shell)
 	if settings != nil {
 		built.Controller.SetPlanMode(settings.Mode == "plan")
 	}
@@ -443,6 +430,35 @@ func (h *Hub) openBound(ctx context.Context, req OpenRequest, inherited *agentco
 		return nil, err
 	}
 	return rt, nil
+}
+
+// bootOptions is what one pane's runtime build is given: the host's shared
+// capabilities plus this pane's own root, model and composition. The build
+// closure calls it once per attempt, so a fallback rebuild stays the same pane.
+func (h *Hub) bootOptions(req OpenRequest, root string, binding *agentcomposition.Binding, preset, model string, fallback bool, paneSink event.Sink) boot.Options {
+	return boot.Options{
+		OnPhase:                  logAssemblyPhase(root),
+		AgentComposition:         req.AgentComposition,
+		Composition:              binding,
+		ComputerDriver:           h.opts.ComputerDriver,
+		Model:                    strings.TrimSpace(model),
+		AgentPreset:              preset,
+		WorkspaceRoot:            root,
+		SessionDir:               SessionDirFor(root),
+		Sink:                     paneSink,
+		NativeSurfaces:           h.opts.NativeSurfaces,
+		Stderr:                   os.Stderr,
+		DiagnosticSink:           h.skillNotices.once(paneSink),
+		StatsSource:              h.surface(),
+		FeedbackSurface:          feedbackSurface(h.surface()),
+		AccountsURL:              accountsBaseURL(),
+		BalanceStore:             h.wallets,
+		OpenOnFallbackModel:      fallback,
+		ProviderResolver:         h.opts.ProviderResolver,
+		CleanupPendingReconciler: BackgroundCleanupReconciler,
+		NewConversation:          strings.TrimSpace(req.SessionPath) == "",
+		ResolvedShell:            h.rootShell(root),
+	}
 }
 
 // Get returns a runtime by ID, or nil.
@@ -586,6 +602,15 @@ func (h *Hub) Handler() http.Handler {
 
 func (h *Hub) listRuntimes(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, h.List())
+}
+
+// logAssemblyPhase reports one boot assembly stretch to the host log at INFO,
+// so a slow session open is attributable from the log alone without a debug
+// build. Phases run sequentially; the request line holds the total.
+func logAssemblyPhase(root string) func(boot.Phase) {
+	return func(p boot.Phase) {
+		slog.Info("boot: assembly phase", "root", root, "phase", p.Name, "elapsed", p.D.Round(time.Millisecond).String())
+	}
 }
 
 func (h *Hub) openRuntime(w http.ResponseWriter, r *http.Request) {

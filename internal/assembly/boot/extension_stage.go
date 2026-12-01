@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync/atomic"
+	"time"
 
 	"reasonix/internal/base/netclient"
 	"reasonix/internal/base/secrets"
@@ -84,7 +85,16 @@ func startExtensions(ctx context.Context, opts Options, roots config.Roots, root
 		// Extension sidecars are programs the run would start; the posture holds none.
 		home = ""
 	}
-	mgr, err := preflightExtensionRuntimes(ctx, home, ext.boot(), opts.Extensions, planForPreflight(opts, ext.generation), opts.Composition)
+	planAt := time.Now()
+	plan := planForPreflight(opts, ext.generation)
+	if plan != nil {
+		// The plan's shape says whether reuse took the adopt-only fast path; a
+		// slow extensions phase asks about it first.
+		slog.Info("boot: extension plan", "root", root, "noop", plan.IsNoOp(),
+			"added", len(plan.Added), "reloaded", len(plan.Reloaded), "unchanged", len(plan.Unchanged),
+			"elapsed", time.Since(planAt).Round(time.Millisecond).String())
+	}
+	mgr, err := preflightExtensionRuntimes(ctx, home, ext.boot(), opts.Extensions, plan, opts.Composition)
 	if err != nil {
 		return nil, fmt.Errorf("boot: %w", err)
 	}

@@ -70,6 +70,17 @@ func (s *Server) refreshProviderSetup(ref string) {
 	if !enabled {
 		return
 	}
+	// The state is decided by the ref, the user config and the credential
+	// store. When none of those moved, the computed answer is reused instead
+	// of paying the credential lock and a config read on every switch.
+	key := ref + "|" + pathsSignature(config.UserConfigPath()) + "|" + config.CredentialStoreRevision()
+	s.providerSetupMu.Lock()
+	if s.providerSetupMemoValid && s.providerSetupMemoKey == key {
+		s.providerSetup = s.providerSetupMemo
+		s.providerSetupMu.Unlock()
+		return
+	}
+	s.providerSetupMu.Unlock()
 
 	next := providerSetupState{Enabled: true, InProcess: inProcess}
 	// A runtime started with no provider owes the person a connection before
@@ -107,6 +118,7 @@ func (s *Server) refreshProviderSetup(ref string) {
 
 	s.providerSetupMu.Lock()
 	s.providerSetup = next
+	s.providerSetupMemoKey, s.providerSetupMemo, s.providerSetupMemoValid = key, next, true
 	s.providerSetupMu.Unlock()
 }
 

@@ -26,6 +26,7 @@ import (
 	"reasonix/internal/contract/surface"
 	"reasonix/internal/platform/terminal"
 	"reasonix/internal/runtime/delegation"
+	"reasonix/internal/safety/sandbox"
 	"reasonix/internal/session/control"
 	"reasonix/internal/state/sessionstore"
 	"reasonix/internal/state/store"
@@ -57,6 +58,14 @@ type Server struct {
 	paneSink event.Sink // what the controller emits into; see SetPaneSink
 	// skillNotices is the hub's record of skill warnings already shown; nil for a server no hub claimed.
 	skillNotices *skillNotices
+	// shellFor and rememberShell are the hub's per-root interpreter cache: a
+	// rebuild reads the root's shell from it and records what its build
+	// settled, so discovery probes run once per root. Nil when no hub claimed.
+	shellFor      func(string) *sandbox.Shell
+	rememberShell func(string, sandbox.Shell)
+	// modelTargets memoizes ref → runtime selection per config signature, so a
+	// repeat switch's noop check reads no config; see switch_model.go.
+	modelTargets sync.Map
 	currency     *control.DisplayCurrencyGroup
 	projects     projectBindings
 	// buildController builds the replacement controller during a model switch.
@@ -75,6 +84,7 @@ type Server struct {
 	moves                    moveTracker // the one storage relocation this server may be running
 	preparations             workspacePreparations
 	titleModel               titleProviderState
+	titleModelSig            string // user config signature titleModel was built from
 	titles                   *titleCache
 	fill                     *titleFiller
 	wire                     *wireLog
@@ -82,6 +92,12 @@ type Server struct {
 	surface                  surface.Surface // stamped by the hub on adopt; see statsSurface
 	providerSetupMu          sync.RWMutex
 	providerSetup            providerSetupState
+	// providerSetupMemoKey/State remember the state a ref's setup check computed,
+	// keyed by ref + config signature + credential revision, so a switch reuses
+	// it instead of paying the credential lock and a config read again.
+	providerSetupMemoKey   string
+	providerSetupMemo      providerSetupState
+	providerSetupMemoValid bool
 	// leases guards the active session file against other runtimes (a desktop
 	// window, another CLI). Wired by the serve CLI command with the keeper that
 	// already holds the startup session's lease; nil (tests, embedded use)
@@ -151,125 +167,6 @@ func (s *Server) ctl() control.SessionAPI {
 // between the lease rebind and the controller Resume. Tests use it to force
 // the interleaving bindMu exists to prevent; production never sets it.
 var resumeBindHookForTest func()
-
-// switchModel rebuilds the controller with a new model, carrying over the
-// conversation history. This replicates the TUI/desktop model-switch path.
-//
-// The heavy steps — Snapshot (may touch disk), Build (provider init IO), and the
-// old controller's Close (jobs.CloseWithGrace up to 15s + SessionEnd hook) — all
-// run OFF s.mu. Holding the write lock across them would wedge every HTTP handler
-// on s.ctl()'s RLock for the duration, stalling the whole serve frontend
-// (mirrors the acp rebuildSession fix and PR #5920). bindMu serializes the
-// switch against every other session-path-changing entry point (/resume,
-// /new, /fork), preserving the old "second switch waits" semantics without
-// pinning s.mu.
-func (s *Server) switchModel(ctx context.Context, ref string) error {
-	s.bindMu.Lock()
-	defer s.bindMu.Unlock()
-	return s.switchModelLocked(ctx, ref)
-}
-
-// switchModelLocked performs switchModel while bindMu is held by the caller.
-// Provider setup uses this form so credential persistence and the controller
-// rebuild are one ordered operation relative to every session/model rebind.
-func (s *Server) switchModelLocked(ctx context.Context, ref string) error {
-	// Snapshot the current controller under a short read of s.mu only.
-	cur := s.ctl()
-	if err := modelSwitchRefusal(cur); err != nil {
-		return err
-	}
-
-	// Off-lock: snapshot, carry history, and build the replacement. None of these
-	// touch s.mu, so concurrent handlers keep reading the live controller.
-	if err := cur.Snapshot(); err != nil {
-		slog.Warn("serve: snapshot before model switch", "err", err)
-	}
-	// Capture the continue path and history only after Snapshot: a snapshot
-	// conflict can retarget cur to a recovery branch (or adopt the newer disk
-	// transcript), and a pre-snapshot capture would bind the rebuilt controller
-	// back to the original file, re-conflicting on every later save.
-	prevPath := cur.SessionPath()
-	migration := boot.CaptureRuntimeMigration(cur)
-
-	newCtrl, err := s.build(ctx, ref)
-	if err != nil {
-		return fmt.Errorf("switch model: %w", err)
-	}
-	// Run/RunGraceful only wire the initial controller. Every replacement must
-	// receive the same frontend hooks or the ask tool falls back to headless mode.
-	newCtrl.EnableInteractiveApproval()
-	prevCtrl, _ := cur.(*control.Controller)
-	// A replacement that adopted the job manager must not close it on any exit.
-	discard := func() {
-		if newCtrl.SharesJobsWith(prevCtrl) {
-			newCtrl.CloseSharingJobs()
-			return
-		}
-		newCtrl.Close()
-	}
-	// One definition of what survives a rebuild, shared with boot.Rebuild: the
-	// conversation on its existing file (#2807), the fresh system contract
-	// spliced over the carried one, session authorizations, and the axes a
-	// switch must not silently reset — approval mode, plan mode, a running goal.
-	if err := boot.ApplyRuntimeMigration(newCtrl, prevCtrl, migration); err != nil {
-		discard()
-		return fmt.Errorf("switch model: %w", err)
-	}
-	newPath := newCtrl.SessionPath()
-	newCtrl.SetOnSessionRecovered(sessionLeaseRecoveryHandler(s.leases))
-	// Persist before publishing the replacement. A failed write leaves cur and
-	// the on-disk transcript coherent and lets the caller retry; publishing first
-	// would report a successful switch whose refreshed system contract disappears
-	// on restart. AdoptHistory retained the loaded CAS baseline for this rewrite.
-	if err := s.rebindSessionLeaseFor(newPath, newCtrl); err != nil {
-		discard()
-		if errors.Is(err, sessionstore.ErrSessionLeaseHeld) {
-			return fmt.Errorf("switch model: %s", sessionInUseError(err))
-		}
-		return fmt.Errorf("switch model: unable to secure replacement session")
-	}
-	if newPath != "" {
-		if err := newCtrl.Snapshot(); err != nil {
-			if oldCtrl, ok := cur.(*control.Controller); ok {
-				_ = s.rebindSessionLeaseFor(prevPath, oldCtrl)
-			}
-			discard()
-			return fmt.Errorf("switch model: snapshot adopted history: %w", err)
-		}
-	}
-	activePath := newCtrl.SessionPath()
-	if err := s.rebindSessionLeaseFor(activePath, newCtrl); err != nil {
-		discard()
-		if errors.Is(err, sessionstore.ErrSessionLeaseHeld) {
-			return fmt.Errorf("switch model: %s", sessionInUseError(err))
-		}
-		slog.Error("serve: bind replacement session lease", "err", err)
-		return fmt.Errorf("switch model: unable to secure replacement session")
-	}
-
-	if err := s.publishController(cur, newCtrl); err != nil {
-		oldCtrl, _ := cur.(*control.Controller)
-		if restoreErr := s.rebindSessionLeaseFor(cur.SessionPath(), oldCtrl); restoreErr != nil {
-			err = errors.Join(err, restoreErr)
-		}
-		discard()
-		return fmt.Errorf("switch model: %w", err)
-	}
-	s.nameWorkspaceHolder(newCtrl)
-	s.refreshProviderSetup(currentModelRef(newCtrl))
-	if err := s.initTitleProvider(); err != nil {
-		slog.Warn("title provider could not refresh", "err", err)
-	}
-
-	// Off-lock: tear down the old controller. Close can block up to 15s.
-	if newCtrl.SharesJobsWith(prevCtrl) {
-		newCtrl.TakeOverJobs()
-		prevCtrl.CloseHandingOffJobs()
-		return nil
-	}
-	cur.Close()
-	return nil
-}
 
 // reloadExtensions fail-atomically rebuilds the active controller generation
 // so extension package/config changes take effect. The old controller remains

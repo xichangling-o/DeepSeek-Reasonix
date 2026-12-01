@@ -3,8 +3,10 @@ package boot
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"reasonix/internal/contract/agentcomposition"
 	"reasonix/internal/contract/provider"
@@ -21,6 +23,7 @@ import (
 	"reasonix/internal/ext/pluginpkg"
 	"reasonix/internal/ext/skill"
 	"reasonix/internal/platform/computer"
+	"reasonix/internal/safety/sandbox"
 	"reasonix/internal/session/control"
 )
 
@@ -82,6 +85,10 @@ type BuildResult struct {
 	// model or effort switch rebuilds everything, so this is the account of
 	// what the user waited for.
 	Phases []Phase
+	// Shell is the interpreter this assembly resolved, so a host that opens
+	// session after session can hand it back through Options.ResolvedShell
+	// instead of re-proving every candidate.
+	Shell sandbox.Shell
 }
 
 // runtimeGeneration is the process-wide build generation counter. The first
@@ -172,7 +179,9 @@ func preflightExtensionRuntimes(ctx context.Context, home string, ext extensionB
 		return nil, nil
 	}
 	ensureModHost()
+	loadAt := time.Now()
 	packages, loadWarnings := sidecar.LoadRuntimePackagesFor(home, ext.session.WorkspaceRoot)
+	loadD := time.Since(loadAt)
 	var binding *agentcomposition.Binding
 	if len(bindings) > 0 {
 		binding = bindings[0]
@@ -201,6 +210,7 @@ func preflightExtensionRuntimes(ctx context.Context, home string, ext extensionB
 	var mgr *sidecar.Manager
 	var warnings []string
 	var err error
+	startAt := time.Now()
 	if binding.Live() {
 		mgr, warnings, err = sidecar.StartLivePackages(ctx, home, packages, ext.session, ui, func(current []pluginpkg.InstalledPackage) ([]pluginpkg.InstalledPackage, error) {
 			return liveCompositionPackages(current, binding)
@@ -210,6 +220,11 @@ func preflightExtensionRuntimes(ctx context.Context, home string, ext extensionB
 	} else {
 		mgr, warnings, err = startExtensionPackages(ctx, home, ext.session, ui, prev, plan)
 	}
+	startD := time.Since(startAt)
+	// Load and start are the two disk-and-process stretches of the extensions
+	// phase; the split tells a slow one apart from a slow plan.
+	slog.Info("boot: extension stage", "root", ext.session.WorkspaceRoot, "packages", len(packages),
+		"load", loadD.Round(time.Millisecond).String(), "start", startD.Round(time.Millisecond).String())
 	for _, warning := range warnings {
 		ext.warn(warning)
 	}

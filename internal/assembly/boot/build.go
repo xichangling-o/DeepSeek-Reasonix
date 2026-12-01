@@ -118,6 +118,11 @@ func build(ctx context.Context, opts Options) (*BuildResult, error) {
 
 func (b *builder) build(ctx context.Context, opts Options) (*BuildResult, error) {
 	opts = observeOverrides(opts)
+	// The host-resolved shell and the test pin answer the same question; one
+	// check downstream reads both.
+	if opts.ResolvedShell == nil {
+		opts.ResolvedShell = opts.resolvedShell
+	}
 	b.timer.observe = opts.OnPhase
 	// The runtime outlives the request that built it (Studio opens a pane with
 	// one), and its MCP servers and sidecars start on that context later.
@@ -151,10 +156,12 @@ func (b *builder) build(ctx context.Context, opts Options) (*BuildResult, error)
 	if err := b.bindCompositionMCPContracts(ctx); err != nil {
 		return nil, err
 	}
+	b.timer.mark("contracts")
 	ctrl, err := b.controller()
 	if err != nil {
 		return nil, err
 	}
+	b.timer.mark("controller")
 	constructed = ctrl
 	res, err := b.freeze(ctrl)
 	if err == nil {
@@ -278,8 +285,8 @@ func (b *builder) load() error {
 		return err
 	}
 	b.timer.mark("provider")
-	if opts.resolvedShell != nil {
-		b.shell = *opts.resolvedShell
+	if opts.ResolvedShell != nil {
+		b.shell = *opts.ResolvedShell
 	} else {
 		confine := sandbox.BashConfine(effectiveBashMode(opts, cfg), opts.roots().SandboxDir())
 		b.shell = resolveShellWithNotice(opts, cfg.Tools.Shell.Prefer, cfg.Tools.Shell.Path, cfg.Tools.Shell.Args, confine, b.stderr, b.sink)
@@ -722,5 +729,5 @@ func (b *builder) freeze(ctrl *control.Controller) (*BuildResult, error) {
 		Memory:                  b.prompt.memory,
 		ProjectChecks:           b.prompt.projectChecks, ProjectSensitivePaths: b.prompt.sensitivePaths,
 	}
-	return finalizeBuildResult(b.roots, &BuildResult{ComputerDriver: b.opts.ComputerDriver, Controller: ctrl, Snapshot: snap, Runtime: runtimeSet, Owner: b.owner, Extensions: extensionMgr, Dispatcher: dispatcher, ExtensionUI: hub, ProviderResolver: providerResolver, BaseProviderResolver: b.providers.base, Assembly: assembly, Phases: b.timer.done("assemble")}, !b.opts.deferPublish), nil
+	return finalizeBuildResult(b.roots, &BuildResult{ComputerDriver: b.opts.ComputerDriver, Controller: ctrl, Snapshot: snap, Runtime: runtimeSet, Owner: b.owner, Extensions: extensionMgr, Dispatcher: dispatcher, ExtensionUI: hub, ProviderResolver: providerResolver, BaseProviderResolver: b.providers.base, Assembly: assembly, Phases: b.timer.done("assemble"), Shell: b.shell}, !b.opts.deferPublish), nil
 }

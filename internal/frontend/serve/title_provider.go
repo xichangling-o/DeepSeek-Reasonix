@@ -2,6 +2,7 @@ package serve
 
 import (
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"reasonix/internal/assembly/boot"
@@ -29,7 +30,25 @@ func (s *Server) currentTitleProvider() titleProviderState {
 }
 
 func (s *Server) initTitleProvider() error {
-	cfg, err := config.Load()
+	// The provider is decided by the user config alone, so an unchanged config
+	// file answers with the state already in hand instead of a fresh client.
+	sig := pathsSignature(config.UserConfigPath())
+	s.mu.RLock()
+	unchanged := s.titleModelSig == sig && s.titleModel.prov != nil
+	stale := s.titleModelSig != "" && s.titleModelSig != sig
+	s.mu.RUnlock()
+	if stale {
+		// Name what moved: a memo that never survives a switch points at the
+		// writer churning the user config between switches.
+		slog.Info("serve: title provider memo invalidated", "old", s.titleModelSig, "new", sig)
+	}
+	if unchanged {
+		return nil
+	}
+	// Read-only on purpose: a writable load runs the on-disk tier migration,
+	// and its rewrite churns the config mtime every build, which would keep
+	// invalidating the model-target and title memos.
+	cfg, err := config.LoadForRootReadOnly(".")
 	if err != nil {
 		return err
 	}
@@ -59,6 +78,7 @@ func (s *Server) initTitleProvider() error {
 		quote: boot.QuoteContextFor(cfg)}
 	s.mu.Lock()
 	s.titleModel = model
+	s.titleModelSig = sig
 	s.mu.Unlock()
 	return nil
 }

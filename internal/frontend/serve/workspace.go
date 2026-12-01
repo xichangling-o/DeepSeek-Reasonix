@@ -250,7 +250,15 @@ func (s *Server) rebuildOptions(cur control.SessionAPI, ref string) boot.Options
 	}
 	opts.NativeSurfaces = cur.NativeSurfaces()
 	opts.AgentPreset = cur.AgentPreset()
-	opts.WorkspaceRoot, opts.SessionDir = cur.WorkspaceRoot(), cur.SessionDir()
+	root := cur.WorkspaceRoot()
+	opts.WorkspaceRoot, opts.SessionDir = root, cur.SessionDir()
+	// The assembly account and the discovered interpreter answer for this root,
+	// so a switch reports the same phases and skips the same probes an open
+	// already paid for.
+	opts.OnPhase = logAssemblyPhase(root)
+	if s.shellFor != nil {
+		opts.ResolvedShell = s.shellFor(root)
+	}
 	// Keep the logical session's private temporary directory across the rebuild.
 	if ctrl, ok := cur.(*control.Controller); ok && ctrl != nil {
 		opts.Composition = ctrl.CompositionBinding()
@@ -327,6 +335,9 @@ func (s *Server) build(ctx context.Context, ref string) (*control.Controller, er
 		return nil, err
 	}
 	s.lastBuild = res
+	if s.rememberShell != nil && opts.WorkspaceRoot != "" {
+		s.rememberShell(opts.WorkspaceRoot, res.Shell)
+	}
 	return res.Controller, nil
 }
 
@@ -367,6 +378,12 @@ func (s *Server) workspaceOptions(dir, ref string) boot.Options {
 		if current, ok := ctl.(*control.Controller); ok {
 			effort := current.RuntimeSelection().Effort
 			opts.EffortOverride = &effort
+		}
+		// The pane moved, so the assembly account and the interpreter answer
+		// for the root it is moving to, not the one it came from.
+		opts.OnPhase = logAssemblyPhase(dir)
+		if s.shellFor != nil {
+			opts.ResolvedShell = s.shellFor(dir)
 		}
 	}
 	return opts

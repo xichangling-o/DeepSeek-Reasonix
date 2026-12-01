@@ -1,6 +1,7 @@
 package control
 
 import (
+	"reasonix/internal/contract/config"
 	"reasonix/internal/ext/mcpsetup"
 	"reasonix/internal/ext/plugin"
 )
@@ -59,6 +60,10 @@ type MCPHealth struct {
 // included even when it has no durable config entry.
 func (c *Controller) MCPServerHealth() []MCPHealth {
 	configured := c.ConfiguredMCPServers()
+	entries := make(map[string]config.PluginEntry, len(configured))
+	for _, st := range configured {
+		entries[st.Entry.Name] = st.Entry
+	}
 	var out []MCPHealth
 	seen := make(map[string]bool, len(configured))
 	if host := c.Host(); host != nil {
@@ -102,7 +107,10 @@ func (c *Controller) MCPServerHealth() []MCPHealth {
 		out = append(out, health)
 	}
 	for i := range out {
-		if entry, err := c.configuredMCPServer(out[i].Name); err == nil {
+		// One config read above already answered the whole list, so each row's
+		// entry comes from it. A reload per row priced a health read at one
+		// full config load per configured server.
+		if entry, ok := entries[out[i].Name]; ok {
 			out[i].ScopeUpgrade = plugin.PendingScopeUpgrade(c.mcpSpec(entry).StateDir)
 		}
 	}
