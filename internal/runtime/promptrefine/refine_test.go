@@ -12,15 +12,23 @@ import (
 
 type fakeProvider struct {
 	answer string
-	got    []provider.Message
+	// answers serves one entry per call in order; answer covers the rest.
+	answers []string
+	calls   int
+	got     []provider.Message
 }
 
 func (f *fakeProvider) Name() string { return "fake" }
 
 func (f *fakeProvider) Stream(_ context.Context, req provider.Request) (<-chan provider.Chunk, error) {
 	f.got = req.Messages
+	answer := f.answer
+	if f.calls < len(f.answers) {
+		answer = f.answers[f.calls]
+	}
+	f.calls++
 	ch := make(chan provider.Chunk, 2)
-	ch <- provider.Chunk{Type: provider.ChunkText, Text: f.answer}
+	ch <- provider.Chunk{Type: provider.ChunkText, Text: answer}
 	ch <- provider.Chunk{Type: provider.ChunkUsage, Usage: &provider.Usage{PromptTokens: 10, CompletionTokens: 5}}
 	close(ch)
 	return ch, nil
@@ -62,6 +70,43 @@ func TestARewriteReadsTheDraftAndRecentTurnsAndBillsItsOwnSource(t *testing.T) {
 	if len(billed) != 1 || billed[0].UsageSource != event.UsageSourcePromptRefine {
 		t.Fatalf("usage = %+v, want one prompt-refine event", billed)
 	}
+}
+
+// A rewrite that comes back as the draft gets exactly one more call with the
+// miss named; a second echo stands down to the first answer, never a loop.
+func TestAnEchoGetsOneMoreCallThenStandsDown(t *testing.T) {
+	draft := "修一下那个bug"
+	t.Run("the retry expands", func(t *testing.T) {
+		prov := &fakeProvider{answers: []string{draft, "目标：修复登录后跳回登录页\n- 背景：[assistant] 问题在 auth/session.go\n- 完成：登录一次进入工作台\n"}}
+		r := New(prov, nil, "deepseek/flash", nil)
+		out, err := r.Refine(context.Background(), Input{Draft: draft})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if prov.calls != 2 {
+			t.Fatalf("calls = %d, want the one retry", prov.calls)
+		}
+		if out == draft || !strings.Contains(out, "目标") {
+			t.Fatalf("out = %q, want the expanded rewrite", out)
+		}
+		if sys := prov.got[0].Content; !strings.Contains(sys, "repeated the draft") {
+			t.Errorf("retry policy lacks the echo callout:\n%s", sys)
+		}
+	})
+	t.Run("a second echo stands down", func(t *testing.T) {
+		prov := &fakeProvider{answers: []string{draft, draft}}
+		r := New(prov, nil, "deepseek/flash", nil)
+		out, err := r.Refine(context.Background(), Input{Draft: draft})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if prov.calls != 2 {
+			t.Fatalf("calls = %d, want exactly one retry", prov.calls)
+		}
+		if out != draft {
+			t.Fatalf("out = %q, want the draft it stood down to", out)
+		}
+	})
 }
 
 func TestADraftTheRefinerCannotTakeSaysWhy(t *testing.T) {
