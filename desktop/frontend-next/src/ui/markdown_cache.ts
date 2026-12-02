@@ -192,16 +192,12 @@ export function renderBlockHast(root: HastRoot, components: Components): ReactNo
 }
 
 export function sanitizeHast(root: HastRoot): HastRoot {
-	const out = sanitizer.runSync(root as never) as HastRoot;
-	if (typeof process !== "undefined") console.error("SANITIZE-DBG in-hljs=", JSON.stringify(root).includes("hljs"), "out-hljs=", JSON.stringify(out).includes("hljs"));
-	return out;
+	return sanitizer.runSync(root as never) as HastRoot;
 }
 
 export function katexHast(root: HastRoot): HastRoot {
 	const proc = katexProcessor();
-	const out = proc ? (proc.runSync(root as never) as HastRoot) : root;
-	if (typeof process !== "undefined") console.error("KATEX-DBG in-hljs=", JSON.stringify(root).includes("hljs"), "out-hljs=", JSON.stringify(out).includes("hljs"));
-	return out;
+	return proc ? (proc.runSync(root as never) as HastRoot) : root;
 }
 
 export function blockCacheStats(): { entries: number } {

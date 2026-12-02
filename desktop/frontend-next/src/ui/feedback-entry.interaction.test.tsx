@@ -124,7 +124,9 @@ describe("the unread badge", () => {
     await screen.findByRole("button", { name: /3 项待查看/ });
     expect(asked).toHaveBeenCalledTimes(1);
     spies.forEach((s) => s.mockRestore());
-    expect(long).toEqual([600_000]);
+    // 600s re-arms the badge; 10s is PeerMessages keeping the session list
+    // current. Nothing else may arm a timer this long on open.
+    expect(long).toEqual([600_000, 10_000]);
   });
 
   it("is not read again when another session is opened", async () => {

@@ -10,11 +10,18 @@ import { useShown } from "./shown";
 // absorbed within a few frames and the text never falls meaningfully behind.
 const DRAIN = 5;
 
+// Every shown update re-renders the message, and the tail block re-parses with
+// it — parse, sanitize, highlight all over. On the frame clock that is 60 full
+// tail renders a second regardless of how fast tokens arrive. Capping the
+// reveal at 30fps halves that work and still reads as steady typing.
+const FRAME_MS = 33;
+
 export function useRevealed(text: string, streaming?: boolean): string {
   const watched = useShown();
   const [shown, setShown] = useState(text.length);
   const at = useRef(text.length);
   const want = useRef(text.length);
+  const lastAt = useRef(0);
   want.current = text.length;
 
   useEffect(() => {
@@ -34,11 +41,14 @@ export function useRevealed(text: string, streaming?: boolean): string {
     }
     if (at.current >= want.current) return;
     let raf = 0;
-    const step = () => {
+    const step = (now: number) => {
       const target = want.current;
       if (at.current >= target) return;
-      at.current = Math.min(target, at.current + Math.max(1, Math.ceil((target - at.current) / DRAIN)));
-      setShown(at.current);
+      if (now - lastAt.current >= FRAME_MS) {
+        lastAt.current = now;
+        at.current = Math.min(target, at.current + Math.max(1, Math.ceil((target - at.current) / DRAIN)));
+        setShown(at.current);
+      }
       if (at.current < target) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);

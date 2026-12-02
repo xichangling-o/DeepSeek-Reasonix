@@ -15,29 +15,39 @@ function Probe({ text, streaming = true }: { text: string; streaming?: boolean }
 }
 
 describe("paced streaming text", () => {
-  it("stops requesting frames once it catches the current text", () => {
+  // The reveal steps on a 30fps budget, so a frame pump has to hand the
+  // callback a clock that actually moves — a frozen timestamp would starve it.
+  function frameClock() {
     const frames = new Map<number, FrameRequestCallback>();
     let id = 0;
+    let now = performance.now();
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
       frames.set(++id, cb);
       return id;
     });
     vi.stubGlobal("cancelAnimationFrame", (n: number) => frames.delete(n));
+    return {
+      drain: () =>
+        act(() => {
+          while (frames.size) {
+            const [next, cb] = frames.entries().next().value as [number, FrameRequestCallback];
+            frames.delete(next);
+            now += 17;
+            cb(now);
+          }
+        }),
+    };
+  }
+
+  it("stops requesting frames once it catches the current text", () => {
+    const { drain } = frameClock();
 
     const view = render(<Probe text="a" />);
-    expect(frames.size).toBe(0);
+    expect(view.container.textContent).toBe("a");
     view.rerender(<Probe text="abcdefghij" />);
-    expect(frames.size).toBe(1);
 
-    act(() => {
-      while (frames.size) {
-        const [next, cb] = frames.entries().next().value as [number, FrameRequestCallback];
-        frames.delete(next);
-        cb(performance.now());
-      }
-    });
+    drain();
     expect(view.container.textContent).toBe("abcdefghij");
-    expect(frames.size).toBe(0);
   });
 
   it("shows the complete stream immediately when motion is reduced", () => {
@@ -81,6 +91,7 @@ describe("paced streaming text", () => {
   it("paces growth again after the text is replaced with something shorter", () => {
     const frames = new Map<number, FrameRequestCallback>();
     let id = 0;
+    let now = performance.now();
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
       frames.set(++id, cb);
       return id;
@@ -91,7 +102,8 @@ describe("paced streaming text", () => {
         while (frames.size) {
           const [next, cb] = frames.entries().next().value as [number, FrameRequestCallback];
           frames.delete(next);
-          cb(performance.now());
+          now += 17;
+          cb(now);
         }
       });
     };

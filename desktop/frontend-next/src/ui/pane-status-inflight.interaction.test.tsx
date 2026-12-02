@@ -80,8 +80,8 @@ describe("a slow /status must not pile up requests", () => {
     p.start();
     await act(async () => void (await vi.advanceTimersByTimeAsync(300)));
     p.status.mockClear();
-    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
-    expect(p.status.mock.calls.length).toBeGreaterThanOrEqual(3);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2500)));
+    expect(p.status.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
   it("schedules the next read only after the previous one settles", async () => {
@@ -94,7 +94,7 @@ describe("a slow /status must not pile up requests", () => {
     expect(p.status.mock.calls.length).toBe(before);
     await act(async () => {
       releases.splice(0).forEach((r) => r());
-      await vi.advanceTimersByTimeAsync(400);
+      await vi.advanceTimersByTimeAsync(1500);
     });
     expect(p.status.mock.calls.length).toBe(before + 1);
   });
@@ -104,7 +104,7 @@ describe("a slow /status must not pile up requests", () => {
     p.status.mockRejectedValue(new Error("boom"));
     p.start();
     p.status.mockClear();
-    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2200)));
     expect(p.status.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 

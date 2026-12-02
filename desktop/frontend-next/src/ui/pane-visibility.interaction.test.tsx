@@ -64,11 +64,12 @@ function open(visible: boolean) {
       running = true;
       emit({ kind: "turn_started" } as WireEvent);
     }),
-    // Polls over one second of a running turn, counted from zero so a pane's
-    // mount reads are excluded.
+    // Polls over two and a half seconds of a running turn, counted from zero so
+    // a pane's mount reads are excluded. The visible cadence is one read a
+    // second; the hidden pane must stay silent across the same window.
     pollsOverASecond: async () => {
       status.mockClear();
-      await act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(2500)));
       return status.mock.calls.length;
     },
   };
@@ -78,7 +79,7 @@ describe("what a pane costs while nobody is looking at it", () => {
   // Every session stays mounted so a tab switch throws away no stream,
   // transcript or scroll position. That is affordable only while the off-screen
   // ones are quiet: an ungated poll costs each a round trip and a full
-  // re-render, four times a second, scaling with the number of open panes.
+  // re-render every second, scaling with the number of open panes.
   it("does not poll a running turn it is not showing", async () => {
     const hidden = open(false);
     hidden.start();

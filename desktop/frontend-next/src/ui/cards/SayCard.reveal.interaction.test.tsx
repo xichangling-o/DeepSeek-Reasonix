@@ -37,11 +37,15 @@ afterEach(() => {
 function drain() {
   act(() => {
     let delivered = 0;
+    let now = performance.now();
     while (frames.size) {
       if (++delivered > 1000) throw new Error("reveal did not settle");
       const [id, cb] = frames.entries().next().value as [number, FrameRequestCallback];
       frames.delete(id);
-      cb(performance.now());
+      // The reveal steps on a 30fps budget; a moving clock is what lets the
+      // budget pass between frames.
+      now += 17;
+      cb(now);
     }
   });
 }

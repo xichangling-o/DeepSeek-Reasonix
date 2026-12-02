@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 
-const STATUS_POLL_MS = 250;
+// One read a second: the poll only feeds background jobs and settings the run
+// does not echo, none of which move faster than that. A quarter-second cadence
+// was measured as a steady slice of a live turn's CPU for nothing the eye
+// catches; each read also diffs its whole payload against the last one.
+const STATUS_POLL_MS = 1000;
 
 // The next read is scheduled when the previous one settles, never on a clock: a
 // kernel slower than the cadence would otherwise be asked again before it had
