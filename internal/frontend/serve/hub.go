@@ -86,7 +86,13 @@ type Hub struct {
 	// treeCache serves the sidebar listing from a signature-gated snapshot; see
 	// treeSignature. The rebuild walks every session directory per read.
 	treeCache treeListCache
-	muxes     *eventMuxes
+	// listCache answers the beat's repeated /runtimes reads from the view the
+	// last change produced; see List. A pane opened, closed or switched bumps
+	// the generation with the tree's own.
+	listMu   sync.Mutex
+	listGen  uint64
+	listView []RuntimeView
+	muxes    *eventMuxes
 	// dispatch remembers the panes a task was handed to; see dispatch.go.
 	dispatch dispatchBook
 	// shells remembers each root's discovered interpreter, so a session opened
@@ -466,19 +472,6 @@ func (h *Hub) Get(id string) *Runtime {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	return h.runtimes[id]
-}
-
-// List returns the open runtimes in the order they were opened.
-func (h *Hub) List() []RuntimeView {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-	out := make([]RuntimeView, 0, len(h.order))
-	for _, id := range h.order {
-		if rt := h.runtimes[id]; rt != nil {
-			out = append(out, rt.view())
-		}
-	}
-	return out
 }
 
 // Local reports whether this pane's kernel runs in this process. A remote one

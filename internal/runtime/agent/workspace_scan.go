@@ -11,8 +11,16 @@ import (
 	"reasonix/internal/base/fileutil"
 )
 
-// scanReaders bounds live walk workers, including directory and metadata reads.
-const scanReaders = 16
+// scanReaders bounds the walkers one scan runs, including directory and
+// metadata reads.
+const scanReaders = 8
+
+// scanGate bounds the scans the process runs at once. Every agent's first
+// unproven call pays a walk, and panes that start together would stack a
+// worker pool each — eight panes is 128 concurrent directory readers, the
+// whole machine's budget spent on one bookkeeping walk. Two scans of eight
+// workers keep the same ceiling as one scan used to run alone.
+var scanGate = make(chan struct{}, 2)
 
 // scanWorkspaceTo answers what a sequential filepath.WalkDir would: links are
 // not entered, VCS stores below the root are skipped, an unreadable entry or a
@@ -37,6 +45,8 @@ func scanWorkspaceTo(ctx context.Context, root string, limit int) workspaceScan 
 		}
 		return workspaceScan{state: state, complete: limit > 0, overLimit: limit <= 0}
 	}
+	scanGate <- struct{}{}
+	defer func() { <-scanGate }()
 	w := &scanWalk{ctx: ctx, limit: int64(limit), state: make(map[string]pathState, 4096), jobs: make(chan string)}
 	var workers sync.WaitGroup
 	for range scanReaders - 1 {
