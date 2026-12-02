@@ -59,17 +59,13 @@ func (h *Hub) tree(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// The wake and glance beats re-read the listing every few seconds; the
-	// signature gate answers those repeats from the cache, one slot per shape
-	// — plain and progressive. A search window caches nothing.
-	cacheable := r.URL.RawQuery == "" || r.URL.RawQuery == "progressive=1"
-	slot := &h.treeCache.slots[0]
-	if r.URL.RawQuery != "" {
-		slot = &h.treeCache.slots[1]
-	}
+	// The beats re-read one constant window every couple of seconds; the cache
+	// is keyed by the query itself, so a search word is a slot of its own and
+	// neither shape can answer for the other under one signature.
+	slot := h.treeCache.slot(r.URL.RawQuery)
 	sig := h.treeSignature()
 	h.treeCache.mu.Lock()
-	hit := cacheable && slot.view != nil && slot.sig == sig
+	hit := slot.view != nil && slot.sig == sig
 	var out []treeWorkspace
 	if hit {
 		out = slot.view
@@ -126,10 +122,8 @@ func (h *Hub) tree(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
-	if cacheable && storable {
-		h.treeCache.mu.Lock()
-		slot.sig, slot.view, slot.at = sig, out, time.Now()
-		h.treeCache.mu.Unlock()
+	if storable {
+		h.treeCache.keep(r.URL.RawQuery, sig, out)
 	}
 	writeJSON(w, out)
 }

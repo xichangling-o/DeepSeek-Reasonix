@@ -94,14 +94,37 @@ func (s stampSet) of(e fs.DirEntry, full string) (listPrint, bool) {
 // the write itself is atomic, so a reader never sees half of it.
 var listIndexMu sync.Mutex
 
+// indexMemo remembers the parsed index of a folder by the file it was read
+// from. The beats re-list every folder every second, and the index carries
+// every row's preview — re-parsing tens of kilobytes per folder per listing is
+// most of what a rebuild spends. The stamp is taken after the read, so a write
+// landing mid-read is re-read rather than remembered.
+var indexMemo sync.Map // dir -> listIndexMemoEntry
+
+type listIndexMemoEntry struct {
+	stamp fileStamp
+	idx   listIndex
+}
+
 func loadListIndex(dir string) listIndex {
-	raw, err := os.ReadFile(filepath.Join(dir, listIndexName))
+	path := filepath.Join(dir, listIndexName)
+	if m, ok := indexMemo.Load(dir); ok {
+		e := m.(listIndexMemoEntry)
+		if info, err := os.Stat(path); err == nil && e.stamp == (fileStamp{Size: info.Size(), Mod: info.ModTime().UnixNano(), Here: true}) {
+			return e.idx
+		}
+		indexMemo.Delete(dir)
+	}
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		return listIndex{}
 	}
 	var idx listIndex
 	if json.Unmarshal(raw, &idx) != nil || idx.Format != listIndexFormat {
 		return listIndex{}
+	}
+	if info, err := os.Stat(path); err == nil {
+		indexMemo.Store(dir, listIndexMemoEntry{stamp: fileStamp{Size: info.Size(), Mod: info.ModTime().UnixNano(), Here: true}, idx: idx})
 	}
 	return idx
 }
@@ -127,5 +150,8 @@ func saveListIndex(dir string, was listIndex, now map[string]listIndexEntry, reu
 	cerr := tmp.Close()
 	if werr != nil || cerr != nil || os.Rename(tmp.Name(), filepath.Join(dir, listIndexName)) != nil {
 		_ = os.Remove(tmp.Name())
+		return
 	}
+	// The rename replaced the file the memo remembers; the next load re-reads.
+	indexMemo.Delete(dir)
 }
