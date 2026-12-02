@@ -26,14 +26,64 @@ func incompatibleWarning(name string, err error, remediation string) string {
 	return fmt.Sprintf("%s: %s: %s; remediation: %s", textutil.ShownIdentity(name), PluginStatusDisabledIncompatible, textutil.ShownLocator(err.Error()), remediation)
 }
 
+// installedCache remembers the last LoadInstalled answer behind the signature
+// of what a scan reads: the state file and the plugins directory. An install,
+// removal or enablement rewrite rewrites the state file, which is what moves
+// the signature, so a hot path that loads config many times a second reads a
+// snapshot, not a re-parse. A failed read is never cached; the slice is shared.
+var installedCache struct {
+	mu       sync.Mutex
+	sig      string
+	packages []InstalledPackage
+	warnings []string
+}
+
+// installedSignature stats the two places a scan reads.
+func installedSignature(reasonixHome string) string {
+	var b strings.Builder
+	for _, p := range []string{StatePath(reasonixHome), PluginsDir(reasonixHome)} {
+		if info, err := os.Stat(p); err != nil {
+			b.WriteString(p + ":missing;")
+		} else {
+			fmt.Fprintf(&b, "%s:%d:%d;", p, info.ModTime().UnixNano(), info.Size())
+		}
+	}
+	return b.String()
+}
+
 // LoadInstalled reads one snapshot of the state file and parses the enabled
 // packages from it with no lock held, so a slow disk stalls only this caller.
 // The result describes the snapshot: an install that lands mid-parse shows up
 // in the next call, exactly as if this call had finished first.
 func LoadInstalled(reasonixHome string) ([]InstalledPackage, []string) {
+	sig := installedSignature(reasonixHome)
 	stateMu.Lock()
-	st, err := LoadState(reasonixHome)
+	if installedCache.sig == sig && installedCache.packages != nil {
+		packages, warnings := installedCache.packages, installedCache.warnings
+		stateMu.Unlock()
+		return packages, warnings
+	}
 	stateMu.Unlock()
+
+	out, warnings := loadInstalledScan(reasonixHome)
+
+	stateMu.Lock()
+	if len(warnings) == 0 || !stateReadFailed(warnings) {
+		installedCache.sig, installedCache.packages, installedCache.warnings = sig, out, warnings
+	}
+	stateMu.Unlock()
+	return out, warnings
+}
+
+// stateReadFailed reports the one warning shape a failed state read produces,
+// which must not be cached: the next call would stick to an empty catalog
+// until something else moved the signature.
+func stateReadFailed(warnings []string) bool {
+	return len(warnings) == 1 && strings.Contains(warnings[0], StateFilename)
+}
+
+func loadInstalledScan(reasonixHome string) ([]InstalledPackage, []string) {
+	st, err := LoadState(reasonixHome)
 	if err != nil {
 		return nil, []string{err.Error()}
 	}

@@ -11,6 +11,8 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/BurntSushi/toml"
 	"golang.org/x/text/unicode/norm"
@@ -670,7 +672,33 @@ func (c *Config) SetSkillImplicitInvocation(enabled bool) {
 // CanonicalSkillPath expands env vars, ~ and relative segments to an absolute
 // cleaned path for comparing skill roots. On Windows it folds case so paths that
 // differ only in casing dedupe. Use only for comparison, never as stored config.
+// canonicalSkillPathMemo remembers recent answers for a few seconds: one
+// answer costs an EvalSymlinks walk that every path in every loaded config
+// repeats, and the plugin merge re-canonicalizes the same roots once per
+// load. A short window bounds how long a removed-and-rebuilt directory can
+// stay stale.
+var canonicalSkillPathMemo sync.Map // string -> canonicalMemoEntry
+
+type canonicalMemoEntry struct {
+	value string
+	at    time.Time
+}
+
+const canonicalSkillPathMemoTTL = 5 * time.Second
+
 func CanonicalSkillPath(path string) string {
+	if v, ok := canonicalSkillPathMemo.Load(path); ok {
+		if e, ok := v.(canonicalMemoEntry); ok && time.Since(e.at) < canonicalSkillPathMemoTTL {
+			return e.value
+		}
+		canonicalSkillPathMemo.Delete(path)
+	}
+	value := canonicalSkillPathCompute(path)
+	canonicalSkillPathMemo.Store(path, canonicalMemoEntry{value: value, at: time.Now()})
+	return value
+}
+
+func canonicalSkillPathCompute(path string) string {
 	path = ExpandVars(strings.TrimSpace(path))
 	if strings.HasPrefix(path, "~/") || strings.HasPrefix(path, `~\`) {
 		if home, err := os.UserHomeDir(); err == nil {

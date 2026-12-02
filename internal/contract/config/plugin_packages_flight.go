@@ -8,9 +8,9 @@ import (
 
 // A package parse reads every skill file of every enabled package, and a
 // settings sheet asks for it from a dozen requests at once. Each caller waits
-// for a parse that starts after it arrived, so the answer is never older than
-// the call, but callers that arrive while one is running share the next one
-// instead of queueing a parse each.
+// for a parse that starts after it arrived, but callers that arrive while one
+// is running share the next one instead of queueing a parse each.
+// pluginpkg.LoadInstalled, the parse's source, caches per state-file signature.
 var packageFlights packageFlightSet
 
 type packageFlightSet struct {

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"reasonix/internal/contract/agentpreset"
@@ -376,14 +377,34 @@ type decisionViewer interface {
 	Decisions() []control.Decision
 }
 
+// providerLabels caches the labels one user-config snapshot answered, keyed by
+// that file's signature: a status poll reads one stat instead of opening a
+// config edit session per lookup.
+var providerLabels struct {
+	mu     sync.Mutex
+	sig    string
+	byName map[string]string
+}
+
 // providerLabel reads the label live from the user's file: a rename rebuilds
 // nothing, so the build's snapshot of the entry cannot carry it.
 func providerLabel(ref string) string {
 	name, _, _ := strings.Cut(ref, "/")
-	if p, ok := config.LoadForEdit(config.UserConfigPath()).Provider(name); ok {
-		return strings.TrimSpace(p.DisplayName)
+	providerLabels.mu.Lock()
+	defer providerLabels.mu.Unlock()
+	sig := pathsSignature(config.UserConfigPath())
+	if providerLabels.sig != sig {
+		providerLabels.sig, providerLabels.byName = sig, make(map[string]string)
 	}
-	return ""
+	if label, ok := providerLabels.byName[name]; ok {
+		return label
+	}
+	label := ""
+	if p, ok := config.LoadForEdit(config.UserConfigPath()).Provider(name); ok {
+		label = strings.TrimSpace(p.DisplayName)
+	}
+	providerLabels.byName[name] = label
+	return label
 }
 
 // goalRuntime is a goal's usage while there is a goal to account for; a session

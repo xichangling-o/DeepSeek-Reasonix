@@ -54,7 +54,9 @@ func (e *RequiredStartError) Unwrap() error { return e.Err }
 
 // LoadRuntimePackages returns the installed, ENABLED packages that declare a
 // native runtime. This is the only enumeration the Manager ever launches from —
-// see the package doc for the authorization invariant.
+// see the package doc for the authorization invariant. pluginpkg.LoadInstalled
+// caches its scan behind the state-file signature, so the validators and boot
+// prefights that call this per turn read a snapshot, not a manifest walk.
 func LoadRuntimePackages(home string) ([]pluginpkg.InstalledPackage, []string) {
 	return LoadRuntimePackagesFor(home, "")
 }
