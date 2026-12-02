@@ -69,3 +69,55 @@ func TestTreeCacheServesRepeatsAndRebuildsOnWrites(t *testing.T) {
 		t.Fatalf("a kernel-side change rebuilt a different row count: %d then %d", len(rebuilt), len(got))
 	}
 }
+
+// A read that caches nothing — a search window — must never leave its filtered
+// view where a plain beat read will find it, or the sidebar shrinks to the
+// search's rows until something writes to disk.
+func TestTreeCacheKeepsSearchViewsOutOfThePlainSlot(t *testing.T) {
+	t.Setenv("REASONIX_HOME", testenv.TempDir(t))
+	root := testenv.TempDir(t)
+	dir := SessionDirFor(root)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, word := range []string{"alpha", "beta"} {
+		saved := sessionstore.NewSession("sys")
+		saved.Add(provider.Message{Role: provider.RoleUser, Content: word + " task"})
+		if err := saved.Save(filepath.Join(dir, word+".jsonl")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := NewHub(HubOptions{})
+	hubRuntime(t, h, root)
+	srv := httptest.NewServer(operatorHandler(h))
+	t.Cleanup(srv.Close)
+
+	read := func(query string) int {
+		resp, err := http.Get(srv.URL + "/tree" + query)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			t.Fatalf("GET /tree%s = %d", query, resp.StatusCode)
+		}
+		var out []treeWorkspace
+		if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+			t.Fatal(err)
+		}
+		rows := 0
+		for _, ws := range out {
+			rows += len(ws.Sessions)
+		}
+		return rows
+	}
+
+	all := read("")
+	filtered := read("?q=alpha")
+	if filtered >= all {
+		t.Fatalf("the search did not narrow the listing: %d of %d rows", filtered, all)
+	}
+	if got := read(""); got != all {
+		t.Fatalf("the next plain read served the search's view: %d rows, want %d", got, all)
+	}
+}

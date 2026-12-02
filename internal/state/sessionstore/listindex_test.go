@@ -181,10 +181,16 @@ func TestAnUnusableIndexIsRebuiltNotTrusted(t *testing.T) {
 
 func TestTheIndexIsNotASessionAndASmallFolderKeepsNone(t *testing.T) {
 	small := testenv.TempDir(t)
-	writeSessions(t, small, 10)
+	writeSessions(t, small, 3)
 	list(t, small)
 	if _, err := os.Stat(filepath.Join(small, listIndexName)); err == nil {
-		t.Fatal("a folder of ten sessions kept an index")
+		t.Fatal("a folder of three sessions kept an index")
+	}
+	mid := testenv.TempDir(t)
+	writeSessions(t, mid, 10)
+	list(t, mid)
+	if _, err := os.Stat(filepath.Join(mid, listIndexName)); err != nil {
+		t.Fatal("a folder of ten sessions kept no index")
 	}
 	big := testenv.TempDir(t)
 	writeSessions(t, big, 110)

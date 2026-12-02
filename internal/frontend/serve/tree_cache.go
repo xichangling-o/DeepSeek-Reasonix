@@ -16,9 +16,16 @@ import (
 type treeListCache struct {
 	mu         sync.Mutex
 	generation uint64 // bumped by every treeChanged; covers kernel-side memory changes
-	sig        string
-	view       []treeWorkspace
-	at         time.Time
+	// Two views, one per listing shape the beats read — plain and progressive —
+	// whose rows carry different fields. Kernel-side changes fold the
+	// generation into the signature, so both rebuild on the next read.
+	slots [2]treeListSlot
+}
+
+type treeListSlot struct {
+	sig  string
+	view []treeWorkspace
+	at   time.Time // the view's last build or signature revalidation
 }
 
 // treeSignature folds the tree's inputs into one change signal: every file in

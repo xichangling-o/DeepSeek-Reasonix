@@ -19,9 +19,11 @@ const listIndexName = ".list-index.json"
 // TestListIndexFormatTracksTheRowShape holds it to the row's shape.
 const listIndexFormat = 3
 
-// listIndexMin is the folder size from which an index is kept. A small folder
-// reads in milliseconds and is not worth a file of its own.
-const listIndexMin = 100
+// listIndexMin is the folder size from which an index is kept. The index turns
+// a listing's sidecar reads into stamp checks, and the beats re-list every
+// folder every second — under real-time file scanning each open is the
+// expensive kind, so even a handful of sessions pays for a file of its own.
+const listIndexMin = 4
 
 // fileStamp is what one directory listing says about a file, with no open: a
 // size and a modification time. A file that is absent has the zero stamp.
