@@ -207,6 +207,27 @@ func (c *Controller) hasTodoUpdateSince(start int) bool {
 	return ok
 }
 
+// planUntouched reports whether the canonical list still is the seed: nothing
+// was signed off by complete_step and the model rewrote nothing. A wholesale
+// completion may only stand in for work that never started — once a step has
+// moved, the list and the evidence behind it are no longer the seed's to replace.
+func (c *Controller) planUntouched(args string) bool {
+	if args == "" || c.executor == nil {
+		return false
+	}
+	seed := agentTodoStateFromArgs(args)
+	now := c.executor.CanonicalTodoState()
+	if len(now) != len(seed) {
+		return false
+	}
+	for i := range seed {
+		if now[i] != seed[i] {
+			return false
+		}
+	}
+	return true
+}
+
 func latestTodoArgsSince(msgs []provider.Message, start int) (string, bool) {
 	for i := len(msgs) - 1; i >= start; i-- {
 		for _, v := range slices.Backward(msgs[i].ToolCalls) {

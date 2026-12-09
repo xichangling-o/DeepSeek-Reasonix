@@ -249,3 +249,23 @@ func TestCompletePlanTodosMirrorsAgentState(t *testing.T) {
 		t.Fatalf("completed plan UI events = %d, want 1", completedResults)
 	}
 }
+
+func TestPlanUntouchedTracksTheSeed(t *testing.T) {
+	c := &Controller{controllerDeps: controllerDeps{sink: event.Discard, executor: newTestExecutor(event.Discard)}}
+	args := c.seedPlanTodos("1. Add the parser\n2. Wire it up")
+	if args == "" {
+		t.Fatal("seedPlanTodos returned empty args for a valid plan")
+	}
+	if !c.planUntouched(args) {
+		t.Fatalf("a fresh seed reads as touched: %+v", c.executor.CanonicalTodoState())
+	}
+	// complete_step advances the list without a todo_write message — exactly the
+	// progress a wholesale completion must not paper over.
+	c.executor.ReplaceTodoState([]evidence.TodoItem{
+		{Content: "Add the parser", Status: "completed"},
+		{Content: "Wire it up", Status: "in_progress"},
+	})
+	if c.planUntouched(args) {
+		t.Fatalf("a list with signed-off progress reads as untouched: %+v", c.executor.CanonicalTodoState())
+	}
+}

@@ -434,7 +434,7 @@ func (o *turnOrchestrator) gatePlanApproval(ctx context.Context) error {
 		}
 		return err
 	}
-	if todoArgs != "" && !c.hasTodoUpdateSince(execStart) {
+	if todoArgs != "" && !c.hasTodoUpdateSince(execStart) && c.planUntouched(todoArgs) {
 		c.completePlanTodos(todoArgs)
 	}
 	return nil

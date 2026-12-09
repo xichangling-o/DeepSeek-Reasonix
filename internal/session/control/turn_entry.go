@@ -330,7 +330,7 @@ func (p plannerPlanApprover) RunWithPlannerApproval(ctx context.Context, plan st
 	if err := run(ctx); err != nil {
 		return err
 	}
-	if todoArgs != "" && !c.hasTodoUpdateSince(execStart) {
+	if todoArgs != "" && !c.hasTodoUpdateSince(execStart) && c.planUntouched(todoArgs) {
 		c.completePlanTodos(todoArgs)
 	}
 	return nil
