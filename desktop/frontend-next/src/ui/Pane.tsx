@@ -180,11 +180,14 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
 
   // What the pane already does on mount, reused as the answer to a gap the
   // stream could not close: the transcript is the record, so rebuilding from it
-  // is how a hole gets filled rather than rendered as a quiet turn.
+  // is how a hole gets filled rather than rendered as a quiet turn. The gap
+  // that forced the rebuild may have shed task-list advances too, so the
+  // canonical list rides along; an unchanged answer folds in the reducer.
   const rebuild = useCallback(() => {
     void surfaceReplay.refresh();
     void readHistory().catch(() => {});
-  }, [readHistory, surfaceReplay.refresh]);
+    void refreshTodos(port, dispatch);
+  }, [readHistory, surfaceReplay.refresh, port, dispatch]);
 
   // /status is polled four times a second while a turn runs, and most of those
   // answers are word-for-word the previous one. Swapping in an equal object
@@ -292,6 +295,21 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
       void refreshTodos(port, dispatch);
     }
   }, [running, refreshWallet, port]);
+
+  // Time off screen costs a pane its live stream, and the replay tail may have
+  // shed the task-list advances with it. Coming back re-reads the canonical
+  // list once while the turn is still going; the turn's own end already
+  // re-reads it regardless of where the pane is.
+  const wasOff = useRef(false);
+  useEffect(() => {
+    if (!visible) {
+      wasOff.current = true;
+      return;
+    }
+    if (!wasOff.current || !running) return;
+    wasOff.current = false;
+    void refreshTodos(port, dispatch);
+  }, [visible, running, port, dispatch]);
 
   useEffect(() => {
     if (pulse) {

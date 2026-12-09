@@ -814,6 +814,32 @@ describe("chipLabel", () => {
   });
 });
 
+describe("re-reading the kernel's task list", () => {
+  const todos = (statuses: Array<"in_progress" | "pending" | "completed">): SessionEvent =>
+    ({ kind: "__todos", plan: statuses.map((status, i) => ({ text: i === 0 ? "first" : "second", status })) } as SessionEvent);
+  // Each fetch maps fresh rows, so equality is the reducer's job, never the
+  // reference's: a reconciliation that learned nothing must not repaint.
+  const refetched = {
+    kind: "__todos",
+    plan: [
+      { text: "first", status: "in_progress" },
+      { text: "second", status: "pending" },
+    ],
+  } as SessionEvent;
+
+  it("folds a read that answered the list already held back to the same state", () => {
+    const s = reduce(initialState, todos(["in_progress", "pending"]));
+    expect(reduce(s, refetched)).toBe(s);
+  });
+
+  it("takes an advanced list and retires a spent one", () => {
+    const s = reduce(initialState, todos(["in_progress", "pending"]));
+    const advanced = reduce(s, todos(["completed", "completed"]));
+    expect(advanced).not.toBe(s);
+    expect(advanced.plan).toHaveLength(0);
+  });
+});
+
 describe("compaction digest restart", () => {
   const progress = (text?: string): SessionEvent => ({ kind: "compaction_progress", text }) as SessionEvent;
   const summaryOf = (s: SessionState) => (s.items.find((i) => i.t === "compaction") as Extract<Item, { t: "compaction" }>).c.summary;

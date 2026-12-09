@@ -20,7 +20,7 @@ import { splitProviderSearch } from "./providersearch";
 export type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, RuntimeNotice, SessionState, TodoStatus, TurnTerminal, Waiting };
 export { currentStep, stepDone, stepLabel };
 import { askAnnounced, askEngaged, askFromCall, promptOpen, prompted, sealByReceipt } from "./prompts";
-import { stampPlan } from "./plan_card";
+import { samePlan, stampPlan } from "./plan_card";
 import { nameTurnStart, othersSteer } from "./turn_start";
 import { appendText, foldMessage, sealSay, stopThought } from "./say";
 import { nextId } from "./ids";
@@ -317,10 +317,14 @@ function apply(s: SessionState, ev: SessionEvent): SessionState {
     const merged = rebuild(s, ev);
     return ev.plan ? { ...merged, plan: livePlan(ev.plan), items: stampPlan(merged.items, ev.plan) } : merged;
   }
-  // The kernel's canonical task list, asked for rather than re-derived: the
-  // advances are not todo_write calls, and the refused writes are.
+  // The kernel's canonical task list, asked for rather than re-derived. A read
+  // that leaves the strip's list and the card's stamp untouched folds to s; an
+  // all-completed list folds the strip while still stamping the card as done.
   if (ev.kind === "__todos") {
-    return { ...s, plan: livePlan(ev.plan), items: stampPlan(s.items, ev.plan) };
+    const plan = livePlan(ev.plan);
+    const items = stampPlan(s.items, ev.plan);
+    if (samePlan(plan, s.plan) && items === s.items) return s;
+    return { ...s, plan, items };
   }
   // The session's own running totals, read back from the kernel rather than
   // restarted here: a count that begins at zero makes the next request the whole
