@@ -41,7 +41,7 @@
 .recent-search .studio-icon { position: absolute; left: 10px; width: 14px; height: 14px; color: var(--faint); pointer-events: none; }
 .recent-search input { flex: 1; min-width: 0; box-sizing: border-box; height: 32px; padding: 0 10px 0 30px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: var(--w-reg) var(--fs-ui) var(--ui); }
 .recent-search input:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }
-.recent-machine { flex: none; height: 32px; max-width: 140px; }
+.recent-machine { flex: none; height: 32px; max-width: 220px; text-overflow: ellipsis; }
 .recent-group { text-transform: capitalize; margin: 0; padding: 8px 10px 2px; color: var(--faint); font: var(--w-med) var(--fs-micro)/1.4 var(--ui); }
 .recent-sessions .picklist { min-height: 160px; }
 .recent-session { min-height: 48px; }

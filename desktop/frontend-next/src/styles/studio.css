@@ -1638,7 +1638,7 @@ body,
 button,
 input,
 textarea,
-select { font-family: var(--ui); }
+select { font-family: var(--ui); text-overflow: ellipsis; }
 body { font-size: var(--fs-lead); line-height: 1.75; }
 button, input, textarea { font-size: var(--fs-ui); }
 
@@ -3266,7 +3266,7 @@ button, input, textarea { font-size: var(--fs-ui); }
 .usage { display: flex; flex-direction: column; margin: 2px 0 12px; }
 .usage-row {
   display: grid;
-  grid-template-columns: minmax(100px, 1fr) minmax(0, 1.6fr) minmax(90px, .7fr) minmax(0, 1fr);
+  grid-template-columns: minmax(100px, 1fr) minmax(170px, 1.6fr) minmax(90px, .7fr) minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   padding: 10px 0;
@@ -3280,7 +3280,7 @@ button, input, textarea { font-size: var(--fs-ui); }
 .usage-conn { font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--muted); }
 .usage-effort { min-width: 0; }
 .usage-effort-label { display: none; }
-.usage-pick { width: 100%; }
+.usage-pick { width: 100%; text-overflow: ellipsis; }
 .usage-override {
   display: flex;
   flex-wrap: wrap;
