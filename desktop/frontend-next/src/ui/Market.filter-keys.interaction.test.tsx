@@ -33,12 +33,15 @@ it.each(["zh", "en"])("sends the kind selected with the keyboard to the registry
   await userEvent.tab();
   await userEvent.tab();
   expect(document.activeElement).toBe(radio("类型", "全部"));
-  for (const [key, name, kind] of [["ArrowRight", "技能", "skill"], ["ArrowRight", "插件", "plugin"]]) {
+  // The skill tab reads Trae's market and the plugin tab its picker's choice,
+  // so each kind change names the source it reads and drops the pin filter,
+  // which nothing on those markets can honor.
+  for (const [key, name, kind, source] of [["ArrowRight", "技能", "skill", "trae"], ["ArrowRight", "插件", "plugin", "zcode"]]) {
     await userEvent.keyboard("{" + key + "}");
     expect(document.activeElement).toBe(radio("类型", name));
     expect(radio("类型", name).getAttribute("aria-checked")).toBe("true");
     expect(group("类型").getAllByRole("radio").filter((el) => el.getAttribute("aria-checked") === "true")).toHaveLength(1);
-    await waitFor(() => expect(read).toHaveBeenLastCalledWith({ kind, sort: "recommended", q: "", offset: 0, pinned: true }));
+    await waitFor(() => expect(read).toHaveBeenLastCalledWith({ kind, sort: "recommended", q: "", offset: 0, pinned: false, source }));
   }
 });
 
@@ -56,15 +59,18 @@ it.each(["zh", "en"])("sends the sort selected with the keyboard to the registry
 it.each(["zh", "en"])("gives each filter group one Tab stop after pointer selection (%s)", async (lang) => {
   await draw(lang);
   await userEvent.click(radio("类型", "插件"));
+  // The plugin tab adds the marketplace picker between the kind and the sort.
+  await userEvent.tab();
+  expect(document.activeElement).toBe(within(screen.getByRole("radiogroup", { name: t("ext.market_source") })).getByRole("radio", { name: "ZCode" }));
   await userEvent.tab();
   expect(document.activeElement).toBe(radio("排序", "推荐"));
   await userEvent.tab({ shift: true });
+  expect(document.activeElement).toBe(within(screen.getByRole("radiogroup", { name: t("ext.market_source") })).getByRole("radio", { name: "ZCode" }));
+  await userEvent.tab({ shift: true });
   expect(document.activeElement).toBe(radio("类型", "插件"));
   await userEvent.click(radio("排序", "最新"));
-  await userEvent.tab();
-  expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: t("ext.pinned_only") }));
-  await userEvent.tab({ shift: true });
-  expect(document.activeElement).toBe(radio("排序", "最新"));
+  // The pin filter is disabled on a third-party market: nothing there is pinned.
+  expect(screen.getByRole<HTMLInputElement>("checkbox", { name: t("ext.pinned_only") }).disabled).toBe(true);
 });
 
 it("filters and opens a package using only the keyboard without installing it", async () => {
@@ -77,17 +83,18 @@ it("filters and opens a package using only the keyboard without installing it", 
   await userEvent.tab();
   await userEvent.keyboard("{ArrowRight}{ArrowRight}");
   await userEvent.tab();
+  expect(document.activeElement).toBe(within(screen.getByRole("radiogroup", { name: t("ext.market_source") })).getByRole("radio", { name: "ZCode" }));
+  await userEvent.tab();
   expect(document.activeElement).toBe(radio("排序", "推荐"));
   await userEvent.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
-  await userEvent.tab();
-  expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: t("ext.pinned_only") }));
-  await userEvent.keyboard(" ");
-  await waitFor(() => expect(read).toHaveBeenLastCalledWith({ kind: "plugin", sort: "new", q: "review", offset: 0, pinned: false }));
+  // The pin filter stays disabled on a third-party market, so one more tab
+  // skips it and lands on the first card of the answer that just arrived.
+  await waitFor(() => expect(read).toHaveBeenLastCalledWith({ kind: "plugin", sort: "new", q: "review", offset: 0, pinned: false, source: "zcode" }));
   await screen.findByRole("button", { name: /review-kit/ });
   await userEvent.tab();
   expect(document.activeElement).toBe(screen.getByRole("button", { name: /review-kit/ }));
   await userEvent.keyboard("{Enter}");
-  await waitFor(() => expect(detail).toHaveBeenCalledExactlyOnceWith("acme/review-kit"));
+  await waitFor(() => expect(detail).toHaveBeenCalledExactlyOnceWith("acme/review-kit", { refresh: false, source: "zcode" }));
   await screen.findByRole("button", { name: t("ext.see_what_it_installs") });
   expect(install).not.toHaveBeenCalled();
 });

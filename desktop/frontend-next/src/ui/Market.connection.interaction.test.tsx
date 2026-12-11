@@ -48,7 +48,7 @@ it.each(["success", "failure"])("reloads the selected filters on a new connectio
   await userEvent.click(screen.getByRole("radio", { name: "最新" }));
   await userEvent.click(screen.getByRole("checkbox", { name: "只看已固定" }));
   await userEvent.type(screen.getByRole("searchbox"), "kit");
-  const query = { kind: "plugin", sort: "new", pinned: false, q: "kit", offset: 0 };
+  const query = { kind: "plugin", sort: "new", pinned: false, q: "kit", offset: 0, source: "zcode" };
   await waitFor(() => expect(f.list).toHaveBeenLastCalledWith(query));
   const old = deferred<MarketList>();
   const fresh = deferred<MarketList>();
@@ -85,7 +85,7 @@ it.each(["success", "failure"])("keeps the public selection but ignores old deta
   await userEvent.click(await screen.findByRole("button", { name: /old-kit/ }));
   await waitFor(() => expect(f.oldDetail).toHaveBeenCalledTimes(1));
   view.rerender(<Market port={f.next} onInstalled={() => {}} />);
-  expect(f.newDetail).toHaveBeenCalledWith(f.pkg.slug);
+  expect(f.newDetail).toHaveBeenCalledWith(f.pkg.slug, { refresh: false, source: undefined });
   expect(screen.getByRole("status").textContent).toBe("正在读取…");
   await act(async () => {
     if (outcome === "success") old.resolve(f.detail);
@@ -109,7 +109,7 @@ it.each(["success", "failure"])("discards an old preview %s while the new connec
   await userEvent.click(await screen.findByRole("button", { name: /old-kit/ }));
   await userEvent.click(await screen.findByRole("button", { name: "查看将安装的内容" }));
   view.rerender(<Market port={f.next} onInstalled={onInstalled} />);
-  expect(f.newDetail).toHaveBeenCalledWith(f.pkg.slug);
+  expect(f.newDetail).toHaveBeenCalledWith(f.pkg.slug, { refresh: false, source: undefined });
   await userEvent.click(await screen.findByRole("button", { name: "查看将安装的内容" }));
   await userEvent.click(await screen.findByRole("button", { name: "安装" }));
   const applying = screen.getByRole<HTMLButtonElement>("button", { name: "安装中…" });
@@ -120,7 +120,7 @@ it.each(["success", "failure"])("discards an old preview %s while the new connec
   expect(screen.getByText(`${f.pkg.slug} 2.0.0 将安装以下内容`)).toBeTruthy();
   expect(screen.queryByText("old preview unavailable")).toBeNull();
   expect(applying.disabled).toBe(true);
-  expect(f.newInstall).toHaveBeenCalledWith({ slug: f.pkg.slug, version: "2.0.0", planId: "new-plan", replace: false });
+  expect(f.newInstall).toHaveBeenCalledWith({ slug: f.pkg.slug, version: "2.0.0", planId: "new-plan", replace: false, source: undefined });
   await act(async () => fresh.resolve(installed(f.newPlan, "new-capability")));
   expect(onInstalled).toHaveBeenCalledTimes(1);
 });
@@ -140,7 +140,7 @@ it.each(["confirm", "done"])("clears an old %s view and requires a fresh preview
   view.rerender(<Market port={f.next} onInstalled={onInstalled} />);
   expect(screen.queryByRole("button", { name: "安装" })).toBeNull();
   expect(screen.queryByRole("button", { name: "查看已安装能力" })).toBeNull();
-  expect(f.newDetail).toHaveBeenCalledWith(f.pkg.slug);
+  expect(f.newDetail).toHaveBeenCalledWith(f.pkg.slug, { refresh: false, source: undefined });
   expect(f.newPreview).not.toHaveBeenCalled();
   expect(f.newInstall).not.toHaveBeenCalled();
   await userEvent.click(await screen.findByRole("button", { name: "查看将安装的内容" }));
@@ -161,7 +161,7 @@ it.each(["success", "failure"])("ignores an old installation %s while the new co
   await userEvent.click(await screen.findByRole("button", { name: "查看将安装的内容" }));
   await userEvent.click(await screen.findByRole("button", { name: "安装" }));
   view.rerender(<Market port={f.next} onInstalled={onInstalled} />);
-  expect(f.newDetail).toHaveBeenCalledWith(f.pkg.slug);
+  expect(f.newDetail).toHaveBeenCalledWith(f.pkg.slug, { refresh: false, source: undefined });
   await userEvent.click(await screen.findByRole("button", { name: "查看将安装的内容" }));
   await userEvent.click(await screen.findByRole("button", { name: "安装" }));
   const applying = screen.getByRole<HTMLButtonElement>("button", { name: "安装中…" });

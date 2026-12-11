@@ -2944,7 +2944,7 @@
   .mkt-pinned { flex: none; margin-left: -2px; font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--ghost) }
   .mkt-pinned::before { content: "· "; }
   .mkt-pinned[data-on] { color: var(--faint) }
-  .mkt-pin { display: inline-flex; align-items: center; gap: 6px; font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--muted); cursor: pointer; white-space: nowrap }
+  .mkt-note { margin: 2px 0 0; max-width: 78ch; font: var(--w-reg) var(--fs-meta)/1.7 var(--ui); color: var(--muted) } .mkt-pin { display: inline-flex; align-items: center; gap: 6px; font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--muted); cursor: pointer; white-space: nowrap }
   .mkt-desc { margin: 0; max-width: 70ch; font: var(--w-reg) var(--fs-ui)/1.65 var(--ui); color: var(--text); white-space: pre-wrap }
   .mkt-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 4px 0 0 }
   .mkt-facts dt { font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--faint) }

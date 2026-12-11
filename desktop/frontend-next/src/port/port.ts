@@ -44,7 +44,7 @@ export type { AccountState, AccountUser, ApprovalDefault, ApprovalMode, Approval
 
 import type { ExecutionGraphRead, TrajectoryRead, WireEvent } from "./wire";
 import type { PluginExport, PluginInstallRequest, PluginPackage, PluginPlan } from "./plugin";
-import type { MarketDetail, MarketList, MarketOwnRequest, MarketPackage, MarketPlan, MarketPublished, MarketQuery, MarketRequest, MarketSubmission, MarketVote } from "./market";
+import type { MarketDetail, MarketList, MarketOwnRequest, MarketPackage, MarketPlan, MarketPublished, MarketQuery, MarketRequest, MarketSource, MarketSubmission, MarketVote } from "./market";
 import type { Appearance, SceneFolder, ThemeImport, ThemePack } from "./look";
 import type { AskTimeoutSettings, ModStatus, ModsSettings, ModsSettingsEdit, SessionRefSettings, AutoArchiveSettings, ChangedFilesSettings, FeedbackLevelNotices, FoldWorkSettings, TurnNarrationSettings, ObservabilityPatch, ObservabilitySettings, WebAccessPatch, WebAccessSettings, SearxngProbe, BrowserToolsSettings, SubagentClaimsSettings, WriteLeaseSettings, PlanApprovalSettings, DefaultModeSettings, ToolSettings, PeerReceipt, PeersState, PeersSettings, PeersSettingsEdit, PeerRemember, ConfigProblem, ConfigRepair, DisplayCurrencyMode, DisplayCurrencySettings, PermissionLists, PermissionRules, ProgressWatchSettings, SandboxSettings, WorkspaceRoots, ChangedSettings } from "./boundary";
 import type { ScheduleBoard, ScheduleDraft, SchedulePreview, ScheduleResultView, ScheduleView } from "./schedule";
@@ -225,7 +225,7 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   // The community market: a source like a pasted address, not a trust root.
   // Install is the same plan-then-apply pair, pinned to the reviewed digest.
   marketList(q: MarketQuery): Promise<MarketList>;
-  marketDetail(slug: string, opts?: { refresh?: boolean }): Promise<MarketDetail>;
+  marketDetail(slug: string, opts?: { refresh?: boolean; source?: MarketSource }): Promise<MarketDetail>;
   planMarket(req: MarketRequest): Promise<MarketPlan>;
   installMarket(req: MarketRequest): Promise<MarketPlan>;
   // Publishing spends the account session; both refuse when signed out.

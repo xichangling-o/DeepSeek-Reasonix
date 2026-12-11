@@ -70,8 +70,12 @@ export class SseExtensions extends SseLook {
     const query = params.toString();
     return this.get<MarketList>("/market/packages" + (query ? "?" + query : ""));
   }
-  marketDetail(slug: string, opts?: { refresh?: boolean }) {
-    return this.get<MarketDetail>(marketPath(slug) + (opts?.refresh ? "?refresh=1" : ""));
+  marketDetail(slug: string, opts?: { refresh?: boolean; source?: "mcp" }) {
+    const params = new URLSearchParams();
+    if (opts?.refresh) params.set("refresh", "1");
+    if (opts?.source) params.set("source", opts.source);
+    const query = params.toString();
+    return this.get<MarketDetail>(marketPath(slug) + (query ? "?" + query : ""));
   }
   marketMyVote(slug: string) {
     return this.get<MarketVote>(marketPath(slug) + "/vote");

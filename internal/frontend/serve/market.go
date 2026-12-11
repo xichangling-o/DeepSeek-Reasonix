@@ -72,6 +72,35 @@ func (s *Server) marketClient() market.Registry { return marketRegistry(marketHT
 
 func (s *Server) marketBrowse() market.Registry { return marketBrowser(marketHTTP()) }
 
+// marketBrowseFor picks which registry answers a browse: the fixed first-party
+// host unless the request names one of the third-party marketplaces — every
+// row of those unreviewed by construction, with no browse cache of their own.
+func (s *Server) marketBrowseFor(source string) market.Registry {
+	switch source {
+	case market.MCPSource:
+		return market.NewMCPRegistry(marketHTTP())
+	case market.ZCodeSource:
+		return market.NewZCodeMarket(marketHTTP())
+	case market.TraeSource:
+		return market.NewTraeMarket(marketHTTP())
+	}
+	return s.marketBrowse()
+}
+
+// marketClientFor is marketBrowseFor's install-side twin: an install never
+// reads the browse cache, so the first-party half skips it too.
+func (s *Server) marketClientFor(source string) market.Registry {
+	switch source {
+	case market.MCPSource:
+		return market.NewMCPRegistry(marketHTTP())
+	case market.ZCodeSource:
+		return market.NewZCodeMarket(marketHTTP())
+	case market.TraeSource:
+		return market.NewTraeMarket(marketHTTP())
+	}
+	return s.marketClient()
+}
+
 func browseContext(r *http.Request) context.Context {
 	if r.URL.Query().Get("refresh") == "1" {
 		return market.WithRefresh(r.Context())
@@ -82,7 +111,7 @@ func browseContext(r *http.Request) context.Context {
 func (s *Server) marketList(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	offset, _ := strconv.Atoi(q.Get("offset"))
-	page, err := s.marketBrowse().List(browseContext(r), market.Query{
+	page, err := s.marketBrowseFor(q.Get("source")).List(browseContext(r), market.Query{
 		Kind: q.Get("kind"), Q: q.Get("q"), Sort: q.Get("sort"), Offset: offset, Pinned: q.Get("pinned") == "1",
 	})
 	if err != nil {
@@ -103,7 +132,7 @@ func (s *Server) marketList(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) marketDetail(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("handle") + "/" + r.PathValue("name")
-	d, err := s.marketBrowse().Detail(browseContext(r), slug)
+	d, err := s.marketBrowseFor(r.URL.Query().Get("source")).Detail(browseContext(r), slug)
 	if err != nil {
 		refuseMarket(w, err)
 		return
@@ -149,7 +178,7 @@ func (s *Server) marketRun(w http.ResponseWriter, r *http.Request, apply bool) {
 		return
 	}
 	svc := &market.Service{
-		Registry:     s.marketClient(),
+		Registry:     s.marketClientFor(req.Source),
 		Home:         config.ReasonixHomeDir(),
 		NewInstaller: market.NewInstallSource(s.ctl().WorkspaceRoot(), marketHTTP(), s.ctl().DisconnectMCPServer),
 	}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { reason } from "../i18n/kernel";
 import { HttpError } from "../port/http_error";
-import type { AccountState, AgentPort, MarketCache, MarketDetail, MarketKind, MarketPackage, MarketPlan } from "../port/port";
+import type { AccountState, AgentPort, MarketCache, MarketDetail, MarketKind, MarketPackage, MarketPlan, MarketSource } from "../port/port";
 import { Outcome } from "./AddPlugin";
 import { CacheNotice } from "./MarketCache";
 import { Group } from "./Group";
@@ -17,6 +17,15 @@ type Sort = "recommended" | "trending" | "installs" | "new";
 const SORTS: [Sort, string][] = [["recommended", "composer.recommended"], ["trending", "ext.trending"], ["installs", "ext.most_installed"], ["new", "ext.newest"]];
 const KIND_NAME: Record<string, string> = { skill: "settings.skills", plugin: "ext.plugins", mcp: "persona.mcp_servers", theme: "ext.theme" };
 const KIND_ICON: Record<string, StudioIconName> = { skill: "spark", plugin: "layers", mcp: "plug", theme: "eye" };
+// The plugin tab reads one third-party marketplace at a time. Brand names, so
+// they need no translation; the skill tab reads Trae's, and the MCP tab the
+// official registry, so neither offers a picker.
+type PluginMarket = Exclude<MarketSource, "mcp">;
+const PLUGIN_MARKETS: [PluginMarket, string][] = [["zcode", "ZCode"], ["trae", "Trae"]];
+// What a third-party plugin bundles, as the adapters tag it ("c:<component>").
+// MCP leads the list because installing such a plugin is how those markets'
+// MCP servers reach an agent.
+const COMPONENT_NAME: Record<string, string> = { mcp: "persona.mcp_servers", skill: "settings.skills" };
 
 interface Props {
   port: AgentPort;
@@ -34,6 +43,7 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
   const currentConnection = useRef(connection);
   currentConnection.current = connection;
   const [kind, setKind] = useState<MarketKind | "">("");
+  const [market, setMarket] = useState<PluginMarket>("zcode");
   const [sort, setSort] = useState<Sort>("recommended");
   const [q, setQ] = useState("");
   const [pinned, setPinned] = useState(true);
@@ -59,6 +69,12 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
     setLoadingMore(false);
   }
 
+  // Which registry answers this browse: the skill tab reads Trae's market, the
+  // plugin tab the marketplace its picker names, the MCP tab the official
+  // registry, and the rest the first-party community. Nothing on the
+  // third-party or official rows was reviewed, so a reviewed-only listing
+  // would be empty there by definition.
+  const source: MarketSource | undefined = kind === "mcp" ? "mcp" : kind === "skill" ? "trae" : kind === "plugin" ? market : undefined;
   const load = (offset: number, refresh = false) => {
     const n = ++asked.current;
     setError("");
@@ -66,7 +82,7 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
     if (offset > 0) setLoadingMore(true);
     else setMore(false);
     port
-      .marketList({ kind, q: q.trim(), sort, offset, pinned, ...(refresh ? { refresh } : {}) })
+      .marketList({ kind, q: q.trim(), sort, offset, pinned: source ? false : pinned, source, ...(refresh ? { refresh } : {}) })
       .then((page) => {
         if (n !== asked.current || currentConnection.current !== connection) return;
         nextOffset.current = offset + page.packages.length;
@@ -99,7 +115,7 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
     setLoadingMore(false);
     const timer = setTimeout(() => load(0), q ? 250 : 0);
     return () => { clearTimeout(timer); ++asked.current; };
-  }, [port, kind, sort, q, pinned]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [port, kind, market, sort, q, pinned]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (open) {
     return (
@@ -108,6 +124,7 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
         port={port}
         account={account}
         slug={open}
+        source={source}
         inspect={inspecting}
         onSignIn={onSignIn}
         onViewInstalled={onViewInstalled}
@@ -140,6 +157,15 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
             </button>
           ))}
         </div>
+        {kind === "plugin" && (
+          <div className="seg" data-text role="radiogroup" aria-label={t("ext.market_source")} data-action-keydown="market.market" onKeyDown={arrowRadios}>
+            {PLUGIN_MARKETS.map(([id, label]) => (
+              <button key={id} role="radio" aria-checked={market === id} tabIndex={market === id ? 0 : -1} data-action="market.market" data-value={id} onClick={() => setMarket(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="seg" data-text role="radiogroup" aria-label={t("ext.sort")} data-action-keydown="market.sort" onKeyDown={arrowRadios}>
           {SORTS.map(([id, name]) => (
             <button key={id} role="radio" aria-checked={sort === id} tabIndex={sort === id ? 0 : -1} data-action="market.sort" data-value={id} onClick={() => setSort(id)}>
@@ -148,10 +174,11 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
           ))}
         </div>
         <label className="mkt-pin">
-          <input type="checkbox" data-action="market.pinned" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
+          <input type="checkbox" data-action="market.pinned" checked={source ? false : pinned} disabled={!!source} onChange={(e) => setPinned(e.target.checked)} />
           {t("ext.pinned_only")}
         </label>
       </div>
+      {kind === "mcp" && <p className="mkt-note">{t("ext.mcp_registry_note")}</p>}
       {error && (
         <div className="find" data-lvl="err" role="alert">
           <span className="t">{t("ext.could_not_read_the_community")}</span>
@@ -184,6 +211,9 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
               <span className="mkt-sum">{p.summary}</span>
               <span className="mkt-card-ft">
                 <span className="mkt-kind">{t(KIND_NAME[p.kind] ?? p.kind)}</span>
+                {p.tags?.filter((x) => x.startsWith("c:") && COMPONENT_NAME[x.slice(2)]).map((x) => (
+                  <span key={x} className="mkt-kind">{t(COMPONENT_NAME[x.slice(2)])}</span>
+                ))}
                 <span className="mkt-pinned" data-on={p.pinned ? "" : undefined} title={p.pinned === false ? t("ext.no_content_digest_was_recorded_2") : undefined}>
                   {t(p.pinned === undefined ? "ext.pin_status_unknown" : p.pinned ? "common.pinned" : "ext.not_pinned")}
                 </span>
@@ -210,7 +240,7 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
   );
 }
 
-function Entry({ port, account, slug, inspect = false, onBack, onInstalled, onViewInstalled, onSignIn }: { port: AgentPort; account?: AccountState | null; slug: string; inspect?: boolean; onBack: () => void; onInstalled: () => void; onViewInstalled?: (kind: string, name: string) => void; onSignIn?: () => void }) {
+function Entry({ port, account, slug, source, inspect = false, onBack, onInstalled, onViewInstalled, onSignIn }: { port: AgentPort; account?: AccountState | null; slug: string; source?: MarketSource; inspect?: boolean; onBack: () => void; onInstalled: () => void; onViewInstalled?: (kind: string, name: string) => void; onSignIn?: () => void }) {
   const [d, setD] = useState<MarketDetail | null>(null);
   const [plan, setPlan] = useState<MarketPlan | null>(null);
   const [result, setResult] = useState<{ plan: MarketPlan; stage: "done" | "retry" } | null>(null);
@@ -223,11 +253,11 @@ function Entry({ port, account, slug, inspect = false, onBack, onInstalled, onVi
     let live = true;
     setD(null);
     setError("");
-    port.marketDetail(slug, ...(attempt > 0 ? [{ refresh: true }] : []))
+    port.marketDetail(slug, { refresh: attempt > 0, source })
       .then((detail) => { if (live) setD(detail); })
       .catch((e) => { if (live) setError(reason(e)); });
     return () => { live = false; };
-  }, [port, slug, attempt]);
+  }, [port, slug, source, attempt]);
 
   const update = !!d?.installed && d.installed.version !== d.package.latestVersion;
   // trust is the person accepting a version no reviewer pinned; the kernel
@@ -236,7 +266,7 @@ function Entry({ port, account, slug, inspect = false, onBack, onInstalled, onVi
     setBusy(true);
     setError("");
     try {
-      const p = await port.planMarket({ slug, replace: update, ...(trust ? { trust } : {}) });
+      const p = await port.planMarket({ slug, replace: update, source, ...(trust ? { trust } : {}) });
       if (!p.ok) setError(p.error || p.next || t("ext.there_is_nothing_installable_at"));
       else setPlan(p);
     } catch (e) {
@@ -259,7 +289,7 @@ function Entry({ port, account, slug, inspect = false, onBack, onInstalled, onVi
     setError("");
     try {
       const pin = plan.unreviewed ? { trust: true, digest: plan.contentDigest } : {};
-      const out = await port.installMarket({ slug, version: plan.version, planId: plan.planId, replace: update, ...pin });
+      const out = await port.installMarket({ slug, version: plan.version, planId: plan.planId, replace: update, source, ...pin });
       setResult({ plan: out, stage: "done" });
       if (out.applied) onInstalled();
     } catch (e) {

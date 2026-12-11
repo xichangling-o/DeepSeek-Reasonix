@@ -8,6 +8,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -34,9 +35,9 @@ var (
 )
 
 // Request is one plan or install of a listed package. Version is the approved
-// version the person was shown; empty accepts whichever is approved now, which
-// only a preview does. Trust accepts an approved version no reviewer pinned;
-// Digest is then the contentDigest of the preview the person confirmed.
+// version the person was shown; empty accepts whichever is approved now. Trust
+// accepts a version no reviewer pinned, Digest being the preview's digest.
+// Source names the registry the slug is read from (see MCPSource).
 type Request struct {
 	Slug    string `json:"slug"`
 	Version string `json:"version,omitempty"`
@@ -44,7 +45,19 @@ type Request struct {
 	Replace bool   `json:"replace,omitempty"`
 	Trust   bool   `json:"trust,omitempty"`
 	Digest  string `json:"digest,omitempty"`
+	Source  string `json:"source,omitempty"`
 }
+
+// MCPSource names the official MCP registry as a request's listing source.
+const MCPSource = "mcp"
+
+// Third-party marketplace sources. Each names one listing the host serves as
+// it is published; nothing on them was reviewed, and every install from them
+// takes the trust path a preview digest pins.
+const (
+	ZCodeSource = "zcode"
+	TraeSource  = "trae"
+)
 
 // Service joins the registry to install_source.
 type Service struct {
@@ -237,7 +250,9 @@ func installable(d Detail) (Version, bool, error) {
 func sourceInstallable(kind, source string) error {
 	switch kind {
 	case "plugin", "theme":
-		if !commitPinned(source) {
+		// A third-party marketplace's own package archive is installable like a
+		// GitHub tree: the digest the preview computes pins the bytes either way.
+		if !commitPinned(source) && !remoteZipURL(source) {
 			return fmt.Errorf("%w: %w: %q", ErrBadSource, ErrInvalidPluginSource, source)
 		}
 	case "skill":
@@ -262,6 +277,15 @@ func remoteSource(s string) bool {
 	}
 	u, err := url.Parse(s)
 	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil
+}
+
+// remoteZipURL admits an https URL naming a zip archive: the package shape the
+// third-party marketplaces publish and the installer fetches into a temporary
+// archive before anything is parsed.
+func remoteZipURL(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil &&
+		strings.EqualFold(filepath.Ext(u.Path), ".zip")
 }
 
 // commitPinned admits a GitHub tree URL whose ref is a full commit. A branch

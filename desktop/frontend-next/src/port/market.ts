@@ -74,6 +74,11 @@ export interface MarketList {
   cache?: MarketCache;
 }
 
+// The third-party marketplaces the market can read. Each lists rows no
+// reviewer has pinned; an install from them takes the trust path a preview
+// digest pins. "mcp" is the official MCP registry.
+export type MarketSource = "mcp" | "zcode" | "trae";
+
 export interface MarketQuery {
   kind?: MarketKind | "";
   q?: string;
@@ -83,6 +88,9 @@ export interface MarketQuery {
   pinned?: boolean;
   // A repeated read: skips the kernel's fresh window and asks the registry.
   refresh?: boolean;
+  // Which registry answers: empty is the community market; a marketplace name
+  // reads that market's unreviewed rows instead.
+  source?: MarketSource;
 }
 
 // version is the approved version the person was shown; the kernel refuses an
@@ -95,6 +103,9 @@ export interface MarketRequest {
   replace?: boolean;
   trust?: boolean;
   digest?: string;
+  // Which registry resolves the slug: empty is the community market; a
+  // marketplace name reads that market's rows instead.
+  source?: MarketSource;
 }
 
 // unreviewed marks an install of a version no reviewer pinned: contentDigest

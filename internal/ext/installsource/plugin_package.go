@@ -542,6 +542,9 @@ func (t *Tool) preparePluginSource(ctx context.Context, source, mode string) (st
 		source = "https://github.com/" + after
 	}
 	if isURL(source) {
+		if remoteZipURL(source) {
+			return t.prepareRemoteZipPlugin(ctx, source, mode)
+		}
 		src, ok := parseGitHubRepoSource(source)
 		if !ok {
 			return "", "", func() {}, newErr(ErrUnsupportedKind, "plugin URL %q is not a GitHub repository", source)

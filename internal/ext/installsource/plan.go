@@ -46,6 +46,9 @@ func (t *Tool) plan(ctx context.Context, req request) ([]action, []string, error
 func (t *Tool) planURL(ctx context.Context, req request) ([]action, []string, error) {
 	rawURL := rawGitHubBlobURL(req.Source)
 	if req.Kind == "auto" || req.Kind == "plugin" {
+		if remoteZipURL(req.Source) {
+			return t.planRemoteZipPlugin(ctx, req)
+		}
 		actions, warnings, err := t.planGitHubPluginPackage(ctx, req)
 		if err == nil && len(actions) > 0 {
 			return actions, warnings, nil

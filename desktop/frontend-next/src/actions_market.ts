@@ -5,6 +5,7 @@ export const MARKET_ACTIONS: UIAction[] = [
   // its confirmation page answers with the plan the person just read.
   { id: "market.search", kind: "view", target: "none", proof: "interaction" },
   { id: "market.kind", kind: "view", target: "none", proof: "interaction" },
+  { id: "market.market", kind: "view", target: "none", proof: "interaction" },
   { id: "market.sort", kind: "view", target: "none", proof: "interaction" },
   { id: "market.pinned", kind: "view", target: "none", proof: "interaction" },
   { id: "market.show-all", kind: "view", target: "none", proof: "interaction" },

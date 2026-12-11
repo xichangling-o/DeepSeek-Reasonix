@@ -194,7 +194,7 @@ describe("market list", () => {
     await screen.findByText("Old details");
 
     view.rerender(<Market port={next} onInstalled={() => {}} />);
-    expect(next.marketDetail).toHaveBeenCalledWith("a/kit");
+    expect(next.marketDetail).toHaveBeenCalledWith("a/kit", { refresh: false, source: undefined });
     expect(screen.getByRole("status").textContent).toBe("正在读取…");
     expect(screen.queryByText("Old details")).toBeNull();
     expect(screen.queryByRole("button", { name: "查看将安装的内容" })).toBeNull();
@@ -306,7 +306,7 @@ describe("market list", () => {
 
     (await screen.findByRole("button", { name: /kit/ })).focus();
     await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(port.marketDetail).toHaveBeenCalledWith("a/kit"));
+    await waitFor(() => expect(port.marketDetail).toHaveBeenCalledWith("a/kit", { refresh: false, source: undefined }));
   });
 
   it("lists each applied capability and opens its installed location", async () => {

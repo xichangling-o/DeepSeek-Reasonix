@@ -231,6 +231,8 @@ export const EXT: Messages = {
   "ext.parsing_timed_out": { zh: "解析超时", en: "Parsing timed out" },
   "ext.past_this_time_the_mods": { zh: "超过这个时间，mod 的进程会被结束。0 表示使用默认的 10 秒，最大 {max} 毫秒。", en: "Past this time the mod's process is ended. 0 uses the default 10 seconds; the most is {max} ms." },
   "ext.pct_positive_n_votes": { zh: "好评 {pct}%（{n} 票）", en: "{pct}% positive ({n} votes)" },
+  "ext.market_source": { zh: "来源市场", en: "Source market" },
+  "ext.mcp_registry_note": { zh: "MCP 服务是给 AI 接外部能力的标准接口：装一条，agent 就多一类工具（查数据库、开浏览器、发消息等）。以下条目来自官方 MCP 注册表，由全球开发者发布、未经审核；带中文说明的是常见服务，其余保留发布者的原文，安装前请看清它做什么。ZCode / Trae 生态的 MCP 能力随其插件提供——到插件标签找带「MCP 服务」标记的条目。", en: "An MCP server is the standard way to hand an AI new tools — databases, browsers, messaging, and more. Rows come from the official MCP registry, published by developers worldwide and unreviewed; entries with a Chinese digest are well-known servers, the rest keep the publisher's own words. ZCode / Trae ship their MCP servers inside plugins — look for the MCP badge on the plugins tab." },
   "ext.pin_status_unknown": { zh: "固定状态未知", en: "Pin status unknown" },
   "ext.pinned_only": { zh: "只看已固定", en: "Pinned only" },
   "ext.plan_step_tracking": { zh: "计划步骤跟踪", en: "Plan step tracking" },
