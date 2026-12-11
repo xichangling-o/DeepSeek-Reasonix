@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -24,6 +26,24 @@ const (
 	CacheCauseUnreachable = "unreachable"
 	CacheCauseBadResponse = "bad_response"
 )
+
+// thirdPartyFreshFor is how long a stored third-party document answers before
+// the network is asked again: these marketplaces change rarely and none of
+// their hosts revalidate, so the stored copy is what makes a reopen instant.
+// refresh=1 skips the window.
+const thirdPartyFreshFor = 30 * time.Minute
+
+// thirdPartyCache builds the browse cache the third-party adapters share with
+// the first-party client's directory; entries are keyed per host, so one
+// directory holds every market's copies under one pruning budget.
+func thirdPartyCache(root string) *diskCache {
+	if root == "" {
+		return nil
+	}
+	d := newDiskCache(filepath.Join(root, "market"))
+	d.freshFor = thirdPartyFreshFor
+	return d
+}
 
 const (
 	cacheEntryVersion = 1
@@ -184,4 +204,91 @@ func (d *diskCache) prune() {
 		total -= kept[0].size
 		kept = kept[1:]
 	}
+}
+
+type docAnswer struct {
+	status  int
+	header  http.Header
+	body    []byte
+	garbled bool
+}
+
+// docFetch makes one GET through hc and reads at most limit bytes of the
+// answer, returning it with the status and headers the cache judges.
+func docFetch(ctx context.Context, hc *http.Client, u url.URL, query url.Values, limit int64) (docAnswer, error) {
+	u.RawQuery = query.Encode()
+	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return docAnswer{}, fmt.Errorf("%w: %w", ErrUnreachable, err)
+	}
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", "reasonix-market/1.0")
+	resp, err := hc.Do(req)
+	if err != nil {
+		return docAnswer{}, fmt.Errorf("%w: %w", ErrUnreachable, err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return docAnswer{}, fmt.Errorf("%w: %w", ErrUnreachable, err)
+	}
+	if int64(len(body)) > limit {
+		return docAnswer{}, fmt.Errorf("%w: body over %d bytes", ErrBadResponse, limit)
+	}
+	return docAnswer{status: resp.StatusCode, header: resp.Header, body: body}, nil
+}
+
+// cachedDoc fetches one JSON document through the disk cache: a stored copy
+// inside its fresh window answers with no request at all, refresh=1 skips that
+// window, and a fetch that fails answers the last good copy marked with a
+// CacheNote — the same policy Client.get holds, minus the revalidation these
+// hosts do not answer. A nil cache fetches directly.
+func cachedDoc(ctx context.Context, hc *http.Client, d *diskCache, u url.URL, query url.Values, limit int64, into any) (*CacheNote, error) {
+	var key string
+	if d != nil {
+		key = d.key(u.Host, u.Path, query)
+		if held, ok := d.load(key); ok && !refreshAsked(ctx) && d.fresh(held) && decode(held.Body, into) == nil {
+			return nil, nil
+		}
+	}
+	doc, err := docFetch(ctx, hc, u, query, limit)
+	if err == nil {
+		switch {
+		case doc.status == http.StatusNotFound:
+			if d != nil {
+				d.remove(key)
+			}
+			return nil, ErrNotFound
+		case doc.status >= 200 && doc.status < 300:
+			if derr := decode(doc.body, into); derr != nil {
+				doc.garbled, err = true, derr
+			} else {
+				if d != nil && !noStore(doc.header) {
+					d.store(key, doc.header, doc.body)
+				}
+				return nil, nil
+			}
+		default:
+			err = fmt.Errorf("%w: HTTP %d", ErrBadResponse, doc.status)
+		}
+	}
+	if d == nil || ctx.Err() != nil {
+		return nil, err
+	}
+	var cause string
+	switch {
+	case errors.Is(err, ErrUnreachable):
+		cause = CacheCauseUnreachable
+	case doc.garbled || (doc.status >= 500):
+		cause = CacheCauseBadResponse
+	default:
+		return nil, err
+	}
+	held, ok := d.load(key)
+	if !ok || decode(held.Body, into) != nil {
+		return nil, err
+	}
+	return &CacheNote{CachedAt: held.FetchedAt.UTC().Format(time.RFC3339), Cause: cause}, nil
 }

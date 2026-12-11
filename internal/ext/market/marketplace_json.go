@@ -36,6 +36,7 @@ var manifestMemo = struct {
 	at       time.Time
 	base     string
 	manifest marketplaceManifest
+	note     *CacheNote
 }{}
 
 // NewZCodeMarket serves ZCode's official marketplace from its fixed CDN host.
@@ -56,6 +57,16 @@ type PluginMarketplace struct {
 	http   *http.Client
 	base   url.URL
 	handle string
+	cache  *diskCache
+}
+
+// WithCache returns a marketplace that keeps its manifest's last good copy
+// under root and serves it, marked, when the CDN cannot answer. Empty root
+// leaves caching off.
+func (m *PluginMarketplace) WithCache(root string) *PluginMarketplace {
+	out := *m
+	out.cache = thirdPartyCache(root)
+	return &out
 }
 
 func newPluginMarketplace(handle string, base url.URL, hc *http.Client) *PluginMarketplace {
@@ -71,14 +82,14 @@ func newPluginMarketplace(handle string, base url.URL, hc *http.Client) *PluginM
 // marketplaceEntry is one plugin row as the manifest describes it. Only the
 // fields this side maps are named; the rest is untrusted data it ignores.
 type marketplaceEntry struct {
-	Name           string   `json:"name"`
-	Description    string   `json:"description"`
-	Version        string   `json:"version"`
-	Homepage       string   `json:"homepage"`
-	Icon           string   `json:"icon"`
-	Category       string   `json:"category"`
-	Keywords       []string `json:"keywords"`
-	Author         *struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Version     string   `json:"version"`
+	Homepage    string   `json:"homepage"`
+	Icon        string   `json:"icon"`
+	Category    string   `json:"category"`
+	Keywords    []string `json:"keywords"`
+	Author      *struct {
 		Name string `json:"name"`
 	} `json:"author"`
 	DescriptionI18n map[string]string `json:"description_i18n"`
@@ -102,22 +113,24 @@ type zipSource struct {
 	URL    string `json:"url"`
 }
 
-func (m *PluginMarketplace) fetchManifest(ctx context.Context) (marketplaceManifest, error) {
+func (m *PluginMarketplace) fetchManifest(ctx context.Context) (marketplaceManifest, *CacheNote, error) {
 	key := m.base.String()
 	manifestMemo.mu.Lock()
 	if !refreshAsked(ctx) && manifestMemo.base == key && time.Since(manifestMemo.at) < manifestTTL {
-		defer manifestMemo.mu.Unlock()
-		return manifestMemo.manifest, nil
+		manifest, note := manifestMemo.manifest, manifestMemo.note
+		manifestMemo.mu.Unlock()
+		return manifest, note, nil
 	}
 	manifestMemo.mu.Unlock()
 	var manifest marketplaceManifest
-	if err := fetchJSON(ctx, m.http, m.base, nil, manifestBodyLimit, &manifest); err != nil {
-		return marketplaceManifest{}, err
+	note, err := cachedDoc(ctx, m.http, m.cache, m.base, nil, manifestBodyLimit, &manifest)
+	if err != nil {
+		return marketplaceManifest{}, nil, err
 	}
 	manifestMemo.mu.Lock()
-	manifestMemo.at, manifestMemo.base, manifestMemo.manifest = time.Now(), key, manifest
+	manifestMemo.at, manifestMemo.base, manifestMemo.manifest, manifestMemo.note = time.Now(), key, manifest, note
 	manifestMemo.mu.Unlock()
-	return manifest, nil
+	return manifest, note, nil
 }
 
 // List answers the manifest's rows as one in-memory listing: the document is
@@ -126,7 +139,7 @@ func (m *PluginMarketplace) List(ctx context.Context, q Query) (Page, error) {
 	if q.Kind != "" && q.Kind != "plugin" {
 		return Page{Limit: defaultPageSize}, nil
 	}
-	manifest, err := m.fetchManifest(ctx)
+	manifest, note, err := m.fetchManifest(ctx)
 	if err != nil {
 		return Page{}, err
 	}
@@ -141,7 +154,12 @@ func (m *PluginMarketplace) List(ctx context.Context, q Query) (Page, error) {
 		}
 		pkgs = append(pkgs, pkg)
 	}
-	return slicePage(pkgs, q.Offset)
+	page, err := slicePage(pkgs, q.Offset)
+	if err != nil {
+		return Page{}, err
+	}
+	page.Cache = note
+	return page, nil
 }
 
 // Detail answers one row with the package archive an install would fetch.
@@ -153,7 +171,7 @@ func (m *PluginMarketplace) Detail(ctx context.Context, slug string) (Detail, er
 	if handle != m.handle {
 		return Detail{}, ErrNotFound
 	}
-	manifest, err := m.fetchManifest(ctx)
+	manifest, note, err := m.fetchManifest(ctx)
 	if err != nil {
 		return Detail{}, err
 	}
@@ -165,7 +183,7 @@ func (m *PluginMarketplace) Detail(ctx context.Context, slug string) (Detail, er
 		if !ok {
 			return Detail{}, ErrNotFound
 		}
-		out := Detail{Package: pkg}
+		out := Detail{Package: pkg, Cache: note}
 		if source := m.installSource(e); source != "" {
 			out.Approved = &Version{Version: firstNonEmpty(e.Version, "1"), Source: source}
 		}

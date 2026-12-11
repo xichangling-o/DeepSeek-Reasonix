@@ -40,6 +40,7 @@ type mcpBrowseMemo struct {
 	at     time.Time
 	page   []Package
 	cursor string
+	note   *CacheNote
 }
 
 var mcpBrowse = mcpBrowseMemo{}
@@ -47,14 +48,15 @@ var mcpBrowse = mcpBrowseMemo{}
 // featuredRows asks the registry's search for one featured name and answers
 // the rows this side can actually introduce — everything else is a long-tail
 // squatter on a familiar word, and stays out of the featured page.
-func (r *MCPRegistry) featuredRows(ctx context.Context, term string) []Package {
+func (r *MCPRegistry) featuredRows(ctx context.Context, term string) ([]Package, *CacheNote) {
 	v := url.Values{}
 	v.Set("limit", strconv.Itoa(5))
 	v.Set("version", "latest")
 	v.Set("search", term)
 	var raw mcpServerList
-	if err := r.fetch(ctx, r.listURL(), v, maxListBody, &raw); err != nil {
-		return nil // one dead search must not sink the whole browse
+	note, err := r.fetch(ctx, r.listURL(), v, maxListBody, &raw)
+	if err != nil {
+		return nil, nil // one dead search must not sink the whole browse
 	}
 	var out []Package
 	for _, row := range raw.Servers {
@@ -67,18 +69,20 @@ func (r *MCPRegistry) featuredRows(ctx context.Context, term string) []Package {
 		}
 		out = append(out, pkg)
 	}
-	return out
+	return out, note
 }
 
 // browsePage fetches the merged first page: the featured servers first, then
-// the registry's own alphabetical page, deduplicated by slug.
-func (r *MCPRegistry) browsePage(ctx context.Context) ([]Package, string, error) {
+// the registry's own alphabetical page, deduplicated by slug. The note is set
+// when any document behind the page was that host's last good copy.
+func (r *MCPRegistry) browsePage(ctx context.Context) ([]Package, string, *CacheNote, error) {
 	v := url.Values{}
 	v.Set("limit", "100")
 	v.Set("version", "latest")
 	var raw mcpServerList
-	if err := r.fetch(ctx, r.listURL(), v, manifestBodyLimit, &raw); err != nil {
-		return nil, "", err
+	note, err := r.fetch(ctx, r.listURL(), v, manifestBodyLimit, &raw)
+	if err != nil {
+		return nil, "", nil, err
 	}
 	var alpha []Package
 	for _, row := range raw.Servers {
@@ -101,7 +105,11 @@ func (r *MCPRegistry) browsePage(ctx context.Context) ([]Package, string, error)
 		go func(term string) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			for _, pkg := range r.featuredRows(ctx, term) {
+			rows, paged := r.featuredRows(ctx, term)
+			mu.Lock()
+			note = firstNote(note, paged)
+			mu.Unlock()
+			for _, pkg := range rows {
 				mu.Lock()
 				if !seen[pkg.Slug] {
 					seen[pkg.Slug] = true
@@ -119,7 +127,7 @@ func (r *MCPRegistry) browsePage(ctx context.Context) ([]Package, string, error)
 			feat = append(feat, pkg)
 		}
 	}
-	return feat, raw.Metadata.NextCursor, nil
+	return feat, raw.Metadata.NextCursor, note, nil
 }
 
 // resetBrowseMemo drops the memo. Tests call it so one fixture's cached page
@@ -130,24 +138,25 @@ func resetBrowseMemo() {
 	mcpBrowse.at = time.Time{}
 	mcpBrowse.page = nil
 	mcpBrowse.cursor = ""
+	mcpBrowse.note = nil
 }
 
 // browse answers the merged first page from the memo when it is fresh, and
 // otherwise fetches it once and holds it.
-func (r *MCPRegistry) browse(ctx context.Context) ([]Package, string, error) {
+func (r *MCPRegistry) browse(ctx context.Context) ([]Package, string, *CacheNote, error) {
 	mcpBrowse.mu.Lock()
 	defer mcpBrowse.mu.Unlock()
 	if time.Since(mcpBrowse.at) < mcpBrowseTTL {
-		return mcpBrowse.page, mcpBrowse.cursor, nil
+		return mcpBrowse.page, mcpBrowse.cursor, mcpBrowse.note, nil
 	}
 	if ctx.Err() != nil {
-		return nil, "", ctx.Err()
+		return nil, "", nil, ctx.Err()
 	}
-	page, cursor, err := r.browsePage(ctx)
+	page, cursor, note, err := r.browsePage(ctx)
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	mcpBrowse.at = time.Now()
-	mcpBrowse.page, mcpBrowse.cursor = page, cursor
-	return page, cursor, nil
+	mcpBrowse.page, mcpBrowse.cursor, mcpBrowse.note = page, cursor, note
+	return page, cursor, note, nil
 }

@@ -74,15 +74,16 @@ func (s *Server) marketBrowse() market.Registry { return marketBrowser(marketHTT
 
 // marketBrowseFor picks which registry answers a browse: the fixed first-party
 // host unless the request names one of the third-party marketplaces — every
-// row of those unreviewed by construction, with no browse cache of their own.
+// row of those unreviewed by construction. Each browse side carries the disk
+// cache its market's pages fall back to; the install side below never reads it.
 func (s *Server) marketBrowseFor(source string) market.Registry {
 	switch source {
 	case market.MCPSource:
-		return market.NewMCPRegistry(marketHTTP())
+		return market.NewMCPRegistry(marketHTTP()).WithCache(config.CacheDir())
 	case market.ZCodeSource:
-		return market.NewZCodeMarket(marketHTTP())
+		return market.NewZCodeMarket(marketHTTP()).WithCache(config.CacheDir())
 	case market.TraeSource:
-		return market.NewTraeMarket(marketHTTP())
+		return market.NewTraeMarket(marketHTTP()).WithCache(config.CacheDir())
 	}
 	return s.marketBrowse()
 }

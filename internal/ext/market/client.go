@@ -48,14 +48,14 @@ func slugPart(s string) bool { return slugSegment.MatchString(s) && !strings.Has
 // Package is one listed capability as the registry describes it. Every field is
 // the publisher's claim; none of it decides what gets installed.
 type Package struct {
-	Kind          string   `json:"kind"`
-	Handle        string   `json:"handle"`
-	Name          string   `json:"name"`
-	Slug          string   `json:"slug"`
-	Summary       string   `json:"summary"`
-	Description   string   `json:"description"`
-	Homepage      string   `json:"homepage"`
-	RepoURL       string   `json:"repoUrl"`
+	Kind        string `json:"kind"`
+	Handle      string `json:"handle"`
+	Name        string `json:"name"`
+	Slug        string `json:"slug"`
+	Summary     string `json:"summary"`
+	Description string `json:"description"`
+	Homepage    string `json:"homepage"`
+	RepoURL     string `json:"repoUrl"`
 	// IconUrl is the marketplace's own artwork for this entry, rendered in the
 	// browse list when present. It is the publisher's URL, loaded lazily by the
 	// frontend and never fetched by the kernel.

@@ -7,8 +7,6 @@ package market
 
 import (
 	"context"
-	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -25,8 +23,18 @@ const (
 // MCPRegistry serves the official MCP registry as market rows. Every field it
 // lists is a publisher's claim; none of it decides what gets installed.
 type MCPRegistry struct {
-	http *http.Client
-	base url.URL
+	http  *http.Client
+	base  url.URL
+	cache *diskCache
+}
+
+// WithCache returns a registry that keeps its listings' last good pages under
+// root and serves them, marked, when the registry cannot answer. Empty root
+// leaves caching off.
+func (r *MCPRegistry) WithCache(root string) *MCPRegistry {
+	out := *r
+	out.cache = thirdPartyCache(root)
+	return &out
 }
 
 // NewMCPRegistry wraps hc (the caller's proxy-aware client) for the registry.
@@ -162,29 +170,31 @@ func (r *MCPRegistry) List(ctx context.Context, q Query) (Page, error) {
 	// Browse: the merged first page (featured servers first) answers on its
 	// own while the offset is inside it; past that the alphabetical tail
 	// continues from the memo's cursor in the registry's own order.
-	page, cursor, err := r.browse(ctx)
+	page, cursor, note, err := r.browse(ctx)
 	if err != nil {
 		return Page{}, err
 	}
 	want := max(0, min(q.Offset, mcpMaxWalkPages*defaultPageSize))
 	if want >= len(page) {
-		tail, err := r.walkFrom(ctx, cursor, want-len(page)+defaultPageSize)
+		tail, tnote, err := r.walkFrom(ctx, cursor, want-len(page)+defaultPageSize)
 		if err != nil {
 			return Page{}, err
 		}
 		page = append(append([]Package{}, page...), tail...)
+		note = firstNote(note, tnote)
 	}
 	end := min(want+defaultPageSize, len(page))
 	if want >= len(page) {
 		return Page{Packages: nil, Limit: defaultPageSize, Offset: q.Offset}, nil
 	}
-	return Page{Packages: page[want:end], Limit: defaultPageSize, Offset: q.Offset}, nil
+	return Page{Packages: page[want:end], Limit: defaultPageSize, Offset: q.Offset, Cache: note}, nil
 }
 
 // search walks the registry's own relevance-ordered answer for the query.
 func (r *MCPRegistry) search(ctx context.Context, q Query) (Page, error) {
 	want := max(0, min(q.Offset, mcpMaxWalkPages*defaultPageSize))
 	var pkgs []Package
+	var note *CacheNote
 	cursor := ""
 	for page := 0; page < mcpMaxWalkPages && len(pkgs) < want+defaultPageSize; page++ {
 		var raw mcpServerList
@@ -197,9 +207,11 @@ func (r *MCPRegistry) search(ctx context.Context, q Query) (Page, error) {
 		if cursor != "" {
 			v.Set("cursor", cursor)
 		}
-		if err := r.fetch(ctx, r.listURL(), v, maxListBody, &raw); err != nil {
+		paged, err := r.fetch(ctx, r.listURL(), v, maxListBody, &raw)
+		if err != nil {
 			return Page{}, err
 		}
+		note = firstNote(note, paged)
 		// A registry that repeats a cursor would answer the same rows forever;
 		// skip the page instead of walking it a second time.
 		if raw.Metadata.NextCursor != "" && raw.Metadata.NextCursor == cursor {
@@ -224,22 +236,25 @@ func (r *MCPRegistry) search(ctx context.Context, q Query) (Page, error) {
 	if want >= len(pkgs) {
 		return Page{Packages: nil, Limit: defaultPageSize, Offset: q.Offset}, nil
 	}
-	return Page{Packages: pkgs[want:end], Limit: defaultPageSize, Offset: q.Offset}, nil
+	return Page{Packages: pkgs[want:end], Limit: defaultPageSize, Offset: q.Offset, Cache: note}, nil
 }
 
 // walkFrom continues the alphabetical listing from a page's cursor until need
 // rows are held, bounded by the walk-page ceiling.
-func (r *MCPRegistry) walkFrom(ctx context.Context, cursor string, need int) ([]Package, error) {
+func (r *MCPRegistry) walkFrom(ctx context.Context, cursor string, need int) ([]Package, *CacheNote, error) {
 	var pkgs []Package
+	var note *CacheNote
 	for page := 0; page < mcpMaxWalkPages && cursor != "" && len(pkgs) < need; page++ {
 		var raw mcpServerList
 		v := url.Values{}
 		v.Set("limit", "100")
 		v.Set("version", "latest")
 		v.Set("cursor", cursor)
-		if err := r.fetch(ctx, r.listURL(), v, manifestBodyLimit, &raw); err != nil {
-			return pkgs, err
+		paged, err := r.fetch(ctx, r.listURL(), v, manifestBodyLimit, &raw)
+		if err != nil {
+			return pkgs, nil, err
 		}
+		note = firstNote(note, paged)
 		if raw.Metadata.NextCursor != "" && raw.Metadata.NextCursor == cursor {
 			break
 		}
@@ -253,7 +268,7 @@ func (r *MCPRegistry) walkFrom(ctx context.Context, cursor string, need int) ([]
 		}
 		cursor = raw.Metadata.NextCursor
 	}
-	return pkgs, nil
+	return pkgs, note, nil
 }
 
 // Detail answers the latest record of one server. Its approved version carries
@@ -271,7 +286,8 @@ func (r *MCPRegistry) Detail(ctx context.Context, slug string) (Detail, error) {
 	u := r.base
 	u.Path = "/v0/servers/" + server + "/versions/latest"
 	u.RawPath = "/v0/servers/" + url.PathEscape(server) + "/versions/latest"
-	if err := r.fetch(ctx, u, nil, maxDetailBody, &raw); err != nil {
+	note, err := r.fetch(ctx, u, nil, maxDetailBody, &raw)
+	if err != nil {
 		return Detail{}, err
 	}
 	if raw.Meta.Official.Status != "active" {
@@ -281,7 +297,7 @@ func (r *MCPRegistry) Detail(ctx context.Context, slug string) (Detail, error) {
 	if !ok {
 		return Detail{}, ErrNotFound
 	}
-	out := Detail{Package: pkg}
+	out := Detail{Package: pkg, Cache: note}
 	if src := raw.Server.installSource(); src != "" {
 		out.Approved = &Version{Version: raw.Server.Version, Source: src, CreatedAt: raw.Meta.Official.PublishedAt}
 	}
@@ -295,38 +311,10 @@ func (r *MCPRegistry) listURL() url.URL {
 	return u
 }
 
-// fetch makes one GET to the fixed registry host and decodes a 2xx answer into
-// into, reading at most limit bytes of it.
-func (r *MCPRegistry) fetch(ctx context.Context, u url.URL, query url.Values, limit int64, into any) error {
-	u.RawQuery = query.Encode()
-	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrUnreachable, err)
-	}
-	resp, err := r.http.Do(req)
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrUnreachable, err)
-	}
-	defer resp.Body.Close()
-	switch {
-	case resp.StatusCode == http.StatusNotFound:
-		return ErrNotFound
-	case resp.StatusCode < 200 || resp.StatusCode >= 300:
-		return fmt.Errorf("%w: HTTP %d", ErrBadResponse, resp.StatusCode)
-	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
-	if err != nil {
-		return fmt.Errorf("%w: %w", ErrUnreachable, err)
-	}
-	if int64(len(body)) > limit {
-		return fmt.Errorf("%w: body over %d bytes", ErrBadResponse, limit)
-	}
-	if err := decode(body, into); err != nil {
-		return err
-	}
-	return nil
+// fetch reads one endpoint of the fixed registry host through the disk cache
+// and decodes a 2xx answer into into, reading at most limit bytes of it.
+func (r *MCPRegistry) fetch(ctx context.Context, u url.URL, query url.Values, limit int64, into any) (*CacheNote, error) {
+	return cachedDoc(ctx, r.http, r.cache, u, query, limit, into)
 }
 
 // compile-time proof the adapter satisfies the same interface the first-party

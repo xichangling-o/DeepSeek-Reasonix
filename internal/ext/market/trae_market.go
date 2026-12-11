@@ -27,8 +27,18 @@ const (
 
 // TraeMarket serves one fixed host's skill and plugin listings.
 type TraeMarket struct {
-	http *http.Client
-	base url.URL
+	http  *http.Client
+	base  url.URL
+	cache *diskCache
+}
+
+// WithCache returns a market that keeps its listings' last good pages under
+// root and serves them, marked, when the API cannot answer. Empty root leaves
+// caching off.
+func (m *TraeMarket) WithCache(root string) *TraeMarket {
+	out := *m
+	out.cache = thirdPartyCache(root)
+	return &out
 }
 
 // NewTraeMarket wraps hc (the caller's proxy-aware client) for Trae's market.
@@ -110,25 +120,37 @@ type traeDetailEnvelope struct {
 func (m *TraeMarket) List(ctx context.Context, q Query) (Page, error) {
 	switch q.Kind {
 	case "skill":
-		raw, err := m.walkSkills(ctx, q.Q, max(0, min(q.Offset, 10000))+defaultPageSize)
+		raw, note, err := m.walkSkills(ctx, q.Q, max(0, min(q.Offset, 10000))+defaultPageSize)
 		if err != nil {
 			return Page{}, err
 		}
-		return slicePage(skillPackages(raw), q.Offset)
+		page, err := slicePage(skillPackages(raw), q.Offset)
+		if err != nil {
+			return Page{}, err
+		}
+		page.Cache = note
+		return page, nil
 	case "plugin":
-		raw, err := m.walkPlugins(ctx, q.Q, max(0, min(q.Offset, 10000))+defaultPageSize)
+		raw, note, err := m.walkPlugins(ctx, q.Q, max(0, min(q.Offset, 10000))+defaultPageSize)
 		if err != nil {
 			return Page{}, err
 		}
-		return slicePage(pluginPackages(raw), q.Offset)
+		page, err := slicePage(pluginPackages(raw), q.Offset)
+		if err != nil {
+			return Page{}, err
+		}
+		page.Cache = note
+		return page, nil
 	}
 	return Page{Limit: defaultPageSize}, nil
 }
 
 // walkSkills collects raw skill rows until at least want are held, following
-// the API's opaque page token. It stops early when the listing runs out.
-func (m *TraeMarket) walkSkills(ctx context.Context, query string, want int) ([]traeSkill, error) {
+// the API's opaque page token. It stops early when the listing runs out. The
+// note is set when any page the walk read was the API's last good copy.
+func (m *TraeMarket) walkSkills(ctx context.Context, query string, want int) ([]traeSkill, *CacheNote, error) {
 	var out []traeSkill
+	var note *CacheNote
 	token := ""
 	for page := 0; page < traeMaxWalkPages && len(out) < want; page++ {
 		v := url.Values{}
@@ -140,21 +162,24 @@ func (m *TraeMarket) walkSkills(ctx context.Context, query string, want int) ([]
 			v.Set("next_page_token", token)
 		}
 		var env traeListEnvelope
-		if err := m.fetch(ctx, "/extensions/api/-/skill/list-v3", v, &env); err != nil {
-			return nil, err
+		paged, err := m.fetch(ctx, "/extensions/api/-/skill/list-v3", v, &env)
+		if err != nil {
+			return nil, nil, err
 		}
+		note = firstNote(note, paged)
 		out = append(out, env.Data.Skills...)
 		if env.Data.NextPageToken == "" || env.Data.NextPageToken == token {
 			break
 		}
 		token = env.Data.NextPageToken
 	}
-	return out, nil
+	return out, note, nil
 }
 
 // walkPlugins is walkSkills over the plugin listing.
-func (m *TraeMarket) walkPlugins(ctx context.Context, query string, want int) ([]traePlugin, error) {
+func (m *TraeMarket) walkPlugins(ctx context.Context, query string, want int) ([]traePlugin, *CacheNote, error) {
 	var out []traePlugin
+	var note *CacheNote
 	token := ""
 	for page := 0; page < traeMaxWalkPages && len(out) < want; page++ {
 		v := url.Values{}
@@ -166,16 +191,18 @@ func (m *TraeMarket) walkPlugins(ctx context.Context, query string, want int) ([
 			v.Set("next_page_token", token)
 		}
 		var env traeListEnvelope
-		if err := m.fetch(ctx, "/extensions/api/-/plugin/list", v, &env); err != nil {
-			return nil, err
+		paged, err := m.fetch(ctx, "/extensions/api/-/plugin/list", v, &env)
+		if err != nil {
+			return nil, nil, err
 		}
+		note = firstNote(note, paged)
 		out = append(out, env.Data.Plugins...)
 		if env.Data.NextPageToken == "" || env.Data.NextPageToken == token {
 			break
 		}
 		token = env.Data.NextPageToken
 	}
-	return out, nil
+	return out, note, nil
 }
 
 // skillPackages maps the raw rows. A row's slug takes its public name, which
@@ -265,10 +292,8 @@ func (m *TraeMarket) Detail(ctx context.Context, slug string) (Detail, error) {
 	}
 	// The listing is the only index this market offers, so the detail walks it
 	// with the name as the query and reads the exact match's own fields.
-	for _, s := range func() []traeSkill {
-		rows, _ := m.walkSkills(ctx, name, 100)
-		return rows
-	}() {
+	rows, note, _ := m.walkSkills(ctx, name, 100)
+	for _, s := range rows {
 		if strings.TrimSpace(s.Name) != name && strings.TrimSpace(s.SkillID) != name {
 			continue
 		}
@@ -276,7 +301,7 @@ func (m *TraeMarket) Detail(ctx context.Context, slug string) (Detail, error) {
 		if len(pkgs) == 0 || strings.TrimSpace(s.SkillMDURL) == "" {
 			break
 		}
-		return Detail{Package: pkgs[0], Approved: &Version{Version: firstNonEmpty(s.Version, "1"), Source: s.SkillMDURL}}, nil
+		return Detail{Package: pkgs[0], Cache: note, Approved: &Version{Version: firstNonEmpty(s.Version, "1"), Source: s.SkillMDURL}}, nil
 	}
 	return m.pluginDetail(ctx, name)
 }
@@ -285,12 +310,10 @@ func (m *TraeMarket) Detail(ctx context.Context, slug string) (Detail, error) {
 // for the package archive an install would fetch.
 func (m *TraeMarket) pluginDetail(ctx context.Context, name string) (Detail, error) {
 	var raw *traePlugin
-	for _, p := range func() []traePlugin {
-		rows, _ := m.walkPlugins(ctx, name, 100)
-		return rows
-	}() {
-		if strings.TrimSpace(p.OriginName) == name {
-			raw = &p
+	rows, note, _ := m.walkPlugins(ctx, name, 100)
+	for i := range rows {
+		if strings.TrimSpace(rows[i].OriginName) == name {
+			raw = &rows[i]
 			break
 		}
 	}
@@ -305,14 +328,16 @@ func (m *TraeMarket) pluginDetail(ctx context.Context, name string) (Detail, err
 	v.Set("plugin_id", raw.PluginID)
 	v.Set("registry", raw.Registry)
 	var detail traeDetailEnvelope
-	if err := m.fetch(ctx, "/extensions/api/-/plugin/detail", v, &detail); err != nil {
+	paged, err := m.fetch(ctx, "/extensions/api/-/plugin/detail", v, &detail)
+	if err != nil {
 		return Detail{}, err
 	}
+	note = firstNote(note, paged)
 	source := strings.TrimSpace(detail.Data.DownloadURL)
 	if source == "" || !remoteZipURL(source) {
-		return Detail{Package: pkgs[0]}, nil
+		return Detail{Package: pkgs[0], Cache: note}, nil
 	}
-	return Detail{Package: pkgs[0], Approved: &Version{Version: firstNonEmpty(pkgs[0].LatestVersion, "1"), Source: source}}, nil
+	return Detail{Package: pkgs[0], Cache: note, Approved: &Version{Version: firstNonEmpty(pkgs[0].LatestVersion, "1"), Source: source}}, nil
 }
 
 // flexibleText reads one JSON field that some rows spell as a string and
@@ -357,10 +382,19 @@ func traeMillis(ms int64) string {
 	return time.UnixMilli(ms).UTC().Format(time.RFC3339)
 }
 
-func (m *TraeMarket) fetch(ctx context.Context, path string, query url.Values, into any) error {
+func (m *TraeMarket) fetch(ctx context.Context, path string, query url.Values, into any) (*CacheNote, error) {
 	u := m.base
 	u.Path = path
-	return fetchJSON(ctx, m.http, u, query, maxListBody, into)
+	return cachedDoc(ctx, m.http, m.cache, u, query, maxListBody, into)
+}
+
+// firstNote is the earlier of two cache notes, so a page that answered from
+// its last good copy is reported however many pages followed it.
+func firstNote(a, b *CacheNote) *CacheNote {
+	if a != nil {
+		return a
+	}
+	return b
 }
 
 var _ Registry = (*TraeMarket)(nil)
