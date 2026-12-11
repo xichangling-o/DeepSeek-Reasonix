@@ -56,6 +56,10 @@ type Package struct {
 	Description   string   `json:"description"`
 	Homepage      string   `json:"homepage"`
 	RepoURL       string   `json:"repoUrl"`
+	// IconUrl is the marketplace's own artwork for this entry, rendered in the
+	// browse list when present. It is the publisher's URL, loaded lazily by the
+	// frontend and never fetched by the kernel.
+	IconUrl       string   `json:"iconUrl,omitempty"`
 	Tags          []string `json:"tags"`
 	LatestVersion string   `json:"latestVersion"`
 	InstallCount  int      `json:"installCount"`

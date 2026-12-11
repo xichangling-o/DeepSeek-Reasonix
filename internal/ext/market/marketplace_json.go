@@ -13,15 +13,30 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
+	"time"
 )
 
 const (
 	// zcodeMarketURL is ZCode's official plugin marketplace document.
 	zcodeMarketURL = "https://cdn-zcode.z.ai/zcode/official-plugin/marketplace.json"
-	// The manifest is the whole listing; four megabytes bounds a market that
-	// grew past what one page of browsing can honestly serve.
+	// manifestBodyLimit bounds one marketplace document; four megabytes allows
+	// a market that grew past what one page of browsing can honestly serve.
 	manifestBodyLimit = 4 << 20
 )
+
+// The manifest is one document per market and both browse and detail read it,
+// so it is held in a process-wide memo for a few minutes: opening an entry's
+// detail after a browse costs no second fetch, and a refresh=1 read still
+// bypasses it.
+const manifestTTL = 5 * time.Minute
+
+var manifestMemo = struct {
+	mu       sync.Mutex
+	at       time.Time
+	base     string
+	manifest marketplaceManifest
+}{}
 
 // NewZCodeMarket serves ZCode's official marketplace from its fixed CDN host.
 func NewZCodeMarket(hc *http.Client) *PluginMarketplace {
@@ -60,6 +75,7 @@ type marketplaceEntry struct {
 	Description    string   `json:"description"`
 	Version        string   `json:"version"`
 	Homepage       string   `json:"homepage"`
+	Icon           string   `json:"icon"`
 	Category       string   `json:"category"`
 	Keywords       []string `json:"keywords"`
 	Author         *struct {
@@ -87,10 +103,20 @@ type zipSource struct {
 }
 
 func (m *PluginMarketplace) fetchManifest(ctx context.Context) (marketplaceManifest, error) {
+	key := m.base.String()
+	manifestMemo.mu.Lock()
+	if !refreshAsked(ctx) && manifestMemo.base == key && time.Since(manifestMemo.at) < manifestTTL {
+		defer manifestMemo.mu.Unlock()
+		return manifestMemo.manifest, nil
+	}
+	manifestMemo.mu.Unlock()
 	var manifest marketplaceManifest
 	if err := fetchJSON(ctx, m.http, m.base, nil, manifestBodyLimit, &manifest); err != nil {
 		return marketplaceManifest{}, err
 	}
+	manifestMemo.mu.Lock()
+	manifestMemo.at, manifestMemo.base, manifestMemo.manifest = time.Now(), key, manifest
+	manifestMemo.mu.Unlock()
 	return manifest, nil
 }
 
@@ -186,6 +212,7 @@ func (m *PluginMarketplace) toPackage(e marketplaceEntry) (Package, bool) {
 		Summary:       summary,
 		Description:   strings.TrimSpace(e.Description),
 		Homepage:      e.Homepage,
+		IconUrl:       strings.TrimSpace(e.Icon),
 		Tags:          tags,
 		LatestVersion: e.Version,
 		Verified:      e.PublisherType == "official",

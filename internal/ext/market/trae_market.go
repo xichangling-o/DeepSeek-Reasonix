@@ -69,6 +69,7 @@ type traeSkill struct {
 	Version     string       `json:"version"`
 	Categories  []string     `json:"categories"`
 	SkillMDURL  string       `json:"skill_md_url"`
+	IconURL     string       `json:"icon_url"`
 	UpdatedAt   flexibleText `json:"updated_at"`
 }
 
@@ -77,6 +78,7 @@ type traePlugin struct {
 	OriginName      string   `json:"origin_plugin_name"`
 	Description     string   `json:"description"`
 	I18n            traeI18n `json:"i18n"`
+	IconURL         string   `json:"icon_url"`
 	Registry        string   `json:"registry"`
 	Version         string   `json:"version"`
 	Categories      []string `json:"categories"`
@@ -204,6 +206,7 @@ func skillPackages(rows []traeSkill) []Package {
 			Slug:          TraeSource + "/" + id,
 			Summary:       summary,
 			Description:   strings.TrimSpace(s.Description),
+			IconUrl:       strings.TrimSpace(s.IconURL),
 			Tags:          append([]string(nil), s.Categories...),
 			LatestVersion: s.Version,
 			Status:        "active",
@@ -239,6 +242,7 @@ func pluginPackages(rows []traePlugin) []Package {
 			Slug:          TraeSource + "/" + name,
 			Summary:       summary,
 			Description:   strings.TrimSpace(p.Description),
+			IconUrl:       strings.TrimSpace(p.IconURL),
 			Tags:          append([]string(nil), p.Categories...),
 			LatestVersion: p.Version,
 			InstallCount:  p.DownloadsCount,

@@ -197,7 +197,19 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
           <li key={p.slug} className="mkt-card">
             <button className="mkt-row" data-action="market.open" data-value={p.slug} onClick={() => setOpen(p.slug)}>
               <span className="mkt-card-hd">
-                <span className="mkt-ico" aria-hidden="true"><StudioIcon name={KIND_ICON[p.kind] ?? "plug"} /></span>
+                <span className="mkt-ico" aria-hidden="true">
+                  {p.iconUrl ? (
+                    <img
+                      className="mkt-ico-img"
+                      src={p.iconUrl}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => { const img = e.currentTarget; img.hidden = true; const icon = img.nextElementSibling as HTMLElement | null; if (icon) icon.style.display = ""; }}
+                    />
+                  ) : null}
+                  <StudioIcon name={KIND_ICON[p.kind] ?? "plug"} style={p.iconUrl ? { display: "none" } : undefined} />
+                </span>
                 <span className="mkt-who">
                   <span className="nm">{p.name}{p.verified && <StudioIcon name="check" className="mkt-verified" aria-label={t("ext.admin_marked_trusted")} />}</span>
                   <span className="mkt-id">{`@${p.handle} · v${p.latestVersion}`}</span>

@@ -22,6 +22,9 @@ export interface MarketPackage {
   description: string;
   homepage: string;
   repoUrl: string;
+  // The marketplace's own artwork; loaded lazily by the browser and swapped
+  // for the generic icon when missing or unreachable.
+  iconUrl?: string;
   tags: string[];
   latestVersion: string;
   installCount: number;
