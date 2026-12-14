@@ -904,11 +904,12 @@ body { background: var(--page) !important; }
 .chipflow { animation: chipfollow linear both; animation-timeline: --draft; }
 @keyframes chipfollow { to { transform: translateY(calc(-1 * var(--travel, 0px))); } }
 .chipmirror .skillchip {
-  color: var(--brand); background: var(--brand-wash);
-  border-radius: 999px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 28%, transparent), 0 0 0 4px var(--brand-wash);
+  color: var(--brand); background: color-mix(in srgb, var(--brand) 16%, transparent);
+  border-radius: 999px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 45%, transparent);
 }
 .chipmirror .skillchip[data-kind="subagent"] {
-  color: var(--label-agent); background: var(--label-agent-wash); box-shadow: 0 0 0 1px color-mix(in srgb, var(--label-agent) 28%, transparent), 0 0 0 4px var(--label-agent-wash);
+  color: var(--label-agent); background: color-mix(in srgb, var(--label-agent) 16%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--label-agent) 45%, transparent);
 }
 .compose .row {
   margin: 8px 0 -3px; padding: 3px 0 0; border-top: 0;
