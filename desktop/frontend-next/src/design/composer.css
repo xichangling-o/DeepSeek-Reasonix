@@ -179,6 +179,8 @@
 .slashmenu .mi[data-kind="subagent"] .dot { background: var(--label-agent); }
 .slashmenu .mi .tx { display: flex; flex-direction: column; gap: 1px; }
 .slashmenu .mi .lb { display: block; min-width: 0; font: var(--w-semi) var(--fs-ui) var(--mono); }
+.slashmenu .mi .lb .ah { display: inline-flex; align-items: center; vertical-align: -3px; }
+.slashmenu .mi .lb .ah .studio-icon { display: inline; }
 .slashmenu .mi .ds { flex: none; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); color: var(--muted); }
 .slashmenu .mi .ds ~ .ds { padding-left: 0; }
 .slashmenu .mi .rt { flex: none; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); font: var(--w-reg) var(--fs-micro) var(--ui); }
