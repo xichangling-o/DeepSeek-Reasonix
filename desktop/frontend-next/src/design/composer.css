@@ -172,14 +172,18 @@
 .composition-menu button.mi { box-sizing: border-box; width: calc(100% - 8px); margin: 0 4px 2px; padding: 7px 10px; }
 .composition-menu button.mi .lb { line-height: 1.4; }
 .composition-menu button.mi .ds { margin-top: 1px; font: var(--w-reg) var(--fs-meta)/1.45 var(--ui); }
-.slashmenu { max-width: 420px; max-height: 300px; padding: 4px; border-radius: var(--r-md); }
-.slashmenu .mi { min-height: 30px; padding: 4px 8px; border-radius: var(--r-sm); align-items: center; }
-.slashmenu .mi .dot { display: none; }
-.slashmenu .mi .tx { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
-.slashmenu .mi .lb { flex: none; min-width: 84px; font: var(--w-semi) var(--fs-micro) var(--mono); }
-.slashmenu .mi .ds { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--w-reg) var(--fs-ui)/1.4 var(--ui); }
-.slashmenu .mi .ds ~ .ds { flex-basis: 100%; padding-left: 96px; font-size: var(--fs-meta); color: var(--faint); }
-.slashmenu .mi[data-on]::before { content: none; }
+.slashmenu { max-width: 460px; max-height: 320px; padding: 6px; border-radius: var(--r-md); }
+.slashmenu .mi { min-height: 34px; padding: 6px 9px; border-radius: var(--r-sm); align-items: center; }
+.slashmenu .mi .dot { display: block; margin-top: 0; }
+.slashmenu .mi[data-kind="skill"] .dot { background: var(--brand); }
+.slashmenu .mi[data-kind="subagent"] .dot { background: var(--label-agent); }
+.slashmenu .mi .tx { display: flex; flex-direction: column; gap: 1px; }
+.slashmenu .mi .lb { display: block; min-width: 0; font: var(--w-semi) var(--fs-ui) var(--mono); }
+.slashmenu .mi .ds { flex: none; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); color: var(--muted); }
+.slashmenu .mi .ds ~ .ds { padding-left: 0; }
+.slashmenu .mi .rt { flex: none; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); font: var(--w-reg) var(--fs-micro) var(--ui); }
+.slashmenu .mi[data-kind="skill"] .rt { color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, transparent); }
+.slashmenu .mi[data-kind="subagent"] .rt { color: var(--label-agent); background: color-mix(in srgb, var(--label-agent) 14%, transparent); }
 .slashmenu .mi[data-kind="builtin"] .rt, .slashmenu .mi[data-kind="file"] .rt, .slashmenu .mi[data-kind="dir"] .rt { display: none; }
 .compose .refine-card { display: block; margin: 10px 12px 0; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); }
 .compose .refine-card:is([data-phase="ready"], [data-phase="failed"]) { border-color: var(--accent); }
