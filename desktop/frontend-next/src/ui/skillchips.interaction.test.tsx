@@ -39,7 +39,7 @@ describe("skill chips in the composer", () => {
     typeIn("先看一下 /in");
     await screen.findByRole("option", { name: /init/ });
     fireEvent.keyDown(box, { key: "Enter" });
-    await waitFor(() => expect(box.value).toBe("先看一下 /init "));
+    await waitFor(() => expect(box.value).toBe("先看一下 /init  "));
     expect(chipsOn(container)).toEqual(["/init"]);
     expect(box.hasAttribute("data-chips")).toBe(true);
 
@@ -95,7 +95,7 @@ describe("skill chips in the composer", () => {
     fireEvent.keyDown(box, { key: "Enter" });
     await waitFor(() => expect(box.value).toBe(""));
     await act(async () => settle(false));
-    await waitFor(() => expect(box.value).toBe("/init "));
+    await waitFor(() => expect(box.value).toBe("/init  "));
     expect(chipsOn(container)).toEqual(["/init"]);
   });
 });

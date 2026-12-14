@@ -60,15 +60,17 @@ export function reconcile(prev: string, next: string, chips: SkillChip[], caret?
   return { text, chips: out, caret: at };
 }
 
-// Replaces [from, to) with a chip for item and the space that ends it.
+// Replaces [from, to) with a chip for item and the spaces that end it. Two
+// spaces, not one: the pill stroke of the next pick needs visible background
+// between capsules, and split() folds the run before submitting.
 export function place(text: string, from: number, to: number, chips: SkillChip[], item: CompletionItem): { text: string; chips: SkillChip[]; caret: number } | null {
   const kind = chipKind(item);
   if (!kind) return null;
   const chip: SkillChip = { name: item.label.slice(1), kind, at: from };
-  const insert = chipText(chip) + (text[to] === " " ? "" : " ");
+  const insert = chipText(chip) + (text[to] === " " ? "" : "  ");
   const next = text.slice(0, from) + insert + text.slice(to);
   const moved = reconcile(text, next, chips, from + insert.length).chips;
-  return { text: next, chips: [...moved, chip].sort((a, b) => a.at - b.at), caret: from + chipText(chip).length + 1 };
+  return { text: next, chips: [...moved, chip].sort((a, b) => a.at - b.at), caret: from + chipText(chip).length + 2 };
 }
 
 // Where a caret that landed inside a chip belongs: a chip is one thing, so the
