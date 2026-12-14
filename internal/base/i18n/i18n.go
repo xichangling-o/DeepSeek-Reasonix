@@ -337,6 +337,8 @@ type Messages struct {
 	// slash command + sub-command descriptions shown in the menu (CLI and desktop
 	// share these via i18n.M, so both frontends localize identically).
 	CmdNew               string // /new
+	CmdAgent             string // /agent
+	PluginSourced        string // hint prefix for an entry a plugin installed
 	CmdClear             string // /clear
 	CmdCls               string // /cls
 	CmdCompact           string // /compact

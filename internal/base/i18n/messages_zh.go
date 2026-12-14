@@ -375,6 +375,8 @@ var Chinese = Messages{
 	ShellModeHint:       "Enter 执行 Shell · Esc 取消 · 点击输出展开",
 
 	CmdNew:               "开启新会话并保存历史",
+	CmdAgent:             "Agent 组合编排",
+	PluginSourced:        "来自插件 ",
 	CmdClear:             "丢弃当前上下文",
 	CmdCls:               "清屏（保留 LLM 上下文）",
 	CmdCompact:           "压缩上下文",

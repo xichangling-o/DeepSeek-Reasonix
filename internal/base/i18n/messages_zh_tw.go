@@ -370,6 +370,8 @@ var ChineseTraditional = Messages{
 	ShellModeHint:       "Enter 執行 Shell · Esc 取消 · 點擊輸出展開",
 
 	CmdNew:               "清空上下文並儲存歷史",
+	CmdAgent:             "Agent 組合編排",
+	PluginSourced:        "來自外掛 ",
 	CmdCls:               "清除畫面（保留 LLM 上下文）",
 	CmdCompact:           "壓縮上下文",
 	CmdContext:           "檢視上下文視窗、閾值與上次維護結果",

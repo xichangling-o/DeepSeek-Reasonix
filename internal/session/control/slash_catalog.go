@@ -19,7 +19,7 @@ import (
 // those here would offer a window a command nothing answers.
 func SubmitSlashCommands(m i18n.Messages) []SlashItem {
 	return []SlashItem{
-		{Label: "/agent", Insert: "/agent ", Hint: "Agent compositions", Descend: true},
+		{Label: "/agent", Insert: "/agent ", Hint: m.CmdAgent, Descend: true},
 		{Label: "/compact", Insert: "/compact ", Hint: m.CmdCompact},
 		{Label: "/context", Insert: "/context", Hint: m.CmdContext},
 		{Label: "/new", Insert: "/new", Hint: m.CmdNew},
@@ -141,7 +141,7 @@ func (c *Controller) completionNames(commands []command.Command, skills []skill.
 		seen[cmd.Name] = true
 		items = append(items, SlashItem{
 			Label: "/" + cmd.Name, Insert: "/" + cmd.Name + " ",
-			Hint: sourcedHint(cmd.Plugin, cmd.Description), Kind: "command",
+			Hint: sourcedHint(m, cmd.Plugin, cmd.Description), Kind: "command",
 		})
 	}
 	docsOwner := ResolveSlashCommandOwner(DocsSlashName, commands, skills)
@@ -157,7 +157,7 @@ func (c *Controller) completionNames(commands []command.Command, skills []skill.
 		}
 		items = append(items, SlashItem{
 			Label: "/" + name, Insert: "/" + name + " ",
-			Hint: sourcedHint(sk.Plugin, sk.Description), Kind: kind,
+			Hint: sourcedHint(m, sk.Plugin, sk.Description), Kind: kind,
 		})
 	}
 	if h := c.Host(); h != nil {
@@ -210,14 +210,14 @@ func promptSlashItem(p plugin.Prompt) SlashItem {
 
 // Where a command came from matters as much as what it does once plugins can
 // install them: two rows named the same differ only by their source.
-func sourcedHint(plugin, description string) string {
+func sourcedHint(m i18n.Messages, plugin, description string) string {
 	if plugin == "" {
 		return description
 	}
 	if description == "" {
-		return "plugin " + plugin
+		return m.PluginSourced + plugin
 	}
-	return "plugin " + plugin + " · " + description
+	return m.PluginSourced + plugin + " · " + description
 }
 
 func configuredModelRefs(cfg *config.Config) []string {

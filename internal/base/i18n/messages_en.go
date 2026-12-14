@@ -375,6 +375,8 @@ var English = Messages{
 	ShellModeHint:       "Enter runs shell · Esc cancels · click output to expand",
 
 	CmdNew:               "start new session; save transcript",
+	CmdAgent:             "Agent compositions",
+	PluginSourced:        "plugin ",
 	CmdClear:             "discard current context",
 	CmdCls:               "clear screen only (keep LLM context)",
 	CmdCompact:           "compact context",
