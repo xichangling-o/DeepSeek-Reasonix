@@ -19,7 +19,9 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"reasonix/internal/base/proc"
 	"reasonix/internal/ext/modhost"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -113,6 +115,13 @@ func studioUpdateHost(shell shellIdentity, owner *shellOwner) appupdate.Capabili
 }
 
 func main() {
+	// A turn is background work as far as the desktop is concerned: it must
+	// never out-race the window the user is looking at, so the host yields to
+	// any foreground process and caps how many cores its scheduler may run on.
+	proc.DemoteSelf()
+	if cpus := runtime.NumCPU(); cpus > 3 {
+		runtime.GOMAXPROCS(min(6, max(3, cpus/3)))
+	}
 	provider.SetClientVersion(version)
 	// Ahead of this host's own flags: a macOS install re-executes this binary
 	// to swap the bundle, and that child's argv is the update's. Parsed as this

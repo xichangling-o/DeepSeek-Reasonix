@@ -18,3 +18,12 @@ func TestLowPrioritySetsBelowNormalClass(t *testing.T) {
 		t.Fatal("LowPriority must not clobber HideWindow's flags")
 	}
 }
+
+// A busy turn must never out-race the window the user is looking at, so the
+// host demotes itself at startup and the OS scheduler does the yielding.
+func TestDemoteSelfRunsBelowNormal(t *testing.T) {
+	DemoteSelf()
+	if got := priorityClass(); got != belowNormalPriorityClass {
+		t.Fatalf("priority class after DemoteSelf = %#x, want %#x", got, belowNormalPriorityClass)
+	}
+}
