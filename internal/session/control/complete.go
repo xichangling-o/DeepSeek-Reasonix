@@ -26,7 +26,8 @@ const (
 	// maxCompletionItems caps one directory's contribution, so a pathologically
 	// large folder cannot blow up the menu — one level is read, never a tree.
 	maxCompletionItems = 200
-	// maxRefSearchItems caps the basename search a bare @token also runs.
+	// maxRefSearchItems caps the recursive search any @token runs alongside
+	// the single-level listing.
 	maxRefSearchItems = 20
 )
 
@@ -147,23 +148,29 @@ func (d CompletionData) refItems(token string) []SlashItem {
 		return RefResourceItems(d.Resources, token[:i], token[i+1:])
 	}
 	items := RefDirItems(d.WorkspaceRoot, token, d.Scoped)
-	// Past the first segment the token is a path and nothing else. At the top
-	// level it is still a name, so the whole workspace and the MCP resources
-	// sharing the '@' namespace are candidates too.
-	if strings.Contains(token, "/") {
-		return items
-	}
 	seen := make(map[string]bool, len(items))
 	for _, it := range items {
 		seen[it.Insert] = true
 	}
-	remaining := min(maxCompletionItems-len(items), maxRefSearchItems)
-	for _, it := range RefSearchItems(d.WorkspaceRoot, UnescapeRefPath(token), remaining) {
+	// The search runs with a budget of its own, not with what a large listing
+	// happened to leave over, and it recurses below the typed directory, so a
+	// file levels down is one fragment away instead of one Tab per level.
+	dir, frag := SplitPathToken(token)
+	for _, it := range RefDirSearchItems(d.WorkspaceRoot, dir, UnescapeRefPath(frag), d.Scoped, maxRefSearchItems) {
 		if seen[it.Insert] {
 			continue
 		}
+		seen[it.Insert] = true
+		if len(items) >= maxCompletionItems {
+			break
+		}
 		items = append(items, it)
 	}
+	if strings.Contains(token, "/") {
+		return items
+	}
+	// At the top level the token is still a name, so the MCP resources
+	// sharing the '@' namespace are candidates too.
 	return append(items, RefResourceItems(d.Resources, "", token)...)
 }
 
@@ -310,24 +317,27 @@ func resolveRefDir(root, dir string, scoped bool) (string, bool) {
 	return full, true
 }
 
-// RefSearchItems matches a bare fragment against the whole workspace, so a file
-// is reachable by name without typing the path down to it.
-func RefSearchItems(root, frag string, limit int) []SlashItem {
-	if root == "" {
-		root = "."
-	}
+// RefDirSearchItems matches a fragment recursively below the typed directory —
+// the whole workspace when none is typed — so a file inside a folder is one
+// fragment away instead of one Tab per level. Labels carry the typed path so a
+// deep hit reads as where it lives; inserts extend the token in place.
+func RefDirSearchItems(root, dir, frag string, scoped bool, limit int) []SlashItem {
 	if limit <= 0 {
 		return nil
 	}
-	results := fileref.Search(root, frag, limit)
+	base, ok := resolveRefDir(root, UnescapeRefPath(dir), scoped)
+	if !ok {
+		return nil
+	}
+	results := fileref.Search(base, frag, limit)
 	items := make([]SlashItem, 0, len(results))
 	for _, r := range results {
 		escaped := EscapeRefPath(r.Path)
 		if r.IsDir {
-			items = append(items, SlashItem{Label: r.Path + "/", Insert: "@" + escaped + "/", Kind: "dir", Descend: true})
+			items = append(items, SlashItem{Label: UnescapeRefPath(dir) + r.Path + "/", Insert: "@" + dir + escaped + "/", Kind: "dir", Descend: true})
 			continue
 		}
-		items = append(items, SlashItem{Label: r.Path, Insert: "@" + escaped, Kind: "file"})
+		items = append(items, SlashItem{Label: UnescapeRefPath(dir) + r.Path, Insert: "@" + dir + escaped, Kind: "file"})
 	}
 	return items
 }

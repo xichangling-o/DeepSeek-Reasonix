@@ -13,7 +13,7 @@
     "doc-prose": 1423,
     "error-text": 9,
     "essay": 2510,
-    "file-size": 17846,
+    "file-size": 17828,
     "flat-view": 0,
     "frontend-parity": 13,
     "function-size": 2278,
@@ -1256,7 +1256,7 @@
     },
     "internal/session/control/refs.go": {
       "essay": 5,
-      "file-size": 391,
+      "file-size": 373,
       "process-input": 1
     },
     "internal/session/control/session_lease_keeper.go": {

@@ -169,3 +169,38 @@ func TestSearchMatchesSubsequenceAfterSubstringHits(t *testing.T) {
 		t.Fatalf("Search(%q):\n  want %v\n  got  %v", "proinf", want, got)
 	}
 }
+
+// The cached walk serves consecutive keystrokes, and an answer that misses
+// everything rebuilds once: a file created after the walk is found anyway.
+func TestSearchRebuildsTheCacheWhenTheAnswerIsAMiss(t *testing.T) {
+	root := testenv.TempDir(t)
+	writeFile(t, filepath.Join(root, "alpha.txt"))
+
+	if got := Search(root, "alpha", 5); !containsPath(got, "alpha.txt") {
+		t.Fatalf("Search(%q) = %v, want alpha.txt", "alpha", resultPaths(got))
+	}
+	writeFile(t, filepath.Join(root, "beta.txt"))
+
+	if got := Search(root, "beta", 5); !containsPath(got, "beta.txt") {
+		t.Fatalf("Search(%q) = %v, want the file created after the cached walk", "beta", resultPaths(got))
+	}
+}
+
+// One walk serves every query, so which entries a plain query may see is
+// decided at match time: dot files and dot directories stay out of it and
+// answer a dot-prefixed query.
+func TestSearchHiddenEntriesAnswerOnlyADotPrefixedQuery(t *testing.T) {
+	root := testenv.TempDir(t)
+	writeFile(t, filepath.Join(root, ".env"))
+	writeFile(t, filepath.Join(root, ".reasonix", "cache.dat"))
+
+	if got := Search(root, "env", 5); containsPath(got, ".env") {
+		t.Fatalf("Search(%q) = %v, want the dot file out", "env", resultPaths(got))
+	}
+	if got := Search(root, "cache", 5); containsPath(got, ".reasonix/cache.dat") {
+		t.Fatalf("Search(%q) = %v, want entries under a hidden directory out", "cache", resultPaths(got))
+	}
+	if got := Search(root, ".env", 5); !containsPath(got, ".env") {
+		t.Fatalf("Search(%q) = %v, want the dot file found", ".env", resultPaths(got))
+	}
+}

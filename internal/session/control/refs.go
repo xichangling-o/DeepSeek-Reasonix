@@ -135,35 +135,13 @@ func isRefTokenBoundary(ch byte) bool {
 // reverses it). Every other byte, including backslashes, passes through
 // unchanged so Windows separators keep their meaning.
 func EscapeRefPath(path string) string {
-	if !strings.ContainsAny(path, " \t") {
-		return path
-	}
-	var b strings.Builder
-	b.Grow(len(path) + 8)
-	for i := range len(path) {
-		if path[i] == ' ' || path[i] == '\t' {
-			b.WriteByte('\\')
-		}
-		b.WriteByte(path[i])
-	}
-	return b.String()
+	return strings.ReplaceAll(strings.ReplaceAll(path, " ", `\ `), "\t", "\\\t")
 }
 
 // UnescapeRefPath reverses EscapeRefPath: a backslash before a space or tab is
 // dropped; any other backslash stays literal.
 func UnescapeRefPath(path string) string {
-	if !strings.Contains(path, `\`) {
-		return path
-	}
-	var b strings.Builder
-	b.Grow(len(path))
-	for i := range len(path) {
-		if path[i] == '\\' && i+1 < len(path) && (path[i+1] == ' ' || path[i+1] == '\t') {
-			continue
-		}
-		b.WriteByte(path[i])
-	}
-	return b.String()
+	return strings.ReplaceAll(strings.ReplaceAll(path, `\ `, " "), "\\\t", "\t")
 }
 
 // classifyRef decides what a token refers to. A "server:uri" token whose server

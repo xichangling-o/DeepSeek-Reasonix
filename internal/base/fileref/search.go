@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 )
 
 var skipEntryNames = map[string]bool{
@@ -56,8 +58,34 @@ var skipDirPaths = map[string]bool{
 
 const (
 	minQueryLen    = 2
-	maxWalkEntries = 10000
+	maxWalkEntries = 50000
 )
+
+// Completion asks on every keystroke, so the walk is cached per root and the
+// match runs in memory. A cached walk that answers nothing rebuilds once, so a
+// file created moments ago is found rather than waiting out the TTL.
+const (
+	searchCacheTTL = 30 * time.Second
+	maxCachedRoots = 8
+)
+
+// idxEntry is one walked entry, kept in the case-folding the matcher needs so
+// a query costs string compares and nothing else.
+type idxEntry struct {
+	rel       string // slash-separated path from the root
+	nameLower string
+	isDir     bool
+}
+
+type rootIndex struct {
+	entries []idxEntry
+	at      time.Time
+}
+
+var searchCache = struct {
+	sync.Mutex
+	roots map[string]rootIndex
+}{roots: make(map[string]rootIndex)}
 
 // SearchResult is a single entry returned by Search. It carries the relative
 // path (slash-normalized) and whether the entry is a directory, so callers
@@ -79,10 +107,48 @@ func Search(root, query string, limit int) []SearchResult {
 	}
 
 	showHidden := strings.HasPrefix(query, ".")
-	var basenameHits []SearchResult
-	var segmentHits []SearchResult
-	var dirHits []SearchResult
-	var subsequenceHits []SearchResult
+	entries, cached := searchEntries(root)
+	out := matchIndex(entries, query, limit, showHidden)
+	if len(out) == 0 && cached {
+		out = matchIndex(storeIndex(root), query, limit, showHidden)
+	}
+	return out
+}
+
+// searchEntries returns the root's walked index, rebuilding it when the cache
+// holds none fresh enough. The bool reports a cache hit.
+func searchEntries(root string) ([]idxEntry, bool) {
+	searchCache.Lock()
+	idx, ok := searchCache.roots[root]
+	searchCache.Unlock()
+	if ok && time.Since(idx.at) < searchCacheTTL {
+		return idx.entries, true
+	}
+	return storeIndex(root), false
+}
+
+func storeIndex(root string) []idxEntry {
+	entries := buildIndex(root)
+	searchCache.Lock()
+	if len(searchCache.roots) >= maxCachedRoots {
+		oldest, at := "", time.Time{}
+		for r, idx := range searchCache.roots {
+			if oldest == "" || idx.at.Before(at) {
+				oldest, at = r, idx.at
+			}
+		}
+		delete(searchCache.roots, oldest)
+	}
+	searchCache.roots[root] = rootIndex{entries: entries, at: time.Now()}
+	searchCache.Unlock()
+	return entries
+}
+
+// buildIndex walks root once, collecting every entry a picker may offer.
+// Generated and vendor directories are skipped; hidden entries stay in the
+// index, because which queries may see them is a match-time decision.
+func buildIndex(root string) []idxEntry {
+	var entries []idxEntry
 	visited := 0
 	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -98,31 +164,19 @@ func Search(root, query string, limit int) []SearchResult {
 		if visited > maxWalkEntries {
 			return filepath.SkipAll
 		}
-
 		name := d.Name()
 		if d.IsDir() {
 			rel, err := filepath.Rel(root, path)
 			if err != nil {
 				return filepath.SkipDir
 			}
-			rel = filepath.ToSlash(rel)
-			if SkipEntry(rel, name, true) || (!showHidden && strings.HasPrefix(name, ".")) {
+			if SkipEntry(rel, name, true) {
 				return filepath.SkipDir
 			}
-			// Allow matching directory names so the user can select a
-			// folder directly from the @-menu instead of only its contents.
-			switch nameLower := strings.ToLower(name); {
-			case strings.Contains(nameLower, query):
-				dirHits = append(dirHits, SearchResult{Path: rel, IsDir: true})
-			case subsequence(nameLower, query):
-				subsequenceHits = append(subsequenceHits, SearchResult{Path: rel, IsDir: true})
-			}
+			entries = append(entries, idxEntry{rel: filepath.ToSlash(rel), nameLower: strings.ToLower(name), isDir: true})
 			return nil
 		}
 		if skipEntryNames[name] {
-			return nil
-		}
-		if !showHidden && strings.HasPrefix(name, ".") {
 			return nil
 		}
 		if info, err := d.Info(); err != nil || !info.Mode().IsRegular() {
@@ -132,22 +186,40 @@ func Search(root, query string, limit int) []SearchResult {
 		if err != nil {
 			return nil
 		}
-		rel = filepath.ToSlash(rel)
-		nameLower := strings.ToLower(name)
-		switch {
-		case strings.Contains(nameLower, query):
-			basenameHits = append(basenameHits, SearchResult{Path: rel})
-		case pathSegmentContains(rel, query):
-			segmentHits = append(segmentHits, SearchResult{Path: rel})
-		case subsequence(nameLower, query):
-			subsequenceHits = append(subsequenceHits, SearchResult{Path: rel})
-		}
+		entries = append(entries, idxEntry{rel: filepath.ToSlash(rel), nameLower: strings.ToLower(name)})
 		return nil
 	})
-	// Directories first so the user can navigate into them; then basename
-	// hits; then path-segment hits; then in-order letter hits. We reserve
-	// up to dirQuota slots for directories so they are never fully crowded
-	// out by a large number of file matches.
+	return entries
+}
+
+// matchIndex ranks entries against the query: directories whose name matches
+// first (quota'd so they are never crowded out), then basename hits, path-
+// segment hits, and in-order letter hits, each tier path-sorted.
+func matchIndex(entries []idxEntry, query string, limit int, showHidden bool) []SearchResult {
+	var basenameHits, segmentHits, subsequenceHits []SearchResult
+	var dirHits []SearchResult
+	for _, e := range entries {
+		if !showHidden && hiddenPath(e.rel) {
+			continue
+		}
+		if e.isDir {
+			switch {
+			case strings.Contains(e.nameLower, query):
+				dirHits = append(dirHits, SearchResult{Path: e.rel, IsDir: true})
+			case subsequence(e.nameLower, query):
+				subsequenceHits = append(subsequenceHits, SearchResult{Path: e.rel, IsDir: true})
+			}
+			continue
+		}
+		switch {
+		case strings.Contains(e.nameLower, query):
+			basenameHits = append(basenameHits, SearchResult{Path: e.rel})
+		case pathSegmentContains(e.rel, query):
+			segmentHits = append(segmentHits, SearchResult{Path: e.rel})
+		case subsequence(e.nameLower, query):
+			subsequenceHits = append(subsequenceHits, SearchResult{Path: e.rel})
+		}
+	}
 	const dirQuota = 5
 	byPath(dirHits)
 	out := make([]SearchResult, 0, limit)
@@ -187,6 +259,17 @@ func subsequence(target, query string) bool {
 func pathSegmentContains(relSlash, queryLower string) bool {
 	for seg := range strings.SplitSeq(relSlash, "/") {
 		if strings.Contains(strings.ToLower(seg), queryLower) {
+			return true
+		}
+	}
+	return false
+}
+
+// hiddenPath reports whether any segment of the slash-normalized path starts
+// with a dot, which a plain query must not reach.
+func hiddenPath(rel string) bool {
+	for seg := range strings.SplitSeq(rel, "/") {
+		if strings.HasPrefix(seg, ".") {
 			return true
 		}
 	}

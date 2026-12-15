@@ -41,7 +41,7 @@ func writeZip(t *testing.T, dir, name string, parts map[string]string) string {
 }
 
 func TestExtractDocxParagraphs(t *testing.T) {
-	p := writeZip(t, t.TempDir(), "doc.docx", map[string]string{
+	p := writeZip(t, testenv.TempDir(t), "doc.docx", map[string]string{
 		"word/document.xml": `<w:document xmlns:w="w"><w:body>` +
 			`<w:p><w:r><w:t>first paragraph</w:t></w:r></w:p>` +
 			`<w:p><w:r><w:t>a</w:t></w:r><w:tab/><w:r><w:t>b</w:t><w:br/><w:t>c</w:t></w:r></w:p>` +
@@ -58,7 +58,7 @@ func TestExtractDocxParagraphs(t *testing.T) {
 }
 
 func TestExtractPptxSlidesInNumericOrder(t *testing.T) {
-	p := writeZip(t, t.TempDir(), "deck.pptx", map[string]string{
+	p := writeZip(t, testenv.TempDir(t), "deck.pptx", map[string]string{
 		// slide10 sorts before slide2 alphabetically; the deck must not.
 		"ppt/slides/slide2.xml":  `<p:sld xmlns:p="p"><p:txBody><a:p><a:t>second slide</a:t></a:p></p:txBody></p:sld>`,
 		"ppt/slides/slide10.xml": `<p:sld xmlns:p="p"><p:txBody><a:p><a:t>tenth slide</a:t></a:p></p:txBody></p:sld>`,
@@ -79,7 +79,7 @@ func TestExtractPptxSlidesInNumericOrder(t *testing.T) {
 }
 
 func TestExtractXlsxSharedStrings(t *testing.T) {
-	p := writeZip(t, t.TempDir(), "book.xlsx", map[string]string{
+	p := writeZip(t, testenv.TempDir(t), "book.xlsx", map[string]string{
 		"xl/sharedStrings.xml": `<sst xmlns="x"><si><t>plain cell</t></si><si><r><t>rich </t></r><r><t>text</t></r></si></sst>`,
 	})
 	text, err := extractOfficeText(p, ".xlsx")
@@ -93,7 +93,7 @@ func TestExtractXlsxSharedStrings(t *testing.T) {
 }
 
 func TestExtractOfficeTextRefusesCorruptArchive(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "broken.docx")
+	p := filepath.Join(testenv.TempDir(t), "broken.docx")
 	if err := os.WriteFile(p, []byte("PK\x03\x04 garbage"), 0o600); err != nil {
 		t.Fatal(err)
 	}

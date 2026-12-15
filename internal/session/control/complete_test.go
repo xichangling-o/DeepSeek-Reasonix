@@ -378,3 +378,16 @@ func TestCompleteRefFindsFileBySubsequence(t *testing.T) {
 		t.Fatalf("items = %v, want the ProjectInfoNew.tsx reference", inserts(got.Items))
 	}
 }
+
+// A fragment after a slash searches below the typed directory recursively,
+// not just that one level: reaching a file two folders down is one fragment,
+// not one Tab per level.
+func TestCompleteRefSearchesBelowTheTypedDirectory(t *testing.T) {
+	root := testenv.TempDir(t)
+	writeAt(t, root, "src/ui/Completion.tsx")
+
+	got := Complete("@src/comp", 9, CompletionData{WorkspaceRoot: root})
+	if !hasInsert(got.Items, "@src/ui/Completion.tsx") {
+		t.Fatalf("items = %v, want the deep file below the typed directory", inserts(got.Items))
+	}
+}
