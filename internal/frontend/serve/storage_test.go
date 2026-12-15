@@ -2,6 +2,7 @@ package serve
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -28,6 +29,80 @@ func readStorage(t *testing.T, base string) map[string]any {
 		t.Fatal(err)
 	}
 	return out
+}
+
+func resetSurveyCache(t *testing.T) {
+	t.Helper()
+	t.Cleanup(func() {
+		surveyCache.mu.Lock()
+		surveyCache.byDir = map[string]*surveyEntry{}
+		surveyCache.mu.Unlock()
+	})
+}
+
+// A lived-in install stats tens of thousands of files per survey, so the
+// second read inside the TTL must answer from the cache rather than walk again.
+func TestStorageSurveyServesTheCachedWalkWhileItIsFresh(t *testing.T) {
+	resetSurveyCache(t)
+	s := newProviderEditServer(t)
+	srv := httptest.NewServer(operatorHandler(s))
+	defer srv.Close()
+
+	home := config.RootDir(config.RootHome)
+	readStorage(t, srv.URL)
+	surveyCache.mu.Lock()
+	first := surveyCache.byDir[home]
+	surveyCache.mu.Unlock()
+	if first == nil || first.at.IsZero() {
+		t.Fatal("no survey cached after the first read")
+	}
+	readStorage(t, srv.URL)
+	surveyCache.mu.Lock()
+	second := surveyCache.byDir[home]
+	surveyCache.mu.Unlock()
+	if !second.at.Equal(first.at) {
+		t.Fatal("a fresh cache answered only after re-walking the roots")
+	}
+}
+
+// A stale cache answers with the previous numbers immediately and reruns the
+// walk behind the answer - during a turn the walk fights the transcript
+// writes, and the panel must never wait on that fight.
+func TestStorageSurveyServesThePreviousNumbersWhileRevalidating(t *testing.T) {
+	resetSurveyCache(t)
+	s := newProviderEditServer(t)
+	srv := httptest.NewServer(operatorHandler(s))
+	defer srv.Close()
+
+	home := config.RootDir(config.RootHome)
+	readStorage(t, srv.URL)
+	surveyCache.mu.Lock()
+	entry := surveyCache.byDir[home]
+	entry.at = entry.at.Add(-surveyTTL - time.Minute)
+	surveyCache.mu.Unlock()
+
+	start := time.Now()
+	readStorage(t, srv.URL)
+	if time.Since(start) > 2*time.Second {
+		t.Fatal("a stale cache answered only after re-walking the roots")
+	}
+	deadline := time.Now().Add(90 * time.Second)
+	entryWall := entry.at.Round(0)
+	for {
+		surveyCache.mu.Lock()
+		at, walk, n := surveyCache.byDir[home].at, surveyCache.byDir[home].walk, len(surveyCache.byDir[home].roots)
+		surveyCache.mu.Unlock()
+		if !walk && n > 0 && at.Round(0).After(entryWall) {
+			break
+		}
+		if time.Now().After(deadline) {
+			surveyCache.mu.Lock()
+			entryPtr := fmt.Sprintf("%p", surveyCache.byDir[home])
+			surveyCache.mu.Unlock()
+			t.Fatalf("background revalidation never finished: walk=%v roots=%d at=%v entry=%s entryWall=%v", walk, n, at, entryPtr, entryWall)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 func storageRootsOf(t *testing.T, body map[string]any) map[string]map[string]any {

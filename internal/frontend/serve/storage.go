@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"time"
 
 	"reasonix/internal/contract/config"
 	"reasonix/internal/state/storage"
@@ -117,6 +118,64 @@ func (s *Server) registerStorageRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /storage/move", s.storageMove)
 }
 
+// A full survey stats every file under every root — tens of thousands on a
+// lived-in install — and reopening settings during a turn used to run it in
+// the request path, where it fought the transcript writes for the disk and
+// stalled every other host answer. The cache serves the previous numbers
+// while the walk reruns in the background, so the request never waits on it.
+type surveyEntry struct {
+	roots []storage.Root
+	at    time.Time
+	walk  bool
+}
+
+const surveyTTL = 10 * time.Minute
+
+var surveyCache = struct {
+	mu    sync.Mutex
+	byDir map[string]*surveyEntry
+}{byDir: map[string]*surveyEntry{}}
+
+func surveyFor(ctx context.Context, home string) []storage.Root {
+	surveyCache.mu.Lock()
+	e := surveyCache.byDir[home]
+	if e == nil {
+		surveyCache.mu.Unlock()
+		out := storage.Survey(ctx)
+		surveyCache.mu.Lock()
+		surveyCache.byDir[home] = &surveyEntry{roots: out, at: time.Now()}
+		surveyCache.mu.Unlock()
+		return out
+	}
+	cached := e.roots
+	fresh := e.at.Add(surveyTTL).After(time.Now())
+	revalidate := !fresh && !e.walk
+	if revalidate {
+		e.walk = true
+	}
+	if revalidate {
+		go func() {
+			bg, cancel := context.WithTimeout(context.Background(), 5*surveyTTL)
+			defer cancel()
+			out := storage.Survey(bg)
+			surveyCache.mu.Lock()
+			if len(out) > 0 {
+				e.roots, e.at = out, time.Now()
+			}
+			e.walk = false
+			surveyCache.mu.Unlock()
+		}()
+	}
+	surveyCache.mu.Unlock()
+	return cached
+}
+
+func invalidateSurveyCache() {
+	surveyCache.mu.Lock()
+	surveyCache.byDir = map[string]*surveyEntry{}
+	surveyCache.mu.Unlock()
+}
+
 // storage reports every root with its measured size, each walk bounded by
 // storage.Budget. ?layout=1 answers at once with the roots unmeasured, and
 // ?root=<id> measures that one alone (an undeclared id is refused), so a panel can show the fast roots
@@ -146,7 +205,7 @@ func (s *Server) storage(w http.ResponseWriter, r *http.Request) {
 		}
 		roots = []storage.Root{root}
 	default:
-		roots = storage.Survey(r.Context())
+		roots = surveyFor(r.Context(), config.RootDir(config.RootHome))
 	}
 	out := make([]storageRoot, 0, len(roots))
 	for _, root := range roots {
@@ -217,6 +276,7 @@ func (s *Server) storageMove(w http.ResponseWriter, r *http.Request) {
 			})
 		})
 		s.moves.finish(func(state *storageMove) {
+			invalidateSurveyCache()
 			if err != nil {
 				state.Err = err.Error()
 				return
