@@ -839,6 +839,10 @@ func readFileRef(path, baseDir string) (content string, isDir bool, err error) {
 	if strings.EqualFold(filepath.Ext(rel), ".pdf") {
 		return readPDFRef(absPath, info.Size()), false, nil
 	}
+	switch ext := strings.ToLower(filepath.Ext(rel)); ext {
+	case ".docx", ".pptx", ".xlsx":
+		return readOfficeRef(absPath, ext, info.Size()), false, nil
+	}
 
 	f, err := root.Open(rel)
 	if err != nil {
