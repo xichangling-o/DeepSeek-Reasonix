@@ -63,18 +63,22 @@ const (
 
 // Completion asks on every keystroke, so the walk is cached per root and the
 // match runs in memory. A cached walk that answers nothing rebuilds once, so a
-// file created moments ago is found rather than waiting out the TTL.
+// file created moments ago is found rather than waiting out the TTL — but a
+// miss right after a walk waits, so garbage keystrokes cannot turn into one
+// walk each.
 const (
 	searchCacheTTL = 30 * time.Second
+	missRebuildTTL = 2 * time.Second
 	maxCachedRoots = 8
 )
 
-// idxEntry is one walked entry, kept in the case-folding the matcher needs so
-// a query costs string compares and nothing else.
+// idxEntry is one walked entry, kept in the case-folding and visibility the
+// matcher needs so a query costs string compares and nothing else.
 type idxEntry struct {
 	rel       string // slash-separated path from the root
 	nameLower string
 	isDir     bool
+	hidden    bool // some segment of rel starts with a dot
 }
 
 type rootIndex struct {
@@ -107,24 +111,25 @@ func Search(root, query string, limit int) []SearchResult {
 	}
 
 	showHidden := strings.HasPrefix(query, ".")
-	entries, cached := searchEntries(root)
+	entries, at, cached := searchEntries(root)
 	out := matchIndex(entries, query, limit, showHidden)
-	if len(out) == 0 && cached {
+	if len(out) == 0 && cached && time.Since(at) > missRebuildTTL {
 		out = matchIndex(storeIndex(root), query, limit, showHidden)
 	}
 	return out
 }
 
-// searchEntries returns the root's walked index, rebuilding it when the cache
-// holds none fresh enough. The bool reports a cache hit.
-func searchEntries(root string) ([]idxEntry, bool) {
+// searchEntries returns the root's walked index and when it was taken,
+// rebuilding it when the cache holds none fresh enough. The bool reports a
+// cache hit.
+func searchEntries(root string) ([]idxEntry, time.Time, bool) {
 	searchCache.Lock()
 	idx, ok := searchCache.roots[root]
 	searchCache.Unlock()
 	if ok && time.Since(idx.at) < searchCacheTTL {
-		return idx.entries, true
+		return idx.entries, idx.at, true
 	}
-	return storeIndex(root), false
+	return storeIndex(root), time.Time{}, false
 }
 
 func storeIndex(root string) []idxEntry {
@@ -173,7 +178,8 @@ func buildIndex(root string) []idxEntry {
 			if SkipEntry(rel, name, true) {
 				return filepath.SkipDir
 			}
-			entries = append(entries, idxEntry{rel: filepath.ToSlash(rel), nameLower: strings.ToLower(name), isDir: true})
+			rel = filepath.ToSlash(rel)
+			entries = append(entries, idxEntry{rel: rel, nameLower: strings.ToLower(name), isDir: true, hidden: hiddenPath(rel)})
 			return nil
 		}
 		if skipEntryNames[name] {
@@ -186,7 +192,8 @@ func buildIndex(root string) []idxEntry {
 		if err != nil {
 			return nil
 		}
-		entries = append(entries, idxEntry{rel: filepath.ToSlash(rel), nameLower: strings.ToLower(name)})
+		rel = filepath.ToSlash(rel)
+		entries = append(entries, idxEntry{rel: rel, nameLower: strings.ToLower(name), hidden: hiddenPath(rel)})
 		return nil
 	})
 	return entries
@@ -199,7 +206,7 @@ func matchIndex(entries []idxEntry, query string, limit int, showHidden bool) []
 	var basenameHits, segmentHits, subsequenceHits []SearchResult
 	var dirHits []SearchResult
 	for _, e := range entries {
-		if !showHidden && hiddenPath(e.rel) {
+		if !showHidden && e.hidden {
 			continue
 		}
 		if e.isDir {

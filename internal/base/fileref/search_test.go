@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"reasonix/internal/base/testenv"
 )
@@ -180,10 +181,39 @@ func TestSearchRebuildsTheCacheWhenTheAnswerIsAMiss(t *testing.T) {
 		t.Fatalf("Search(%q) = %v, want alpha.txt", "alpha", resultPaths(got))
 	}
 	writeFile(t, filepath.Join(root, "beta.txt"))
+	setIndexAt(root, time.Now().Add(-missRebuildTTL-time.Second))
 
 	if got := Search(root, "beta", 5); !containsPath(got, "beta.txt") {
 		t.Fatalf("Search(%q) = %v, want the file created after the cached walk", "beta", resultPaths(got))
 	}
+}
+
+// A miss against a walk just taken waits instead of re-walking: garbage
+// keystrokes must not turn into one walk each, and the throttle holds only
+// while that walk is still fresh enough to trust.
+func TestSearchThrottlesAMissRightAfterAWalk(t *testing.T) {
+	root := testenv.TempDir(t)
+	writeFile(t, filepath.Join(root, "alpha.txt"))
+
+	if got := Search(root, "alpha", 5); !containsPath(got, "alpha.txt") {
+		t.Fatalf("Search(%q) = %v, want alpha.txt", "alpha", resultPaths(got))
+	}
+	writeFile(t, filepath.Join(root, "beta.txt"))
+	setIndexAt(root, time.Now())
+
+	if got := Search(root, "beta", 5); containsPath(got, "beta.txt") {
+		t.Fatalf("Search rebuilt a walk it just took: %v", resultPaths(got))
+	}
+}
+
+// setIndexAt backdates the root's cached walk, so a test decides whether the
+// next miss is allowed to rebuild it.
+func setIndexAt(root string, at time.Time) {
+	searchCache.Lock()
+	idx := searchCache.roots[root]
+	idx.at = at
+	searchCache.roots[root] = idx
+	searchCache.Unlock()
 }
 
 // One walk serves every query, so which entries a plain query may see is
