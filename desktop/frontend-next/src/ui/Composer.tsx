@@ -470,26 +470,28 @@ export function Composer({ port, status, running, queued = false, quote, restore
               className="shot"
               key={c.id}
               data-state={c.k === "attachment" ? c.state : undefined}
+              data-kind={c.k === "attachment" ? (isPicture(c) && c.url ? "image" : "doc") : undefined}
               style={{ "--i": i } as React.CSSProperties}
             >
               {c.k === "attachment" ? (
                 <>
-                  {isPicture(c) ? (
+                  {isPicture(c) && c.url ? (
                     <ImagePreview src={c.url} name={c.name}
                       className="thumb"
                     >
-                      <span aria-hidden="true" style={c.url ? { backgroundImage: `url(${c.url})` } : undefined} />
+                      <span aria-hidden="true" style={{ backgroundImage: `url(${c.url})` }} />
                     </ImagePreview>
                   ) : (
-                    <span className="glyph" aria-hidden="true">{createElement(fileAppearance(c.a?.path ?? c.name).icon, { size: 20, strokeWidth: 1.8 })}</span>
+                    <span className="page" title={c.a?.path ?? c.name}>
+                      <span className="glyph" aria-hidden="true">{createElement(fileAppearance(c.a?.path ?? c.name).icon, { size: 16, strokeWidth: 1.8 })}</span>
+                      <span className="nm">{c.name}</span>
+                      <span className="lines" aria-hidden="true"><i /><i /><i /><i /></span>
+                    </span>
                   )}
-                  <span className="meta">
-                    <span className="nm" title={c.a?.path ?? c.name}>{c.name}</span>
-                    {c.state === "adding" && <span className="sz live">{t("composer.adding")}</span>}
-                    {c.state === "ready" && <span className="sz">{isPicture(c) ? t("composer.image") : t("common.files")}</span>}
-                    {c.state === "failed" && c.error && <span className="why" title={c.error}>{c.error}</span>}
-                    {c.state === "failed" && (
-        <button
+                  {c.state === "failed" && (
+                    <span className="fail">
+                      {c.error && <span className="why" title={c.error}>{c.error}</span>}
+                      <button
                         className="retry"
                         data-action="session.attach"
                         onClick={() => {
@@ -500,8 +502,8 @@ export function Composer({ port, status, running, queued = false, quote, restore
                       >
                         {t("composer.could_not_add_retry")}
                       </button>
-                    )}
-                  </span>
+                    </span>
+                  )}
                 </>
               ) : c.k === "session" ? (
                 <>

@@ -968,7 +968,8 @@ describe("send shortcut preference", () => {
     await screen.findByRole("option", { name: /review/ });
     fireEvent.keyDown(box, { key: key === "Tab" ? "Tab" : "Enter", ctrlKey: key === "Control+Enter" });
     if (key === "Control+Enter") await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("/rev"));
-    else { expect(box.value).toBe("/review "); expect(onSubmit).not.toHaveBeenCalled(); }
+    // A skill pick lands as a chip with the two spaces that keep pills apart; split() folds them before submit.
+    else { expect(box.value).toBe("/review  "); expect(onSubmit).not.toHaveBeenCalled(); }
   });
 
   it("keeps the modifier-to-steer hint while a turn runs", () => {
