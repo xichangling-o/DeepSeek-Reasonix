@@ -478,3 +478,18 @@
 .page-index .pi-label { margin-right: 2px; color: var(--faint); font: var(--w-reg) var(--fs-meta) var(--ui); }
 .page-index .spill { height: 26px; }
 :root:not([data-fold~="phone"]) .prefs-found { top: 0; left: 240px; right: 0; bottom: 0; width: auto; max-height: none; padding: 58px 22px 14px; border: 0; border-left: 1px solid var(--hair); border-radius: 0 var(--r-lg) var(--r-lg) 0; background: var(--surface); box-shadow: none; }
+
+/* Atelier refinement: navigation and section headers get clear hierarchy. */
+.prefs-sheet .prefs-nav button[aria-selected="true"] {
+  background: var(--accent-wash);
+  color: var(--accent-ink);
+  font-weight: var(--w-med);
+  box-shadow: inset 2.5px 0 0 var(--accent);
+}
+.prefs-card > header h3::before,
+.prefs-card > .grp .grp-hd :is(h3, h4)::before {
+  content: ""; display: inline-block; width: 3px; height: 12px; margin-inline-end: 8px;
+  border-radius: 2px; background: var(--accent); vertical-align: -1px;
+}
+.prefs-card .srow { border-radius: var(--r-sm) }
+.prefs-card .srow:hover { background: var(--overlay) }
