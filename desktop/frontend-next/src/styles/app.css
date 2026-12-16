@@ -2097,17 +2097,17 @@
     font: var(--w-reg) var(--fs-meta) var(--ui); color: rgb(255 255 255 / .5);
     background: none; border: 0; border-bottom: 1px solid rgb(255 255 255 / .2);
   }
-  .onb-getkey:hover { color: #FFE0A0; border-bottom-color: rgb(221 161 68 / .6) }
-  .onb-err { font: var(--w-reg) var(--fs-ui)/1.6 var(--ui); color: #E4675D; overflow-wrap: anywhere }
+  .onb-getkey:hover { color: #93AEFF; border-bottom-color: rgb(124 155 255 / .6) }
+  .onb-err { font: var(--w-reg) var(--fs-ui)/1.6 var(--ui); color: #E8736A; overflow-wrap: anywhere }
   .onb-fix {
     display: block; margin-top: 6px; padding: 4px 10px; cursor: pointer;
-    font: var(--w-reg) var(--fs-ui) var(--ui); color: #FFE0A0; border-radius: var(--r-sm);
-    background: rgb(221 161 68 / .13); border: 1px solid rgb(221 161 68 / .4);
+    font: var(--w-reg) var(--fs-ui) var(--ui); color: #93AEFF; border-radius: var(--r-sm);
+    background: rgb(124 155 255 / .13); border: 1px solid rgb(124 155 255 / .4);
   }
-  .onb-fix:hover { background: rgb(221 161 68 / .2) }
+  .onb-fix:hover { background: rgb(124 155 255 / .2) }
   .onb-go {
     justify-self: start; padding: 9px 20px; font: var(--w-med) var(--fs-ui) var(--ui);
-    background: #DDA144; color: #171104; border: 1px solid #DDA144; border-radius: var(--r-sm);
+    background: #7C9BFF; color: #101320; border: 1px solid #7C9BFF; border-radius: var(--r-sm);
   }
   .onb-go[disabled] { opacity: .45 }
   .onb-note { font: var(--w-reg) var(--fs-meta)/1.6 var(--ui); color: rgb(255 255 255 / .48) }
@@ -3859,7 +3859,7 @@
     filter: blur(80px); will-change: transform;
   }
   .oobe-glow.g1 { width: 46%; aspect-ratio: 1; left: 4%; top: -12%;
-    background: radial-gradient(circle, rgba(221,161,68,.62), transparent 68%) }
+    background: radial-gradient(circle, rgba(124,155,255,.62), transparent 68%) }
   .oobe-glow.g2 { width: 52%; aspect-ratio: 1; right: -6%; top: 18%;
     background: radial-gradient(circle, rgba(66,102,214,.55), transparent 68%) }
   .oobe-glow.g3 { width: 40%; aspect-ratio: 1; left: 22%; bottom: -18%;
@@ -3939,7 +3939,7 @@
     width: 148px; height: 2px; border-radius: var(--r-sm); background: rgb(255 255 255 / .1); overflow: hidden;
   }
   .oobe-prog i { display: block; height: 100%; width: 0; border-radius: var(--r-sm);
-                 background: linear-gradient(90deg, rgba(221,161,68,.35), #FFE0A0) }
+                 background: linear-gradient(90deg, rgba(124,155,255,.35), #93AEFF) }
   .oobe[data-play] .oobe-prog i { animation: oobefill 9.4s linear forwards }
   .oobe[data-play] .oobe-prog,
   .oobe[data-play] .oobe-skip { animation: oobegone var(--m-panel) 9.5s forwards }
@@ -3971,7 +3971,7 @@
   }
   .onb-chip:hover { color: #fff; border-color: rgb(255 255 255 / .26) }
   .onb-chip[aria-pressed="true"] {
-    color: #FFE0A0; background: rgb(221 161 68 / .13); border-color: rgb(221 161 68 / .55);
+    color: #93AEFF; background: rgb(124 155 255 / .13); border-color: rgb(124 155 255 / .55);
   }
   .onb-chip[data-custom] { border-style: dashed }
 
@@ -3990,7 +3990,7 @@
     transform: translateY(-2px) rotate(45deg);
   }
   .onb-pick > .picker > button:hover { border-color: rgb(255 255 255 / .26) }
-  .onb-pick > .picker > button[aria-expanded="true"] { border-color: rgb(221 161 68 / .55) }
+  .onb-pick > .picker > button[aria-expanded="true"] { border-color: rgb(124 155 255 / .55) }
   .onb-pick[data-busy] { opacity: .45; pointer-events: none }
 
   .onb-pick .menu {
@@ -4001,7 +4001,7 @@
   .onb-pick .mi .lb { color: rgb(255 255 255 / .92) }
   .onb-pick .mi .ds, .onb-pick .mi .rt { color: rgb(255 255 255 / .5) }
   .onb-pick .mi .dot { background: rgb(255 255 255 / .22) }
-  .onb-pick .mi[data-on] .dot, .onb-pick .mi[data-on] .rt { background: #DDA144; color: #FFE0A0 }
+  .onb-pick .mi[data-on] .dot, .onb-pick .mi[data-on] .rt { background: #7C9BFF; color: #93AEFF }
   .onb-pick .mi[data-on] .rt { background: none }
   .onb-pick .mi:hover, .onb-pick .mi[data-lead] { background: rgb(255 255 255 / .07) }
   .onb-pick .mfind {
@@ -5006,8 +5006,8 @@
   .storage .moving .sz { font: var(--w-reg) var(--fs-meta) var(--mono); color: var(--muted); font-variant-numeric: tabular-nums }
 
 .usage { --chart: #3555C4; display: flex; flex-direction: column; gap: 14px }
-[data-theme="dark"] .usage { --chart: #6B87F0 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .usage { --chart: #6B87F0 } }
+[data-theme="dark"] .usage { --chart: #8096F2 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .usage { --chart: #8096F2 } }
 .uwait, .uerr { padding: 28px 4px; color: var(--muted); font: var(--w-reg) var(--fs-ui) var(--ui) }
 .uerr { color: var(--err-ink) }
 

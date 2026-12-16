@@ -131,33 +131,32 @@ grid to break.
 - A hue used as a surface and as text on a tint of itself needs two values. The
   `*-ink` token is the reading value on a tint of the hue; the base stays the
   fill. In dark the two coincide, because there the tint is darker than the hue.
-  The light `--accent` base was once dark enough to carry white (#A76200, white
-  on it at 4.4977 — not 4.5, with nothing left over); a fill that dark is brown,
-  and it is the largest saturated area the light scheme has. It is the hue
-  itself now, with dark ink on it. `--err` carries its own ink for the same
-  reason: a danger button borrowed `--accent-fg`, which held only while the two
-  hues happened to share a lightness.
+  The light `--accent` is a mid blue that carries its white `--accent-fg` at
+  5.0:1 on the fill; `--accent-ink` is the reading value on `--accent-wash`
+  tints (5.25:1 on the wash). `--err` carries its own ink for the same reason:
+  a danger button borrowed `--accent-fg`, which held only while the two hues
+  happened to share a lightness.
 - Text takes the ink, never the base.
-  - Light `--warn` reads 4.58:1 on white and 3.86:1 on the floating layer, under
-    the 4.5 line.
+  - Light `--warn` clears the 3:1 graphic floor on white at 3.12:1, and
+    `--warn-ink` reads 5.2:1 on its wash.
   - A label, count or note coloured `--warn`, `--ok` or `--err` uses
     `--warn-ink`, `--ok-ink` or `--err-ink`.
   - Borders, washes and glyph marks (status symbols, check ticks, hover icons)
     stay on the base: a graphic needs 3:1, which the base clears.
   - `ink-text.test.ts` fails a bare hue as `color` outside its glyph list.
 - An ink is read on every tint it lands on, not only the lightest one. The
-  light `--accent-ink` cleared the popover's own surface at 6.4:1 and the
-  selected row inside it — that same surface with 7% text mixed in — at 4.40,
-  under the line the rest of the scheme holds. The darkest surface an ink lands
+  light `--accent-ink` cleared the popover's own surface at 5.9:1 and the
+  selected row inside it — that same surface with 7% text mixed in — at 5.1,
+  above the line the rest of the scheme holds. The darkest surface an ink lands
   on is the one that sets its value.
 - One colour, one job. `accent` = needs you · `net` = running on its own ·
   `deleg` = delegated out · `ok` = succeeded · `warn` = allowed, with a cost ·
   `err` = broken or destructive · `ghost` = a neutral fact. `focus` is its own
   token: a focus ring must not share a colour's meaning with "running".
-- `accent` and `warn` were the same hex, so "needs you" and "risky but allowed"
-  were indistinguishable on screen. `warn` sits at H45 — amber is "your turn",
-  orange is "this step has a cost". Measured against `accent`'s tier: dark
-  8.14:1 and light ink 5.83:1, beside `accent`'s 8.35 and 5.77.
+- `accent` and `warn` once sat in the same amber family and "needs you" nearly
+  read as "risky but allowed"; accent is blue now and warn keeps the warm gold
+  (H75) — "your turn" stays warm while "needs you" reads as brand. Their inks
+  land at the same tier: warn 5.2:1 and accent 5.25:1 on their washes.
 - `--cat-1` … `--cat-5` are categorical, not status.
   - Borrowing deleg/net/accent/ok/faint spends five status positions on
     something that is not a status.

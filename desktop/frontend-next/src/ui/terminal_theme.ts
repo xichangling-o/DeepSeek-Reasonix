@@ -5,7 +5,7 @@ import type { ITheme } from "@xterm/xterm";
 export function terminalTheme(from: HTMLElement): ITheme {
   const css = getComputedStyle(from);
   const get = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-  const text = get("--text", "#292b29");
+  const text = get("--text", "#20242B");
   const green = get("--ok-ink", "#2f7d4f");
   const red = get("--err-ink", "#b3402f");
   const amber = get("--warn-ink", "#8a6a1f");
