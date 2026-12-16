@@ -196,10 +196,42 @@ export function Composer({ port, status, running, queued = false, quote, restore
   }, []);
   const chips = useSkillChips(box, text, moveTo);
   const addSession = useCallback((s: { id: string; title: string }) => setShots((prev) => prev.some((c) => c.k === "session" && c.session === s.id) ? prev : [...prev, { k: "session", id: chipId(), session: s.id, title: s.title }]), []);
+  // A dropped file is referenced where it lives, never copied in — only the
+  // host can mint the token, comparing the two spellings of one location.
+  const refIn = useCallback(
+    (paths: string[]) => {
+      port
+        .dropRefs(paths)
+        .then((refs) => {
+          const took = refs.flatMap((r) =>
+            r.ref
+              ? [{
+                  k: "attachment" as const,
+                  id: chipId(),
+                  name: nameOf(r.path ?? r.ref),
+                  state: "ready" as const,
+                  a: { path: r.path ?? "", ref: r.ref, image: r.image },
+                }]
+              : [],
+          );
+          if (took.length > 0) setShots((prev) => [...prev, ...took]);
+          const refused = refs.flatMap((r) => (r.error ? [r.error] : []));
+          if (refused.length > 0) onError(new Error(refused.join("\n")));
+        })
+        .catch(onError);
+    },
+    [port, onError],
+  );
+  // A file picked from the @ menu becomes that same card.
+  const dropRoot = status?.workspaceRoot ?? status?.cwd;
+  const onRefFilePick = useCallback(
+    (rel: string) => refIn([dropRoot ? `${dropRoot.replace(/[\\/]+$/, "")}/${rel}` : rel]),
+    [refIn, dropRoot],
+  );
   const menu = useCompletion(port, text, caret, (next, at) => {
     moveTo(next, at);
     box.current?.focus();
-  }, chips, addSession);
+  }, chips, addSession, onRefFilePick);
   const ime = useIme();
   const sendShortcut = useSendShortcut();
   const runningIntent = runningSendIntent(useRunningMessageIntent(), chips.list.length > 0);
@@ -344,35 +376,6 @@ export function Composer({ port, status, running, queued = false, quote, restore
       for (const c of added) if (c.k === "attachment" && c.blob) upload(c.id, c.blob);
     },
     [upload],
-  );
-
-  // A dropped file is referenced where it lives. Copying it in is what let a
-  // turn edit the copy and report the edit as done while the file the user
-  // pointed at never changed. Only the host can mint the token: whether a path
-  // is inside the workspace compares two spellings of one location.
-  const refIn = useCallback(
-    (paths: string[]) => {
-      port
-        .dropRefs(paths)
-        .then((refs) => {
-          const took = refs.flatMap((r) =>
-            r.ref
-              ? [{
-                  k: "attachment" as const,
-                  id: chipId(),
-                  name: nameOf(r.path ?? r.ref),
-                  state: "ready" as const,
-                  a: { path: r.path ?? "", ref: r.ref, image: r.image },
-                }]
-              : [],
-          );
-          if (took.length > 0) setShots((prev) => [...prev, ...took]);
-          const refused = refs.flatMap((r) => (r.error ? [r.error] : []));
-          if (refused.length > 0) onError(new Error(refused.join("\n")));
-        })
-        .catch(onError);
-    },
-    [port, onError],
   );
 
   // One place decides what a payload becomes, whichever channel carried it.

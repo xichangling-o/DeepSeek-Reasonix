@@ -21,23 +21,35 @@ function draw() {
   return { ...view, port, onSubmit, box, type };
 }
 
-it.each([
-  ["@inter", "internal/", "@internal/"],
-  ["@REAS", "REASONIX.md", "@REASONIX.md"],
-])("confirms the default reference for %s before allowing Enter to send", async (query, label, reference) => {
+it("confirms the default directory reference for @inter before allowing Enter to send", async () => {
   const { box, type, onSubmit } = draw();
-  type(query);
-  const option = await screen.findByRole("option", { name: new RegExp(label) });
+  type("@inter");
+  const option = await screen.findByRole("option", { name: /internal\// });
   expect(option.getAttribute("aria-selected")).toBe("true");
   expect(box.getAttribute("aria-activedescendant")).toBe(option.id);
 
   fireEvent.keyDown(box, { key: "Enter" });
   expect(onSubmit).not.toHaveBeenCalled();
-  expect(box.value).toBe(reference + " ");
+  expect(box.value).toBe("@internal/ ");
   await waitFor(() => expect(screen.queryByRole("listbox", { name: "补全" })).toBeNull());
   expect(box.selectionStart).toBe(box.value.length);
   fireEvent.keyDown(box, { key: "Enter" });
-  await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith(reference));
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith("@internal/"));
+});
+
+// A picked file leaves the line and joins the shot strip as the card a drop
+// would create; submitting sends the token first, then whatever was typed.
+it("turns a picked file into an attachment card instead of line text", async () => {
+  const { box, type, onSubmit } = draw();
+  type("@REAS");
+  await screen.findByRole("option", { name: /REASONIX\.md/ });
+  fireEvent.keyDown(box, { key: "Enter" });
+  expect(onSubmit).not.toHaveBeenCalled();
+  expect(box.value).toBe("");
+  await waitFor(() => expect(document.querySelector('.shot[data-kind="doc"] .nm')?.textContent).toBe("REASONIX.md"));
+  await waitFor(() => expect(screen.queryByRole("listbox", { name: "补全" })).toBeNull());
+  fireEvent.keyDown(box, { key: "Enter" });
+  await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith("@REASONIX.md"));
 });
 
 it.each([
@@ -65,7 +77,8 @@ it("confirms a genuine alternative while an exact reference is also a path prefi
   await screen.findByRole("option", { name: /notes.md.bak/ });
   fireEvent.keyDown(box, { key: "Enter" });
   expect(onSubmit).not.toHaveBeenCalled();
-  expect(box.value).toBe("@notes.md.bak ");
+  expect(box.value).toBe("");
+  await waitFor(() => expect(document.querySelector('.shot .nm')?.textContent).toBe("notes.md.bak"));
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   fireEvent.keyDown(box, { key: "Enter" });
   await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith("@notes.md.bak"));
@@ -82,8 +95,9 @@ it("uses Tab to descend through directories and Enter to finish a nested file re
   expect(box.value).toBe("@internal/control/");
   await screen.findByRole("option", { name: /complete.go/ });
   fireEvent.keyDown(box, { key: "Enter" });
-  expect(box.value).toBe("@internal/control/complete.go ");
+  expect(box.value).toBe("");
   expect(onSubmit).not.toHaveBeenCalled();
+  await waitFor(() => expect(document.querySelector('.shot .nm')?.textContent).toBe("complete.go"));
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   fireEvent.keyDown(box, { key: "Enter" });
   await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith("@internal/control/complete.go"));
@@ -94,7 +108,8 @@ it("uses Tab on a file to finish the reference and return to ordinary drafting",
   type("@REAS");
   await screen.findByRole("option", { name: /REASONIX.md/ });
   fireEvent.keyDown(box, { key: "Tab" });
-  expect(box.value).toBe("@REASONIX.md ");
+  expect(box.value).toBe("");
+  await waitFor(() => expect(document.querySelector('.shot .nm')?.textContent).toBe("REASONIX.md"));
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   type(box.value + "请解释这个文件");
   fireEvent.keyDown(box, { key: "Enter" });
@@ -108,8 +123,9 @@ it("confirms the row selected with arrow keys rather than the default row", asyn
   fireEvent.keyDown(box, { key: "ArrowDown" });
   expect(screen.getByRole("option", { name: /controller.go/ }).getAttribute("aria-selected")).toBe("true");
   fireEvent.keyDown(box, { key: "Enter" });
-  expect(box.value).toBe("@internal/control/controller.go ");
+  expect(box.value).toBe("");
   expect(onSubmit).not.toHaveBeenCalled();
+  await waitFor(() => expect(document.querySelector('.shot .nm')?.textContent).toBe("controller.go"));
 });
 
 it("finishes a directory reference when its row is clicked", async () => {

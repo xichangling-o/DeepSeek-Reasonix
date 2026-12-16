@@ -103,6 +103,7 @@ export function useCompletion(
   apply: (text: string, caret: number) => void,
   chips?: ChipHost,
   onSession?: (picked: { id: string; title: string }) => void,
+  onFilePick?: (path: string) => void,
 ): State {
   const [{ completion, active, kb }, setMenu] = useState({ completion: EMPTY, active: 0, kb: true });
   // An answer and its default highlight publish together; a deferred reset can
@@ -176,6 +177,14 @@ export function useCompletion(
         setLoading(false);
         return apply(text.slice(0, completion.from) + text.slice(completion.to).replace(/^ /, ""), completion.from);
       }
+      if (completion.kind === "ref" && pick.kind === "file" && onFilePick) {
+        asked.current++;
+        setCompletion(EMPTY);
+        setLoading(false);
+        // A file pick becomes the same card a drop would create; the line never sees the token.
+        onFilePick(pick.insert.slice(1).replace(/\\(?=[ \t])/g, ""));
+        return apply(text.slice(0, completion.from) + text.slice(completion.to).replace(/^ /, ""), completion.from);
+      }
       const placed = chips?.place(text, completion, pick);
       if (placed) return apply(placed.text, placed.caret);
       const finishRef = completion.kind === "ref" && !(mode === "descend" && pick.descend);
@@ -189,7 +198,7 @@ export function useCompletion(
       }
       apply(next, completion.from + pick.insert.length + (finishRef ? 1 : 0));
     },
-    [items, active, text, completion, apply, chips, onSession],
+    [items, active, text, completion, apply, chips, onSession, onFilePick],
   );
 
   // A line that already says what the highlighted row would make it: Enter
