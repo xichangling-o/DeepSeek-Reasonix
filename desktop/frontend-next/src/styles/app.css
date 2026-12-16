@@ -1366,7 +1366,7 @@
 
   .shots {
     list-style: none; margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 7px;
-    padding: 0 2px 8px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin;
+    padding: 6px 6px 10px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin;
   }
   .shot {
     display: inline-flex; align-items: center; gap: 8px; flex: none; max-width: min(310px, 78vw);
