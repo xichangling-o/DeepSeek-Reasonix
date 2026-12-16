@@ -19,13 +19,14 @@
 .prefs-nav button { height: 30px; min-height: 30px; padding: 0 10px; gap: 9px; border-radius: var(--r-sm); color: var(--muted); font: var(--w-reg) var(--fs-ui) var(--ui); }
 .prefs-nav button[aria-selected="true"] { background: var(--overlay); color: var(--text); font-weight: var(--w-reg); }
 .prefs-nav button .nv { font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--faint); }
-.prefs-main { padding: 24px 24px 48px; background: var(--surface); }
+.prefs-main { padding: 24px 24px 48px; background: var(--page); }
 .prefs-pagetitle { display: flex; flex-direction: column; margin: 0 0 16px; gap: 6px; max-width: none; align-items: flex-start; }
 .prefs-pagetitle h2 { font: var(--w-semi) var(--fs-display)/1.3 var(--ui); }
 .prefs-pagetitle .desc { display: block; font: var(--w-reg) var(--fs-ui)/1.5 var(--ui); color: var(--muted); }
 .prefs-pagetitle .count { white-space: nowrap; }
 .prefs-col { width: 100%; max-width: none; margin: 0; min-width: 0; }
-.prefs-card { box-sizing: border-box; width: 100%; margin: 0 0 16px; padding: 18px 20px 8px; border: 1px solid var(--hair); border-radius: var(--r-lg); background: var(--raised); overflow: visible; }
+.prefs-card { box-sizing: border-box; width: 100%; margin: 0 0 16px; padding: 18px 20px 8px; border: 1px solid var(--hair); border-radius: var(--r-lg); background: var(--raised); overflow: visible; box-shadow: 0 1px 2px rgb(20 24 40 / .04), 0 10px 26px -18px rgb(20 24 40 / .16); transition: box-shadow var(--t-card) var(--ease-out), border-color var(--t-card) var(--ease-out); }
+.prefs-card:hover { border-color: color-mix(in srgb, var(--faint) 36%, var(--hair)); box-shadow: 0 1px 2px rgb(20 24 40 / .05), 0 14px 32px -18px rgb(20 24 40 / .22); }
 .prefs-card > header { padding: 0; margin: 0 0 12px; }
 .prefs-card > header h3 { margin: 0; font: var(--w-semi) var(--fs-title)/1.4 var(--ui); }
 .prefs-card > header p { display: block; margin: 4px 0 0; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
@@ -35,7 +36,7 @@
 .prefs-card > .grp .apply { margin: 2px 0 0; font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); color: var(--faint); }
 .prefs-card .seg { padding: 2px; gap: 2px; border-radius: var(--r-sm); background: var(--overlay); }
 .prefs-card .seg button { height: 26px; min-height: 26px; padding: 0 10px; border-radius: var(--r-xs); font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--muted); }
-.prefs-card .seg button[aria-pressed="true"], .prefs-card .seg button[aria-checked="true"] { background: var(--raised); color: var(--text); font-weight: var(--w-med); box-shadow: 0 1px 2px rgb(0 0 0 / .07); }
+.prefs-card .seg button[aria-pressed="true"], .prefs-card .seg button[aria-checked="true"] { background: var(--accent-wash); color: var(--accent-ink); font-weight: var(--w-med); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
 .prefs-card select { width: 140px; height: 30px; padding: 0 30px 0 10px; overflow: hidden; white-space: nowrap; border-radius: var(--r-sm); border: 1px solid var(--border); background-color: var(--surface); font: var(--w-reg) var(--fs-ui) var(--ui); } .prefs-card .usage-pick { width: 100%; max-width: 100%; text-overflow: ellipsis; }
 .prefs-card select.peerfield { width: 100%; text-overflow: ellipsis; white-space: nowrap; }
 .prefs-card .addp select { width: 100%; height: 32px; }
