@@ -58,6 +58,12 @@
 .think .tk { margin-top: 8px; padding-left: 18px; color: var(--muted); font: var(--w-reg) var(--fs-ui)/1.75 var(--ui); }
 .think[open] { margin-bottom: 8px; }
 .think::details-content { transition: block-size 240ms var(--ease-out), content-visibility var(--t-panel) allow-discrete; }
+
+/* Atelier refinement: dense report tables get scan-reading aids — header
+   tracking, zebra rows, hover line. No card, no frame. */
+.flow .md th { letter-spacing: 1.2px; text-transform: uppercase; font-size: var(--fs-micro); color: var(--muted) }
+.flow .md tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--text) 2.5%, transparent) }
+.flow .md tbody tr:hover td { background: color-mix(in srgb, var(--text) 4.5%, transparent) }
 .think-sweep {
   background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--text) 50%, var(--muted) 60%, var(--muted) 100%);
   background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
