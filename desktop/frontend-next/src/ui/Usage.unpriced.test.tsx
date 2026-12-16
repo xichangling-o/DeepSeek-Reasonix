@@ -22,7 +22,7 @@ const REPORT: UsageReport = {
 };
 
 async function open(report: UsageReport) {
-  const port = { usage: vi.fn().mockResolvedValue(report), providers: vi.fn().mockResolvedValue([]), models: vi.fn().mockResolvedValue([]) } as unknown as AgentPort;
+  const port = { usage: vi.fn().mockResolvedValue(report), providers: vi.fn().mockResolvedValue([]), models: vi.fn().mockResolvedValue([]), displayCurrency: vi.fn().mockResolvedValue({ mode: "auto", path: "", unconverted: [] }) } as unknown as AgentPort;
   const view = render(<Usage port={port} />);
   await waitFor(() => expect(view.container.querySelector(".utile-paid")).toBeTruthy());
   return view;

@@ -40,6 +40,7 @@ export const USAGE: Messages = {
   "usage.do_not_use": { zh: "不使用", en: "Do not use" },
   "usage.spend_group_note": { zh: "支出与用量分开画：币种间不共用坐标轴，金额按各服务商上报口径分别合计。", en: "Spend is drawn apart from usage: currencies never share an axis; amounts total what each provider reports." },
   "usage.per_currency_note": { zh: "各服务商按其计费币种分别合计；多行是各自独立的花费，不是汇率换算。", en: "Totals are kept per billing currency as each provider reports its own; several lines are independent spends, not an FX conversion." },
+  "usage.unconverted_remainder": { zh: "另有 {list} 未折算：对应行的价目表没有显示币种的估值，按原币保留。", en: "Plus {list} kept in its billed currency: no valuation in the display currency exists for those rows." },
   "usage.effort": { zh: "思考强度", en: "Effort" },
   "usage.end_date": { zh: "结束日期", en: "End date" },
   "usage.exact_totals_for_each_day": { zh: "精确到每天", en: "Exact totals for each day" },

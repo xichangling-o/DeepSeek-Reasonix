@@ -56,6 +56,7 @@ function makePort(over: Partial<AgentPort> = {}) {
     usage: vi.fn().mockResolvedValue(REPORT),
     providers: vi.fn().mockResolvedValue([]),
     models: vi.fn().mockResolvedValue([]),
+    displayCurrency: vi.fn().mockResolvedValue({ mode: "auto", path: "", unconverted: [] }),
     ...over,
   } as unknown as AgentPort;
 }

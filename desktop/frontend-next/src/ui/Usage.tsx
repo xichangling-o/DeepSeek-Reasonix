@@ -137,7 +137,17 @@ export function Usage({ port }: { port: AgentPort }) {
   const [month, setMonth] = useState("");
   const [providerLabels, setProviderLabels] = useState<Record<string, string>>({});
   const [report, setReport] = useState<UsageReport | null>(null);
+  const [displayCur, setDisplayCur] = useState("");
   const [err, setErr] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    port.displayCurrency().then(
+      (s) => live && setDisplayCur(s.mode === "auto" ? "" : s.mode),
+      () => {},
+    );
+    return () => { live = false; };
+  }, [port]);
 
   const query = useMemo<UsageQuery>(() => {
     if (range.kind === "today") {
@@ -210,6 +220,15 @@ export function Usage({ port }: { port: AgentPort }) {
     [report],
   );
   const unpricedDays = (report?.daily.filter((d) => d.total > 0 && !d.cost?.length && !d.estimateCost?.length) ?? []).length;
+  // The display-currency entry is the headline. Rows billed in another currency
+  // keep their billed figure — no rate is invented — and drop to a note.
+  const spend = useMemo(() => {
+    const list = report?.cost ?? [];
+    if (!displayCur) return { primary: list, rest: [] };
+    const primary = list.filter((m) => m.currency === displayCur);
+    const rest = primary.length ? list.filter((m) => m.currency !== displayCur) : [];
+    return { primary: primary.length ? primary : list, rest };
+  }, [report, displayCur]);
   // Every currency the range touched, in the order the kernel sorted them.
   const currencies = useMemo(() => {
     const seen: string[] = [];
@@ -309,8 +328,8 @@ export function Usage({ port }: { port: AgentPort }) {
               and the label needs the caveat. */}
           <div className="k">{report.costEstimated || report.costIncomplete ? t("usage.spend_2") : t("usage.paid")}</div>
           <div className="v ucost">
-            {report.cost?.length
-              ? report.cost.map((m) => (
+            {spend.primary.length
+              ? spend.primary.map((m) => (
                   <span className="ucost-row" key={m.currency}>
                     <i className="ucost-cur">{m.currency}</i>
                     {money(Number(m.amount), m.currency)}
@@ -318,7 +337,8 @@ export function Usage({ port }: { port: AgentPort }) {
                 ))
               : "—"}
           </div>
-          {report.cost && report.cost.length > 1 && <div className="m">{t("usage.per_currency_note")}</div>}
+          {spend.rest.length > 0 && <div className="m">{t("usage.unconverted_remainder", { list: moneyList(spend.rest) })}</div>}
+          {spend.rest.length === 0 && report.cost && report.cost.length > 1 && <div className="m">{t("usage.per_currency_note")}</div>}
           {report.estimateCost?.length ? <div className="m uest">{t("usage.api_priced_estimate")} {moneyList(report.estimateCost)} · {t("usage.subscription_use_priced_at_api_2")}</div> : null}
           {pricedFrom && <div className="m">{t("usage.from_day_n_days_recorded", { day: pricedFrom.slice(5), n: priced.length })}</div>}
           {report.costEstimated && <div className="m">{t("usage.includes_estimates")}</div>}
