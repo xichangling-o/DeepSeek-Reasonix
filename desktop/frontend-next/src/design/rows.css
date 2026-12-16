@@ -79,3 +79,10 @@
 .ds-proj :is(.wsadd, .wsmore) .studio-icon { width: 16px; height: 16px; }
 .ds-proj :is(.wsadd, .wsmore):disabled { opacity: .4; cursor: default; }
 .ds-proj .wsacts > .unread-count { flex: none; min-width: 16px; height: 16px; margin-inline-end: 3px; padding-inline: 4px; box-sizing: border-box; display: inline-grid; place-items: center; border: 1px solid var(--border); border-radius: var(--r-pill); color: var(--muted); font: var(--w-med) var(--fs-micro)/1 var(--ui); }
+
+/* Atelier refinement: the open session reads at a glance — accent wash plus
+   a left accent bar, visible on both themes. */
+.ds-row[data-on], .ds-row[data-on]:hover {
+  background: var(--accent-wash);
+  box-shadow: inset 2.5px 0 0 var(--accent);
+}
