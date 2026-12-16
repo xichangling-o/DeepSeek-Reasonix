@@ -12,6 +12,7 @@
 @import "./stophint.css" layer(legacy);
 @import "./phonecomposer.css" layer(legacy);
 @import "./tips.css" layer(legacy);
+@import "./atelier.css" layer(design);
 @import "./skillpin.css" layer(legacy);
 @import "./waitnote.css" layer(legacy);
 @import "./bring.css" layer(legacy);
