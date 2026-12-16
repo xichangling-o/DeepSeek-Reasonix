@@ -69,11 +69,11 @@ describe("usage remains readable on a phone", () => {
     const darkChart = SHEET.match(/\[data-theme="dark"\]\s*\.usage\s*\{[^}]*--chart:\s*(#[0-9a-f]{6})/i)?.[1] ?? "";
     expect(lightChart).toBeTruthy();
     expect(darkChart).toBeTruthy();
-    expect(TOKENS).toContain("--hair: oklch(94.6% .0029 264.5)");
-    expect(TOKENS).toContain("--hair: oklch(30.4% .0177 264.5)");
+    expect(TOKENS).toContain("--hair: #DEE6F2");
+    expect(TOKENS).toContain("--hair: #171E2C");
 
-    expect(minSourceContrast(lightChart, oklchToRgb(0.946, 0.0029, 264.5))).toBeGreaterThanOrEqual(3.5);
-    expect(minSourceContrast(darkChart, oklchToRgb(0.3041, 0.0177, 264.5))).toBeGreaterThanOrEqual(4.5);
+    expect(minSourceContrast(lightChart, oklchToRgb(0.922, 0.0184, 258.4))).toBeGreaterThanOrEqual(3.5);
+    expect(minSourceContrast(darkChart, oklchToRgb(0.235, 0.0291, 263.8))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("lets an explicit source colour override the shared chart hue", () => {
