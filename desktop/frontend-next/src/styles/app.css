@@ -1381,17 +1381,17 @@
      few content lines beneath. */
   .shot[data-kind] {
     position: relative; flex-direction: column; align-items: stretch; gap: 0;
-    width: 92px; height: 116px; max-width: none; padding: 0; overflow: visible; border-radius: var(--r-md);
+    width: 72px; height: 88px; max-width: none; padding: 0; overflow: visible; border-radius: var(--r-md); border-color: color-mix(in srgb, var(--text) 26%, var(--border));
   }
-  .shot[data-kind="doc"] { padding: 8px 9px }
+  .shot[data-kind="doc"] { padding: 7px 8px }
   .shot[data-kind]:hover { border-color: color-mix(in srgb, var(--net) 40%, var(--border)) }
   .shot[data-kind] .thumb { width: 100%; height: 100%; border-radius: inherit; background: var(--overlay) }
   .shot[data-kind] .thumb > span { display: block; width: 100%; height: 100%; border-radius: inherit; background-size: cover; background-position: center }
   .shot[data-kind][data-state="adding"] .page, .shot[data-kind][data-state="adding"] .thumb { opacity: 0.55 }
   .shot[data-kind] .page { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1; min-height: 0 }
-  .shot[data-kind] .page .glyph { width: 22px; height: 22px }
+  .shot[data-kind] .page .glyph { width: 20px; height: 20px }
   .shot[data-kind] .page .nm { max-width: 100%; font: var(--w-med) var(--fs-micro) var(--mono) }
-  .shot[data-kind] .page .lines { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px }
+  .shot[data-kind] .page .lines { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px }
   .shot[data-kind] .page .lines i { display: block; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text) 10%, transparent) }
   .shot[data-kind] .page .lines i:nth-child(1) { width: 94% }
   .shot[data-kind] .page .lines i:nth-child(2) { width: 72% }
@@ -1404,7 +1404,7 @@
   .shot[data-kind] .fail .why { max-width: none; -webkit-line-clamp: 1 }
   .shot[data-kind] .fail .retry { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
   .shot[data-kind] .x {
-    position: absolute; top: -7px; right: -7px; z-index: 1; width: 22px; height: 22px; border: 0; border-radius: 999px; cursor: pointer;
+    position: absolute; top: -6px; right: -6px; z-index: 1; width: 20px; height: 20px; border: 0; border-radius: 999px; cursor: pointer;
     background: color-mix(in srgb, var(--text) 85%, var(--raised)); color: var(--raised); display: grid; place-items: center;
     box-shadow: 0 1px 4px color-mix(in srgb, var(--text) 28%, transparent); transition: background var(--m-line);
   }
@@ -1423,12 +1423,6 @@
     align-self: flex-start; border: 0; background: none; padding: 0; cursor: pointer;
     font: var(--w-reg) var(--fs-micro) var(--ui); color: var(--faint); text-decoration: underline;
     text-decoration-style: dotted; text-underline-offset: 2px;
-  }
-  .shot .undo:hover { color: var(--accent-ink) }
-
-  .shot .undo {
-    align-self: flex-start; border: 0; background: none; padding: 0; cursor: pointer;
-    font: var(--w-reg) var(--fs-micro) var(--ui); color: var(--faint); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px;
   }
   .shot .undo:hover { color: var(--accent-ink) }
   .shot .retry {
