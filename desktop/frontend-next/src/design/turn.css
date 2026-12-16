@@ -4,6 +4,13 @@
   color: var(--text); font: var(--w-reg) var(--fs-lead)/1.6 var(--ui);
 }
 
+/* Atelier refinement: the user's message carries a whisper of the accent —
+   tint + inset ring, no layout shift. */
+.flow .call[data-k="me"] .out .txt {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
 .flow .call[data-k="say"] > .g .sym { width: 20px; height: 20px; border-radius: var(--r-xs); background: var(--accent); color: var(--accent-fg); }
 .flow .call[data-k="say"] > .c > .hl .nm { color: var(--text); font: var(--w-med) var(--fs-ui)/1.4 var(--ui); }
 
