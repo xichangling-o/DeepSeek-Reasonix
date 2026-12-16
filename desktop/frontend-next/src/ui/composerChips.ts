@@ -1,4 +1,5 @@
 import { t } from "../i18n";
+import type { CSSProperties } from "react";
 import type { Attachment } from "../port/port";
 import { fileAppearance } from "./document/FileTypeIcon";
 import type { PasteChip } from "./pastekeep";
@@ -51,6 +52,12 @@ export function fileBadge(c: Chip): string {
   const badge = fileAppearance(c.a?.path ?? c.name).badge;
   if (badge) return badge;
   return c.name.includes(".") ? c.name.split(".").at(-1)!.toUpperCase() : "";
+}
+
+// The file card's icon chip takes the kind's brand tone when one exists, so a
+// pdf reads red and a spreadsheet green before the name is read.
+export function glyphTone(tone?: string): CSSProperties | undefined {
+  return tone ? { color: tone, background: `color-mix(in srgb, ${tone} 14%, transparent)` } : undefined;
 }
 
 export function releaseChip(c: Chip) {

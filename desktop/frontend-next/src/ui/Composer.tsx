@@ -42,7 +42,7 @@ import type { Submitted } from "./usesubmit";
 import { touchKeyboard } from "./touchKeyboard";
 import { ImagePreview } from "./ImagePreview";
 import { SideAskButton } from "./SideAskButton";
-import { chipId, chipName, fileBadge, isPicture, quoteBlock, releaseChip, type Chip } from "./composerChips";
+import { chipId, chipName, fileBadge, glyphTone, isPicture, quoteBlock, releaseChip, type Chip } from "./composerChips";
 
 interface Props {
   worktreeTarget?: HTMLElement | null;
@@ -486,7 +486,7 @@ export function Composer({ port, status, running, queued = false, quote, restore
                     </ImagePreview>
                   ) : (
                     <span className="fdoc" title={c.a?.path ?? c.name}>
-                      <span className="glyph" aria-hidden="true">{createElement(fileAppearance(c.a?.path ?? c.name).icon, { size: 15, strokeWidth: 1.8 })}</span>
+                      <span className="glyph" aria-hidden="true" style={glyphTone(fileAppearance(c.a?.path ?? c.name).tone)}>{createElement(fileAppearance(c.a?.path ?? c.name).icon, { size: 15, strokeWidth: 1.8 })}</span>
                       <span className="info">
                         <span className="nm">{c.name}</span>
                         {fileBadge(c) && <span className="ft">{fileBadge(c)}</span>}

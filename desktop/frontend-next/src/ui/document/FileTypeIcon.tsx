@@ -7,21 +7,25 @@ import {
   Workflow, type LucideIcon,
 } from "lucide-react";
 
+type FileAppearance = { kind: string; icon: LucideIcon; tone?: string };
+
+// Brand tones for the kinds a person attaches as a document; code and config
+// stay on the neutral ink so a tree of sources does not turn into confetti.
 const groups = [
-  { kind: "markdown", icon: FilePenLine, extensions: "md markdown mdx mdown mkd" },
-  { kind: "pdf", icon: FileScan, extensions: "pdf" },
-  { kind: "spreadsheet", icon: FileSpreadsheet, extensions: "csv tsv xls xlsx xlsm xlsb ods numbers" },
-  { kind: "document", icon: FileText, extensions: "doc docx docm dot dotx odt rtf pages" },
-  { kind: "presentation", icon: Presentation, extensions: "ppt pptx pptm pps ppsx odp key" },
+  { kind: "markdown", icon: FilePenLine, extensions: "md markdown mdx mdown mkd", tone: "#6a5fc4" },
+  { kind: "pdf", icon: FileScan, extensions: "pdf", tone: "#dd524c" },
+  { kind: "spreadsheet", icon: FileSpreadsheet, extensions: "csv tsv xls xlsx xlsm xlsb ods numbers", tone: "#217a46" },
+  { kind: "document", icon: FileText, extensions: "doc docx docm dot dotx odt rtf pages", tone: "#2f6bbf" },
+  { kind: "presentation", icon: Presentation, extensions: "ppt pptx pptm pps ppsx odp key", tone: "#cf5327" },
   { kind: "html", icon: CodeXml, extensions: "html htm xhtml" },
-  { kind: "image", icon: FileImage, extensions: "png jpg jpeg gif webp avif bmp ico tif tiff heic heif raw dng" },
+  { kind: "image", icon: FileImage, extensions: "png jpg jpeg gif webp avif bmp ico tif tiff heic heif raw dng", tone: "#8a63c9" },
   { kind: "vector", icon: PenTool, extensions: "svg eps ai" },
   { kind: "design", icon: Palette, extensions: "psd psb sketch fig xd afdesign afphoto xcf" },
-  { kind: "audio", icon: FileMusic, extensions: "mp3 wav flac aac m4a ogg opus aiff wma mid midi" },
-  { kind: "video", icon: FileVideoCamera, extensions: "mp4 mov mkv webm avi m4v wmv flv mpeg mpg" },
-  { kind: "archive", icon: FileArchive, extensions: "zip 7z rar tar gz tgz bz2 tbz2 xz txz zst cab" },
+  { kind: "audio", icon: FileMusic, extensions: "mp3 wav flac aac m4a ogg opus aiff wma mid midi", tone: "#7063c9" },
+  { kind: "video", icon: FileVideoCamera, extensions: "mp4 mov mkv webm avi m4v wmv flv mpeg mpg", tone: "#c9568f" },
+  { kind: "archive", icon: FileArchive, extensions: "zip 7z rar tar gz tgz bz2 tbz2 xz txz zst cab", tone: "#a87b2f" },
   { kind: "font", icon: FileType, extensions: "ttf otf woff woff2 eot" },
-  { kind: "database", icon: Database, extensions: "sql db sqlite sqlite3 mdb accdb" },
+  { kind: "database", icon: Database, extensions: "sql db sqlite sqlite3 mdb accdb", tone: "#c98a2e" },
   { kind: "data", icon: Braces, extensions: "json jsonc jsonl ndjson geojson" },
   { kind: "markup", icon: FileCode, extensions: "xml xsd xsl xslt plist rss atom" },
   { kind: "stylesheet", icon: Palette, extensions: "css scss sass less styl" },
@@ -42,8 +46,6 @@ const groups = [
   { kind: "diagram", icon: Workflow, extensions: "drawio mmd mermaid puml plantuml dot" },
   { kind: "dataset", icon: FileChartColumn, extensions: "parquet arrow feather h5 hdf5 mat npy npz" },
 ] as const;
-
-type FileAppearance = { kind: string; icon: LucideIcon };
 const byExtension = new Map<string, FileAppearance>(
   groups.flatMap((group) => group.extensions.split(" ").map((extension) => [extension, group] as const)),
 );
