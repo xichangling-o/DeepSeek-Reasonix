@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import type { Attachment } from "../port/port";
+import { fileAppearance } from "./document/FileTypeIcon";
 import type { PasteChip } from "./pastekeep";
 
 // What is riding along with this turn. An attachment travels as bytes or a path
@@ -41,6 +42,15 @@ export function quoteBlock(c: Extract<Chip, { k: "quote" }>): string {
 
 export function isPicture(c: Chip): boolean {
   return c.k === "attachment" && (c.a?.image === true || (c.a?.image !== false && c.blob?.type.startsWith("image/") === true));
+}
+
+// The uppercase type a file card shows under its name: the curated badge when
+// the icon set has one, else the extension.
+export function fileBadge(c: Chip): string {
+  if (c.k !== "attachment") return "";
+  const badge = fileAppearance(c.a?.path ?? c.name).badge;
+  if (badge) return badge;
+  return c.name.includes(".") ? c.name.split(".").at(-1)!.toUpperCase() : "";
 }
 
 export function releaseChip(c: Chip) {

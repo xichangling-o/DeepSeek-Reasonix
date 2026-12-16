@@ -42,7 +42,7 @@ import type { Submitted } from "./usesubmit";
 import { touchKeyboard } from "./touchKeyboard";
 import { ImagePreview } from "./ImagePreview";
 import { SideAskButton } from "./SideAskButton";
-import { chipId, chipName, isPicture, quoteBlock, releaseChip, type Chip } from "./composerChips";
+import { chipId, chipName, fileBadge, isPicture, quoteBlock, releaseChip, type Chip } from "./composerChips";
 
 interface Props {
   worktreeTarget?: HTMLElement | null;
@@ -482,10 +482,12 @@ export function Composer({ port, status, running, queued = false, quote, restore
                       <span aria-hidden="true" style={{ backgroundImage: `url(${c.url})` }} />
                     </ImagePreview>
                   ) : (
-                    <span className="page" title={c.a?.path ?? c.name}>
-                      <span className="glyph" aria-hidden="true">{createElement(fileAppearance(c.a?.path ?? c.name).icon, { size: 16, strokeWidth: 1.8 })}</span>
-                      <span className="nm">{c.name}</span>
-                      <span className="lines" aria-hidden="true"><i /><i /><i /><i /></span>
+                    <span className="fdoc" title={c.a?.path ?? c.name}>
+                      <span className="glyph" aria-hidden="true">{createElement(fileAppearance(c.a?.path ?? c.name).icon, { size: 15, strokeWidth: 1.8 })}</span>
+                      <span className="info">
+                        <span className="nm">{c.name}</span>
+                        {fileBadge(c) && <span className="ft">{fileBadge(c)}</span>}
+                      </span>
                     </span>
                   )}
                   {c.state === "failed" && (

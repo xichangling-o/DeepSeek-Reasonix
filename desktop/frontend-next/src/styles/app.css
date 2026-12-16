@@ -1383,20 +1383,17 @@
     position: relative; flex-direction: column; align-items: stretch; gap: 0; box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent), 0 5px 12px -6px color-mix(in srgb, var(--text) 26%, transparent);
     width: 60px; height: 72px; max-width: none; padding: 0; overflow: visible; border-radius: var(--r-md); border-color: color-mix(in srgb, var(--text) 34%, var(--border));
   }
-  .shot[data-kind="doc"] { padding: 6px 7px }
+  .shot[data-kind="doc"] { height: 44px; width: auto; max-width: min(220px, 52vw); padding: 4px 22px 4px 5px }
   .shot[data-kind]:hover { border-color: color-mix(in srgb, var(--net) 40%, var(--border)) }
   .shot[data-kind] .thumb { width: 100%; height: 100%; border-radius: inherit; background: var(--overlay) }
   .shot[data-kind] .thumb > span { display: block; width: 100%; height: 100%; border-radius: inherit; background-size: cover; background-position: center }
-  .shot[data-kind][data-state="adding"] .page, .shot[data-kind][data-state="adding"] .thumb { opacity: 0.55 }
-  .shot[data-kind] .page { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-height: 0 }
-  .shot[data-kind] .page .glyph { width: 18px; height: 18px }
-  .shot[data-kind] .page .nm { max-width: 100%; font: var(--w-med) var(--fs-micro) var(--mono) }
-  .shot[data-kind] .page .lines { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 3px }
-  .shot[data-kind] .page .lines i { display: block; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--text) 10%, transparent) }
-  .shot[data-kind] .page .lines i:nth-child(1) { width: 94% }
-  .shot[data-kind] .page .lines i:nth-child(2) { width: 72% }
-  .shot[data-kind] .page .lines i:nth-child(3) { width: 86% }
-  .shot[data-kind] .page .lines i:nth-child(4) { width: 55% }
+  .shot[data-kind][data-state="adding"] .fdoc, .shot[data-kind][data-state="adding"] .thumb { opacity: 0.55 }
+  .shot[data-kind] .fdoc { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0 }
+  .shot[data-kind] .fdoc .glyph { width: 32px; height: 32px; flex: none }
+  .shot[data-kind] .fdoc .info { display: flex; flex-direction: column; gap: 1px; min-width: 0 }
+  .shot[data-kind] .fdoc .info .nm { max-width: 150px; font: var(--w-reg) var(--fs-ui) var(--mono) }
+  .shot[data-kind] .fdoc .info .ft { font: var(--w-med) var(--fs-micro) var(--ui); color: var(--ghost); letter-spacing: var(--track-cap) }
+  .shot[data-kind="doc"] .fail { inset: 0; border-radius: inherit; padding: 4px 7px }
   .shot[data-kind] .fail {
     position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; gap: 2px;
     padding: 5px 7px; border-radius: 0 0 inherit inherit; overflow: hidden; background: color-mix(in srgb, var(--raised) 92%, transparent);
