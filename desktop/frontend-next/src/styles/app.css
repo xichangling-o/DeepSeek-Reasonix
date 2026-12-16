@@ -1381,7 +1381,7 @@
      few content lines beneath. */
   .shot[data-kind] {
     position: relative; flex-direction: column; align-items: stretch; gap: 0; box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent), 0 5px 12px -6px color-mix(in srgb, var(--text) 26%, transparent);
-    width: 60px; height: 72px; max-width: none; padding: 0; overflow: visible; border-radius: var(--r-md); border-color: color-mix(in srgb, var(--text) 26%, var(--border));
+    width: 60px; height: 72px; max-width: none; padding: 0; overflow: visible; border-radius: var(--r-md); border-color: color-mix(in srgb, var(--text) 34%, var(--border));
   }
   .shot[data-kind="doc"] { padding: 6px 7px }
   .shot[data-kind]:hover { border-color: color-mix(in srgb, var(--net) 40%, var(--border)) }
@@ -1431,7 +1431,7 @@
   .shot .why { max-width: 34ch; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; font: var(--w-reg) var(--fs-micro)/1.45 var(--ui); color: var(--err-ink); overflow-wrap: anywhere }
   .shot .retry:hover { text-decoration: underline; text-underline-offset: 2px }
   .shot .x {
-    width: 22px; height: 22px; flex: none; border: 0; border-radius: var(--r-sm); cursor: pointer;
+    width: 22px; height: 22px; flex: none; border: 0; padding: 0; border-radius: var(--r-sm); cursor: pointer;
     background: transparent; color: var(--ghost); font: var(--w-reg) var(--fs-ui)/1 var(--mono); display: grid; place-items: center; transition: color var(--m-line), background var(--m-line);
   }
   .shot .x:hover { color: var(--err); background: color-mix(in srgb, var(--err) 12%, transparent) }
