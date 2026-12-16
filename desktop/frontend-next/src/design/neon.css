@@ -1,13 +1,12 @@
 /* 暗夜霓虹辉光层：网格底层 + 小元素辉光。全部静态绘制，无 backdrop-filter。 */
 html::after {
-  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(1100px 420px at 26% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 62%),
     linear-gradient(color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px);
   background-size: auto, 44px 44px, 44px 44px;
 }
-.app { position: relative; z-index: 1; }
 .chrome, .rail, .main, .pane, .pbody, .pviews, .panebar { background: transparent; }
 
 .studio-new-task {
