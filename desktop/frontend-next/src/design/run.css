@@ -1,0 +1,45 @@
+/* 运行分析霓虹层：指标卡、时间分布、信号轨、活动回合。静态绘制。 */
+.run-kpis > div {
+  border: 1px solid var(--hair);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  padding: 10px 14px;
+}
+.run-kpis strong { font: var(--w-semi) var(--fs-title) var(--mono); font-variant-numeric: tabular-nums; }
+.run-kpis em { color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); font-style: normal; }
+
+.run-budget-bar {
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--overlay);
+  overflow: hidden;
+}
+.run-budget-bar > i > span { font: var(--w-med) var(--fs-micro) var(--mono); }
+
+.run-signal-track { border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--face-code); }
+.run-signal-line button > b {
+  padding: 1px 7px; border-radius: var(--r-pill);
+  background: var(--accent); color: var(--accent-fg);
+  font: var(--w-med) var(--fs-micro) var(--mono);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.run-signal-line button > i { box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 40%, transparent); }
+
+.run-axis {
+  display: flex; justify-content: space-between;
+  padding: 0 0 4px; color: var(--faint);
+  font: var(--w-reg) var(--fs-micro) var(--mono); font-variant-numeric: tabular-nums;
+}
+.run-round-track {
+  background-image: linear-gradient(to right, var(--hair) 1px, transparent 1px);
+  background-size: 10% 100%;
+}
+.run-rounds li > button:hover { background: var(--tint-weak, rgb(127 127 127 / .06)); }
+.run-rounds .run-round-copy b { font: var(--w-med) var(--fs-meta) var(--mono); }
+.run-rounds .run-round-id { font: var(--w-med) var(--fs-micro) var(--mono); color: var(--faint); }
+
+.run-inspect {
+  border-color: var(--border);
+  border-radius: var(--r-md);
+  background: var(--raised);
+}

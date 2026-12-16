@@ -378,7 +378,7 @@
 .prefs-card > .grp[data-inline] > .grp-items { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
 .usage .utiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .usage .utile-paid .v { font-size: calc(26px * var(--fs-scale, 1)); }
-.usage .ucharts { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.usage .ucharts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 @container prefsmain (max-width: 900px) { .usage .ucharts, .usage .utiles { grid-template-columns: minmax(0, 1fr); } }
 .prefs-sheet[data-solo="usage"] #set-usage > :is(.grp-hd, .hint, .apply) { display: none; }
 .grp[data-setting="market"], .grp[data-setting="market"]:hover { margin: 0; padding: 4px 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -455,7 +455,12 @@
 .prefs-pagetitle > .usual { margin: 0; color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
 .srow-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .srow-meta > .apply:not([data-usual]) { display: none; }
-.usage .ucharts-spend { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.usage .ucharts-spend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; min-width: 0; }
+.usage .uspend-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+.usage .ucur { padding: 1px 8px; border-radius: var(--r-pill); background: var(--accent-wash); color: var(--accent-ink); font: var(--w-med) var(--fs-micro)/1.4 var(--mono); }
+.usage .utile-paid .ucost { display: flex; flex-direction: column; gap: 3px; }
+.usage .utile-paid .ucost-row { display: inline-flex; align-items: baseline; gap: 8px; font: var(--w-semi) calc(21px * var(--fs-scale, 1)) var(--mono); font-variant-numeric: tabular-nums; }
+.usage .utile-paid .ucost-cur { font: var(--w-med) var(--fs-micro)/1.4 var(--mono); }
 .usage .utable th { font: var(--w-med) var(--fs-micro) var(--ui); }
 .usage .utable th, .usage .utable td { padding-block: 9px; }
 .ext-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-md); color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }

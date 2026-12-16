@@ -308,7 +308,17 @@ export function Usage({ port }: { port: AgentPort }) {
               provider and priced its call. One fallback-priced or unpriced row
               and the label needs the caveat. */}
           <div className="k">{report.costEstimated || report.costIncomplete ? t("usage.spend_2") : t("usage.paid")}</div>
-          <div className="v">{moneyList(report.cost)}</div>
+          <div className="v ucost">
+            {report.cost?.length
+              ? report.cost.map((m) => (
+                  <span className="ucost-row" key={m.currency}>
+                    <i className="ucost-cur">{m.currency}</i>
+                    {money(Number(m.amount), m.currency)}
+                  </span>
+                ))
+              : "—"}
+          </div>
+          {report.cost && report.cost.length > 1 && <div className="m">{t("usage.per_currency_note")}</div>}
           {report.estimateCost?.length ? <div className="m uest">{t("usage.api_priced_estimate")} {moneyList(report.estimateCost)} · {t("usage.subscription_use_priced_at_api_2")}</div> : null}
           {pricedFrom && <div className="m">{t("usage.from_day_n_days_recorded", { day: pricedFrom.slice(5), n: priced.length })}</div>}
           {report.costEstimated && <div className="m">{t("usage.includes_estimates")}</div>}
@@ -336,27 +346,28 @@ export function Usage({ port }: { port: AgentPort }) {
 
       {/* One chart per currency, for the same reason tokens and money get their
           own: two currencies do not share an axis either, and the panel keeping
-          them apart everywhere else would be undone by one merged plot. */}
+          them apart everywhere else would be undone by one merged plot. The
+          currencies-are-separate-spends note lives once above the group. */}
       <div className="ucharts-spend">
-      {currencies.map((code, at) => (
-        <section className="ucard" key={code}>
-          <div className="ucard-h"><h3>{hourView ? t("usage.hourly_spend") : t("usage.daily_spend")}</h3><span className="hint">{code}</span></div>
-          <p className="ucard-s">{t("usage.drawn_apart_from_usage_different")}</p>
-          <UsageStack single
-            points={(hourView
-              ? visibleHours.map((h) => ({ key: h.hour, axis: h.hour, tip: h.hour, value: Number(h.cost?.find((c) => c.currency === code)?.amount ?? 0) }))
-              : priced.filter((d) => d.cost?.some((c) => c.currency === code)).map((d) => ({ key: d.day, axis: d.day.slice(5), tip: d.day, value: Number(d.cost?.find((c) => c.currency === code)?.amount ?? 0) })))
-              .map((p) => ({ key: p.key, axis: p.axis, tip: p.tip, hit: p.value, miss: 0, total: p.value }))}
-            label={(v) => money(v, code)}
-            aria={hourView ? t("usage.hourly_spend") : t("usage.daily_spend")}
-          />
-          {at === currencies.length - 1 && unpricedDays > 0 && (
-            <div className="unote">
-              {t("usage.n_more_days_have_usage", { n: unpricedDays })}
-            </div>
-          )}
-        </section>
-      ))}
+        <p className="ucard-s uspend-note">{t("usage.spend_group_note")}</p>
+        {currencies.map((code) => (
+          <section className="ucard" key={code}>
+            <div className="ucard-h"><h3>{hourView ? t("usage.hourly_spend") : t("usage.daily_spend")}</h3><span className="hint ucur">{code}</span></div>
+            <UsageStack single
+              points={(hourView
+                ? visibleHours.map((h) => ({ key: h.hour, axis: h.hour, tip: h.hour, value: Number(h.cost?.find((c) => c.currency === code)?.amount ?? 0) }))
+                : priced.filter((d) => d.cost?.some((c) => c.currency === code)).map((d) => ({ key: d.day, axis: d.day.slice(5), tip: d.day, value: Number(d.cost?.find((c) => c.currency === code)?.amount ?? 0) })))
+                .map((p) => ({ key: p.key, axis: p.axis, tip: p.tip, hit: p.value, miss: 0, total: p.value }))}
+              label={(v) => money(v, code)}
+              aria={hourView ? t("usage.hourly_spend") : t("usage.daily_spend")}
+            />
+            {unpricedDays > 0 && (
+              <div className="unote">
+                {t("usage.n_more_days_have_usage", { n: unpricedDays })}
+              </div>
+            )}
+          </section>
+        ))}
       </div>
       </div>
 

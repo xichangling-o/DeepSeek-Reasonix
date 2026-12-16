@@ -165,7 +165,7 @@ export function RunAnalysis({ rows, availability, onSave, onBack }: {
       </header>
 
       <section className="run-kpis" aria-label={t("panels.run_summary")}>
-        <div><small>{t("panels.total_time")}</small><strong>{seconds(span * 1000, span < 10 ? 1 : 0)}</strong><em>span</em></div>
+        <div><small>{t("panels.total_time")}</small><strong>{seconds(span * 1000, span < 10 ? 1 : 0)}</strong><em>{t("panels.wall_clock_span")}</em></div>
         <div><small>{t("panels.model_p95")}</small><strong>{rounds.length ? seconds(percentile(rounds.map((r) => r.dur ?? 0), .95) * 1000, 1) : "—"}</strong><em>{t("panels.n_rounds", { n: rounds.length })}</em></div>
         <div><small>{t("panels.tool_time")}</small><strong>{seconds(totals.tool * 1000, totals.tool < 10 ? 1 : 0)}</strong><em>{t("panels.n_calls", { n: tools.length })}</em></div>
         <div><small>{t("panels.parallel_saving")}</small><strong>{seconds(parallel * 1000, parallel < 10 ? 1 : 0)}</strong><em>{t("panels.activity_time_minus_wall_time")}</em></div>
@@ -236,6 +236,9 @@ export function RunAnalysis({ rows, availability, onSave, onBack }: {
 
       <section className="run-rounds">
         <div className="run-section-head"><b>{t("panels.activity_rounds")}</b><span>{t("panels.select_a_row_to_inspect")}</span></div>
+        <div className="run-axis" aria-hidden="true">
+          {[0, .25, .5, .75, 1].map((f) => <span key={f}>{seconds(span * f * 1000, span < 10 ? 1 : 0)}</span>)}
+        </div>
         <ol>
           {activities.map((row, index) => {
             const start = (row.at / Math.max(span, 1)) * 100;
