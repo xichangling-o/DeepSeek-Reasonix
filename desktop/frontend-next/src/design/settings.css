@@ -470,7 +470,7 @@
 .usage .udonut-legend span { color: var(--ink); flex: 1; min-width: 0; white-space: nowrap; }
 .usage .udonut-legend b { font: var(--w-med) var(--fs-meta) var(--mono); font-variant-numeric: tabular-nums; }
 .usage .udonut-legend em { color: var(--muted); font: var(--fs-micro) var(--mono); font-style: normal; width: 46px; text-align: right; }
-.usage .uheat-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 3px; justify-content: start; padding: 6px 0; }
+.usage .uheat-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 3px; justify-content: start; padding: 6px 0; overflow-x: auto; max-width: 100%; }
 .usage .uheat-grid i { width: 13px; height: 13px; border-radius: 3px; background: var(--overlay); }
 .usage .uheat-grid i[data-l="1"] { background: color-mix(in srgb, var(--accent) 22%, var(--overlay)); }
 .usage .uheat-grid i[data-l="2"] { background: color-mix(in srgb, var(--accent) 45%, var(--overlay)); }

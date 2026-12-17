@@ -392,7 +392,7 @@ export function Usage({ port }: { port: AgentPort }) {
       </div>
 
       <div className="udonuts">
-        {report.composition?.length ? <UsageDonut parts={report.composition} total={report.tokens || 1} /> : null}
+        {report.composition?.length ? <UsageDonut parts={report.composition} /> : null}
         <UsageHeatmap days={report.daily} />
       </div>
 
@@ -420,9 +420,12 @@ const DONUT_META: Record<string, { label: string; color: string }> = {
   reasoning: { label: "usage.composition_reasoning", color: "color-mix(in srgb, var(--accent) 55%, var(--ok))" },
 };
 
-function UsageDonut({ parts, total }: { parts: { key: string; tokens: number }[]; total: number }) {
+function UsageDonut({ parts }: { parts: { key: string; tokens: number }[] }) {
   const R = 34;
   const C = 2 * Math.PI * R;
+  // The ring closes on the accounted sum, not the provider total: the parts
+  // are the non-overlapping slices, so percentages here sum to 100%.
+  const total = parts.reduce((s, p) => s + p.tokens, 0) || 1;
   let offset = 0;
   return (
     <section className="ucard udonut">

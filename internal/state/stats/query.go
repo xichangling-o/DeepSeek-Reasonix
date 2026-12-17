@@ -68,6 +68,12 @@ type UsagePart struct {
 }
 
 func compositionParts(cacheHit, cacheMiss, completion, reasoning int64) []UsagePart {
+	// Provider accounting nests reasoning inside completion (output tokens
+	// include the thinking part), so the raw pair double counts. The slice for
+	// the visible reply is what remains once reasoning is carved out.
+	if reasoning > 0 && completion > reasoning {
+		completion -= reasoning
+	}
 	all := []UsagePart{
 		{Key: "cache_hit", Tokens: cacheHit},
 		{Key: "cache_miss", Tokens: cacheMiss},
