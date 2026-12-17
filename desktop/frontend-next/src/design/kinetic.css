@@ -31,11 +31,13 @@
 .kbtn[data-icon-only]:hover:not(:disabled) { transform: scale(1.08); }
 .kbtn[data-icon-only]:active:not(:disabled) { transform: scale(.9); }
 
-/* primary：霓虹渐变底 + 顶部光晕 + hover 外圈 halo */
+/* primary：蓝→紫双色调渐变（紫取系统已有的 --deleg），顶部光晕 + hover 外圈
+   halo + 一次扫光。渐变的色相游移让 CTA 读作「设计过的实体」，而不是一块
+   平涂蓝。 */
 :is(.kbtn, .act, .btn)[data-primary], .kbtn[data-variant="primary"] {
   overflow: hidden;
   border-color: transparent;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, var(--accent) 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in oklab, var(--accent) 55%, var(--deleg)) 100%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
   transition: background var(--m-line), color var(--m-line), transform var(--t-press), box-shadow var(--m-card);
 }
@@ -43,15 +45,34 @@
   z-index: -1;
   background: radial-gradient(130% 160% at 50% -10%, rgb(255 255 255 / .26), transparent 62%);
 }
+/* 扫光：hover 触发一次，transform 合成器路径。send 按钮的伪元素由 legacy
+   样式独占，这里避让。 */
+:is(.kbtn, .act, .btn)[data-primary]:not(.send)::before, .kbtn[data-variant="primary"]:not(.send)::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 42%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / .32), transparent);
+  transform: translateX(-160%) skewX(-16deg); pointer-events: none;
+}
+:is(.kbtn, .act, .btn)[data-primary]:not(.send):hover:not(:disabled)::before,
+.kbtn[data-variant="primary"]:not(.send):hover:not(:disabled)::before { animation: sheen .8s var(--ease-out); }
 :is(.kbtn, .act, .btn)[data-primary]:hover:not(:disabled), .kbtn[data-variant="primary"]:hover:not(:disabled) {
   border-color: transparent;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, var(--accent) 100%);
+  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in oklab, var(--accent) 55%, var(--deleg)) 100%);
   color: var(--accent-fg);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent),
     0 4px 18px -4px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 :is(.kbtn, .act, .btn)[data-primary]:disabled, .kbtn[data-variant="primary"]:disabled {
   box-shadow: none;
+}
+
+/* ---------- 实体按钮：材质化底（顶光 + 浮影）---------- */
+/* 中性材质回答「钟爱蓝色」：静态态是带顶光的实体按键，不是白板描边；
+   蓝色只留给交互反馈与 primary。primary 渐变同层级且优先级更高，必须显式
+   避让（:not([data-primary])），否则材质底会把它刷回白板。 */
+:is(.kbtn, .btn):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-primary]),
+.act:not(.ghost):not([data-variant="link"]):not([data-primary]) {
+  background: var(--raised);
+  box-shadow: var(--lit), 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 /* ---------- 分段控件：选中指示条弹簧生长 ---------- */
@@ -76,6 +97,8 @@
 /* ---------- 设置行操作 pill 与页内锚点（.spill）：同一霓虹语言 ---------- */
 .spill {
   position: relative; isolation: isolate;
+  background: var(--raised);
+  box-shadow: var(--lit), 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent);
   transition: background var(--m-line), border-color var(--m-line), color var(--m-line), transform var(--t-press);
 }
 .spill::after {
@@ -86,7 +109,6 @@
 .spill:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-  background: transparent;
 }
 .spill:hover:not(:disabled)::after { opacity: 1; }
 .spill:active:not(:disabled) { transform: translateY(1px) scale(.97); }
@@ -167,10 +189,19 @@
 @keyframes seg-in { from { opacity: 0; transform: scaleX(.55); } }
 @keyframes rowbar-in { from { transform: scaleY(0); } }
 @keyframes sw-squash { from { transform: translateX(15px) scaleX(1.3); } to { transform: translateX(15px) scale(1); } }
+@keyframes sheen { from { transform: translateX(-160%) skewX(-16deg); } to { transform: translateX(360%) skewX(-16deg); } }
+
+/* ---------- 区块标题条：蓝→紫渐变，装饰元素不再单色平涂 ---------- */
+.prefs-card > header h3::before,
+.prefs-card > .grp .grp-hd :is(h3, h4)::before {
+  background: linear-gradient(180deg, var(--accent), color-mix(in oklab, var(--accent) 55%, var(--deleg)));
+}
 
 /* ---------- 降级：跟随系统与全局效果开关 ---------- */
 @media (prefers-reduced-motion: reduce) {
-  :is(.kbtn, .act, .btn, .spill), :is(.kbtn, .act, .btn, .spill)::after, .seg button::before, .sw[aria-checked="true"] i,
+  :is(.kbtn, .act, .btn, .spill), :is(.kbtn, .act, .btn, .spill)::after,
+  :is(.kbtn, .act, .btn)[data-primary]:not(.send)::before, .kbtn[data-variant="primary"]:not(.send)::before,
+  .seg button::before, .sw[aria-checked="true"] i,
   .ns-veil, .ns-dlg, .ds-row, .ds-row::before, .usage :is(.utile, .ucard),
   .composition-row, .composition-row-icon, .composition-row-icon svg,
   .composition-builtin-card, .composition-builtin-select, .composition-builtin-footer button {
@@ -181,6 +212,8 @@
   :is(.kbtn, .btn):active:not(:disabled) { transform: none; }
 }
 :root[data-effects="reduced"] :is(.kbtn, .act, .btn, .spill), :root[data-effects="reduced"] :is(.kbtn, .act, .btn, .spill)::after,
+:root[data-effects="reduced"] :is(.kbtn, .act, .btn)[data-primary]:not(.send)::before,
+:root[data-effects="reduced"] .kbtn[data-variant="primary"]:not(.send)::before,
 :root[data-effects="reduced"] .seg button::before, :root[data-effects="reduced"] .sw[aria-checked="true"] i,
 :root[data-effects="reduced"] :is(.ns-veil, .ns-dlg), :root[data-effects="reduced"] .ds-row::before,
 :root[data-effects="reduced"] .usage :is(.utile, .ucard),
