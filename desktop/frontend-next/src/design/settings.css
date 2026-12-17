@@ -476,6 +476,17 @@
 .usage .uheat-grid i[data-l="2"] { background: color-mix(in srgb, var(--accent) 45%, var(--overlay)); }
 .usage .uheat-grid i[data-l="3"] { background: color-mix(in srgb, var(--accent) 70%, var(--overlay)); }
 .usage .uheat-grid i[data-l="4"] { background: var(--accent); }
+.usage .utitle { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.usage .utitle h2 { margin: 0; font: var(--w-semi) var(--fs-title) var(--ui); }
+.usage .ubalance { padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--hair); background: var(--raised); color: var(--ink); font: var(--w-med) var(--fs-meta) var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.usage .urow1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 14px; align-items: start; }
+.usage .urow1 .utiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.usage .uquad { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.usage .uph-note { margin: 18px 0; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.6 var(--ui); text-align: center; }
+.usage .uheat .uheat-grid { max-height: 120px; }
+@container prefsmain (max-width: 900px) {
+  .usage .urow1 { grid-template-columns: minmax(0, 1fr); }
+}
 .usage .utable th { font: var(--w-med) var(--fs-micro) var(--ui); }
 .usage .utable th, .usage .utable td { padding-block: 9px; }
 .ext-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-md); color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }

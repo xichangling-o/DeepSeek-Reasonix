@@ -4,7 +4,7 @@ import { usageCsv } from "./usagecsv";
 import { t } from "../i18n";
 import { count, money, tokens as fmtTokens } from "../i18n/format";
 import { reason } from "../i18n/kernel";
-import { DEFAULT_USAGE_DAYS, type AgentPort, type Money, type UsageDay, type UsageQuery, type UsageReport } from "../port/port";
+import { DEFAULT_USAGE_DAYS, type AgentPort, type Money, type UsageDay, type UsageQuery, type UsageReport, type WalletReading } from "../port/port";
 import { hostOf } from "./vendors";
 
 const RANGES: [number, string][] = [[7, "usage.n_7_days"], [30, "usage.n_30_days"], [365, "common.all"]];
@@ -138,7 +138,16 @@ export function Usage({ port }: { port: AgentPort }) {
   const [providerLabels, setProviderLabels] = useState<Record<string, string>>({});
   const [report, setReport] = useState<UsageReport | null>(null);
   const [displayCur, setDisplayCur] = useState("");
+  const [balance, setBalance] = useState<WalletReading | null>(null);
+  const [sessionCount, setSessionCount] = useState<number | null>(null);
   const [err, setErr] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    port.balance().then((b) => live && setBalance(b), () => {});
+    port.sessions().then((s) => live && setSessionCount(s.length), () => {});
+    return () => { live = false; };
+  }, [port]);
 
   useEffect(() => {
     let live = true;
@@ -268,6 +277,12 @@ export function Usage({ port }: { port: AgentPort }) {
   return (
     <div className="usage">
       <div className="uhead">
+        <div className="utitle">
+          <h2>{t("usage.title")}</h2>
+          {balance?.available && balance.display
+            ? <span className="ubalance" title={t("usage.wallet_balance")}>{balance.display}</span>
+            : null}
+        </div>
         <div className="uranges" role="group" aria-label={t("usage.time_range")}>
           <button type="button" data-action="usage.range.today" aria-pressed={range.kind === "today"} onClick={() => setRange({ kind: "today" })}>{t("usage.today")}</button>
           {RANGES.map(([n, lbl]) => (
@@ -321,6 +336,7 @@ export function Usage({ port }: { port: AgentPort }) {
       {err && <div className="uerr" role="alert">{err}</div>}
       {!report && !err && <div className="uwait">{t("usage.reading_the_records")}</div>}
       {report && <>
+      <div className="urow1">
       <div className="utiles">
         <div className="utile utile-paid">
           {/* "Paid" is only honest while every folded quote came from the
@@ -350,19 +366,21 @@ export function Usage({ port }: { port: AgentPort }) {
           )}
         </div>
         <div className="utile"><div className="k">{t("usage.input")}</div><div className="v">{fmtTokens(input)}</div>
-          <div className="m">{t("usage.cache_hit_rate_note", { rate: hitRate.toFixed(1) })}</div></div>
+          <div className="m">{t("usage.n_turns", { n: fmtTokens(report.turns) })}</div></div>
         <div className="utile"><div className="k">{t("usage.provider_reported_total")}</div><div className="v">{fmtTokens(report.tokens)}</div>
           <div className="m">{t("usage.total_includes_output")}</div></div>
         <div className="utile"><div className="k">{t("usage.requests")}</div><div className="v">{fmtTokens(report.requests)}</div>
-          <div className="m">{t("usage.n_turns", { n: fmtTokens(report.turns) })}</div>
           <div className="m">{t("usage.of_n_days_avg", { n: report.daily.length, avg: fmtTokens(report.active_days ? Math.round(report.requests / report.active_days) : 0) })}</div></div>
+        <div className="utile"><div className="k">{t("usage.sessions_tile")}</div><div className="v">{sessionCount ?? "—"}</div>
+          <div className="m">{t("usage.sessions_current_workspace")}</div></div>
+        <div className="utile"><div className="k">{t("usage.cache_hit_tile")}</div><div className="v">{hitRate.toFixed(1)}%</div>
+          <div className="m">{t("usage.cache_priced_note")}</div></div>
       </div>
-
-      <div className="ucharts">
-      <section className="ucard">
+      <section className="ucard ustack-card">
         <div className="ucard-h"><h3>{hourView ? t("usage.hourly_usage") : t("usage.daily_usage")}</h3><span className="hint">{hourView ? t("usage.hover_for_an_hour") : t("usage.hover_for_a_day")}</span></div>
         <UsageStack points={usagePoints} label={(v) => fmtTokens(Math.round(v))} aria={hourView ? t("usage.hourly_tokens") : t("usage.daily_tokens")} />
       </section>
+      </div>
 
       {/* One chart per currency, for the same reason tokens and money get their
           own: two currencies do not share an axis either, and the panel keeping
@@ -389,11 +407,17 @@ export function Usage({ port }: { port: AgentPort }) {
           </section>
         ))}
       </div>
-      </div>
 
       <div className="udonuts">
         {report.composition?.length ? <UsageDonut parts={report.composition} /> : null}
+        <UsagePlaceholder title={t("usage.timing_stats")} note={t("usage.awaiting_turn_records")} />
+      </div>
+
+      <div className="uquad">
         <UsageHeatmap days={report.daily} />
+        <UsagePlaceholder title={t("usage.skill_loads")} note={t("usage.awaiting_turn_records")} />
+        <UsagePlaceholder title={t("usage.tool_calls")} note={t("usage.awaiting_turn_records")} />
+        <UsagePlaceholder title={t("usage.command_execs")} note={t("usage.awaiting_turn_records")} />
       </div>
 
       <BreakdownTable rows={hourView ? hourRows : dayRows} hourly={hourView} />
@@ -474,6 +498,17 @@ function UsageHeatmap({ days }: { days: UsageDay[] }) {
           <i key={d.day} data-l={level(d.total)} title={`${d.day} · ${fmtTokens(d.total)} · ${count(d.requests)}`} />
         ))}
       </div>
+    </section>
+  );
+}
+
+// Panels whose aggregates live in turn records rather than usage stats render
+// as honest placeholders until the cross-store aggregation lands.
+function UsagePlaceholder({ title, note }: { title: string; note: string }) {
+  return (
+    <section className="ucard uph">
+      <div className="ucard-h"><h3>{title}</h3></div>
+      <p className="uph-note">{note}</p>
     </section>
   );
 }

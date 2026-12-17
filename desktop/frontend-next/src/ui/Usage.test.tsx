@@ -57,6 +57,8 @@ function makePort(over: Partial<AgentPort> = {}) {
     providers: vi.fn().mockResolvedValue([]),
     models: vi.fn().mockResolvedValue([]),
     displayCurrency: vi.fn().mockResolvedValue({ mode: "auto", path: "", unconverted: [] }),
+    balance: vi.fn().mockResolvedValue(null),
+    sessions: vi.fn().mockResolvedValue([]),
     ...over,
   } as unknown as AgentPort;
 }
@@ -67,7 +69,7 @@ afterEach(() => {
 });
 
 describe("the charts, as the Usage-Page board lays them out", () => {
-  it("keeps every currency's spend chart in one column beside the usage chart", async () => {
+  it("keeps every currency's spend chart as an equal card in its own row", async () => {
     const two: UsageReport = {
       ...REPORT,
       cost: [{ amount: "1.23", currency: "CNY" }, { amount: "0.01", currency: "USD" }],
@@ -75,9 +77,10 @@ describe("the charts, as the Usage-Page board lays them out", () => {
     };
     render(<Usage port={makePort({ usage: vi.fn().mockResolvedValue(two) })} />);
     await screen.findByRole("table", { name: t("usage.daily_details") });
-    const grid = document.querySelector(".ucharts")!;
-    expect([...grid.children].map((c) => c.className)).toEqual(["ucard", "ucharts-spend"]);
-    expect(grid.querySelectorAll(".ucharts-spend > .ucard")).toHaveLength(2);
+    const spend = document.querySelector(".ucharts-spend")!;
+    expect(spend.querySelectorAll(":scope > .ucard")).toHaveLength(2);
+    const row1 = document.querySelector(".urow1")!;
+    expect([...row1.children].map((c) => c.className)).toEqual(["utiles", "ucard ustack-card"]);
   });
 });
 
