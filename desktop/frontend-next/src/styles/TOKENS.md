@@ -90,8 +90,10 @@ Weights are 500 / 600 / 700 on every language (`--w-reg` / `--w-med` / `--w-semi
 The interface ships its own faces. On Windows it otherwise resolved to Segoe UI
 and Microsoft YaHei, neither of which carries a 500 or a 600: CSS then rounds
 `--w-reg` (500) down to 400 and `--w-med` (600) up to 700, collapsing three
-weights into two and thinning the body text. Both shipped files are variable, so
-every step exists on every platform. Licences sit beside them (both OFL 1.1).
+weights into two and thinning the body text.
+
+Both shipped files are variable, so every step exists on every platform.
+Licences sit beside them (both OFL 1.1).
 
 Reply-menu buttons use normal letter spacing, including copy controls portaled
 outside `.flow`. `perf/selection-menu.mjs` checks typography and copy/quote interactions.
@@ -107,9 +109,10 @@ advance is not a monospace cell. A mark that has to stand in the same column as
 
 `--mono` names the shipped Chinese face because terminal output and diffs carry
 Chinese and none of the monospaced faces has a Han glyph — the character fell
-through to whatever the OS picked, a serif on Windows. Alignment is unchanged: a
-Han glyph is 1em against a 0.6em Latin cell either way, so it was never a 2:1
-grid to break.
+through to whatever the OS picked, a serif on Windows.
+
+Alignment is unchanged: a Han glyph is 1em against a 0.6em Latin cell either
+way, so it was never a 2:1 grid to break.
 
 ## Surfaces
 
@@ -119,8 +122,14 @@ grid to break.
 - `--border` draws a static card and may stay quiet at 1.4:1. `--control-edge`
   draws the boundary of a control a pointer has to find, and owes 3:1 on every
   ground it sits on. One colour, one job: a card is decoration, a control is not.
-  The dark scheme still shares the card edge for a control, and has not been
-  brought to that rule yet.
+- The light scheme gives every control that edge (4.31:1 on the frame, 4.75:1
+  on the reading surface); the dark scheme still shares the card edge for a
+  control and has not been brought to that rule yet.
+- A control's own edge is the one its resting state draws. A hover tint, a
+  selected outline and a floating panel's own frame stay on `--border`: they are
+  not the boundary a pointer has to find.
+- `control-edge.test.ts` holds the list of controls still drawing their own
+  boundary with `--border` at zero, and names any that come back.
 - `--shadow-raised` is the depth under a raised surface. A white card on a pale
   ground is separated by its shadow, not by a highlight: the one-pixel specular
   edge that reads as material in dark reads as nothing on white.
@@ -129,9 +138,9 @@ grid to break.
   the accent: a palette that changes its accent must not repaint the graph paper.
 - `--float` / `--float-hi` exist apart from `--raised`. In dark, `--raised` and
   what it covers are nearly the same lightness, and a black shadow on a
-  near-black ground paints nothing, so a menu read as transparent. A floating
-  layer is one step lighter, carries an inner highlight, and throws a deeper,
-  wider shadow; all three together are what separate it.
+  near-black ground paints nothing, so a menu read as transparent.
+- A floating layer is one step lighter, carries an inner highlight, and throws a
+  deeper, wider shadow; all three together are what separate it.
 - `--face-sunk` and `--face-code` are two faces because machine output and a set
   listing are two things. One mix served both and stepped down from `--raised`
   while the column actually lays `--surface`: measured, the step came to 2.7 L
@@ -148,9 +157,10 @@ grid to break.
   fill. In dark the two coincide, because there the tint is darker than the hue.
 - The light `--accent` is an azure that carries its white `--accent-fg` at
   5.47:1 on the fill; `--accent-ink` is the reading value on `--accent-wash`
-  tints (6.87:1 on the wash). `--err` carries its own ink for the same reason:
-  a danger button borrowed `--accent-fg`, which held only while the two hues
-  happened to share a lightness.
+  tints (6.87:1 on the wash).
+- `--err` carries its own ink for the same reason: a danger button borrowed
+  `--accent-fg`, which held only while the two hues happened to share a
+  lightness.
 - Text takes the ink, never the base.
   - Light `--warn` clears the 3:1 graphic floor on the reading surface at
     3.51:1, and `--warn-ink` reads 5.62:1 on the surface.
@@ -161,9 +171,9 @@ grid to break.
   - `ink-text.test.ts` fails a bare hue as `color` outside its glyph list.
 - An ink is read on every tint it lands on, not only the lightest one. The
   light `--accent-ink` cleared the popover's own surface at 5.9:1 and the
-  selected row inside it — that same surface with 7% text mixed in — at 5.1,
-  above the line the rest of the scheme holds. The darkest surface an ink lands
-  on is the one that sets its value.
+  selected row inside it — that same surface with 7% text mixed in — at 5.1.
+- The darkest surface an ink lands on is the one that sets its value; that line
+  is the one the rest of the scheme holds.
 - One colour, one job. `accent` = needs you · `net` = running on its own ·
   `deleg` = delegated out · `ok` = succeeded · `warn` = allowed, with a cost ·
   `err` = broken or destructive · `ghost` = a neutral fact. `focus` is its own
@@ -240,10 +250,10 @@ of button only — a small one with the pill, a medium one with `--r-md`.
   action has just settled.
 - Motion describes a state transition, never an element's lifetime. Mount and
   remount are not causes. A live fact may enter once; replay and virtualization
-  do not replay motion. Navigation moves the containing view, not every child
-  mounted beneath it. Held by `src/ui/motion.test.tsx`, including against this
-  stylesheet, because the tempting rule and the correct one differ by a
-  selector.
+  do not replay motion.
+- Navigation moves the containing view, not every child mounted beneath it.
+  Held by `src/ui/motion.test.tsx`, including against this stylesheet, because
+  the tempting rule and the correct one differ by a selector.
 - Under reduced motion a press is still answered, but not by displacement. The
   wash stays: colour is not motion.
 
@@ -274,10 +284,10 @@ of button only — a small one with the pill, a medium one with `--r-md`.
   direction was right and its steps were too small to read as a change of
   speaker.
 - `--y-close` / `--close-h` are the close: what a card's last line sits above
-  the action that ends it, and how tall that action is. The close is one step
-  below `--y-line`, because an action belongs to the sentence it acts on rather
-  than standing apart from it; a card that ends must read as finished, not as
-  waiting for something that was never laid out.
+  the action that ends it, and how tall that action is.
+- The close is one step below `--y-line`, because an action belongs to the
+  sentence it acts on rather than standing apart from it; a card that ends must
+  read as finished, not as waiting for something that was never laid out.
 - That action is present for the whole life of the card. A control that appears
   only under a pointer is one nobody finds, and on touch it does not appear at
   all; it rests at `--muted` and comes forward on hover.
@@ -308,9 +318,10 @@ of button only — a small one with the pill, a medium one with `--r-md`.
 
 - The scale carried 24 sizes, 442 uses of them inside the four steps between 10
   and 11.5px. Half a pixel is not a level; it reads as nothing quite matching.
-  Six steps now, widening as they go. The floor is 11px: dense Han strokes lose
-  their counters there first, and AA's large-text exemption starts at 18.66px.
-  Above 24px is off the scale — a brand moment is one size for one thing.
+  Six steps now, widening as they go.
+- The floor is 11px: dense Han strokes lose their counters there first, and AA's
+  large-text exemption starts at 18.66px. Above 24px is off the scale — a brand
+  moment is one size for one thing.
 - `--read` is the conversation body's own size, separate from interface zoom, so
   "I cannot read this" adjusts one thing. The value here is the first-frame
   fallback; the real default is `look.ts`'s `readDefault()`.
@@ -372,9 +383,9 @@ of button only — a small one with the pill, a medium one with `--r-md`.
 - `settings-type.test.ts` holds the stylesheet to tokens, so a literal size or
   colour cannot be added to it.
 - The neutral ink the roles set on buttons would land on a primary action's
-  fill, where the component pairs `--accent-fg` with `--accent`; an enabled
-  `[data-primary]` button therefore keeps `--accent-fg` and carries its
-  `--accent` fill with it, so a container with no fill rule of its own never
+  fill, where the component pairs `--accent-fg` with `--accent`.
+- An enabled `[data-primary]` button therefore keeps `--accent-fg` and carries
+  its `--accent` fill with it, so a container with no fill rule of its own never
   shows light text on no fill. Nothing else is recoloured.
 
 ## Weight and contrast

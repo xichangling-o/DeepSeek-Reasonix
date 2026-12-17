@@ -47,7 +47,8 @@
 .studio-deckchip[data-failed] .studio-icon, .studio-deckchip[data-failed] b { color: currentColor; }
 .studio-deckchip { transition: background var(--m-line), color var(--m-line); }
 .studio-deckchip .agent-live { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--net); animation: agent-live 1.6s ease-out infinite; }
-@keyframes agent-live { 0% { box-shadow: 0 0 0 0 var(--net-wash); } 70% { box-shadow: 0 0 0 5px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+/* “活”的脉冲用 scale 走合成器；原 box-shadow 扩散每帧重算阴影。 */
+@keyframes agent-live { 50% { transform: scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .studio-deckchip .agent-live { animation: none; } }
 :root[data-effects="reduced"] .studio-deckchip .agent-live { animation: none; }
 

@@ -138,7 +138,7 @@
 }
 .fbk-reply[data-needs] { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }
 .fbk-reply textarea {
-  width: 100%; box-sizing: border-box; min-height: 72px; padding: 7px 10px; border: 1px solid var(--border);
+  width: 100%; box-sizing: border-box; min-height: 72px; padding: 7px 10px; border: 1px solid var(--control-edge);
   border-radius: var(--r-xs); background: var(--raised); color: var(--text); font: var(--w-reg) var(--fs-ui)/1.55 var(--ui); resize: vertical;
 }
 .fbk-reply textarea:focus { outline: 2px solid var(--focus); outline-offset: 1px; }

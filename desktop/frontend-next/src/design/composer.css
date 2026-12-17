@@ -1,7 +1,7 @@
 .compose {
   --pad-x: 0px; --pad-b: 0px;
   width: min(var(--column), calc(100% - var(--srail-w) - 42px)); max-width: none;
-  margin: 0 auto 35px; padding: 0;
+  margin: 0 auto 36px; padding: 0;
   border-radius: var(--r-lg); background: var(--compose-surface, var(--raised));
   box-shadow: 0 3px 12px rgb(25 30 25 / .07);
 }
@@ -31,7 +31,7 @@
 .compose > .composeaux:not(:empty) { margin: 6px 10px 0; }
 .compose > .composeaux:not(:empty) ~ .changedpill-row { margin-top: 4px; }
 .compose > .composeaux:has(> .rtbar.posturenote) { margin: 0; }
-.compose .rtbar.posturenote { flex-wrap: nowrap; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 7px 10px; border: 0; border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn-ink); font: var(--w-reg) var(--fs-meta)/1.2 var(--ui); }
+.compose .rtbar.posturenote { flex-wrap: nowrap; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 8px 10px; border: 0; border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn-ink); font: var(--w-reg) var(--fs-meta)/1.2 var(--ui); }
 .compose .rtbar.posturenote > .studio-icon { flex: none; width: 14px; height: 14px; margin: 0; }
 .compose .rtbar.posturenote .t { flex: 1; min-width: 0; overflow: hidden; font-weight: var(--w-reg); text-overflow: ellipsis; white-space: nowrap; }
 .compose .rtbar.posturenote button { flex: none; height: auto; margin: 0; padding: 0; border: 0; background: none; font: var(--w-semi) var(--fs-meta)/1.2 var(--ui); text-decoration: underline; white-space: nowrap; cursor: pointer; }
@@ -119,7 +119,7 @@
   .compose .studio-model-control { max-width: clamp(84px, 40cqw, 220px); }
 }
 .compose .studio-model-control { flex: none; min-width: 0; }
-.composer-menu.mode-menu { width: 300px; padding: 0 0 6px; border-color: var(--border); }
+.composer-menu.mode-menu { width: 300px; padding: 0 0 6px; border-color: var(--control-edge); }
 .mode-menu .mi.head { height: auto; padding: 12px 14px 8px; color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.3 var(--ui); }
 .mode-menu .mi.head .lb { color: var(--text); font: var(--w-semi) var(--fs-ui)/1.3 var(--ui); }
 .mode-menu .mi.head .rt { color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.3 var(--ui); }
@@ -217,18 +217,18 @@
 }
 .compose .btn.send:active:not(:disabled):not([data-running]) { transform: translateY(0) scale(.97); }
 
-/* 浅色主题：辉光语言失效（暗钮在亮底上），改用描边 + 暖调投影深度表达 */
+/* Light carries no glow: the ring is a border and the depth is a cool shadow. */
 :root[data-theme="light"] .compose:focus-within {
   box-shadow:
-    0 22px 56px -26px rgba(60,50,30,.35),
+    0 22px 56px -26px rgb(20 26 38 / .32),
     0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent),
-    0 10px 30px -18px rgba(60,50,30,.3);
+    0 10px 30px -18px rgb(20 26 38 / .26);
 }
 :root[data-theme="light"] .compose .btn.send:not(:disabled):not([data-running]) {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 86%, #fff 14%), var(--accent));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 5px 14px -5px rgba(60,50,30,.5);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 84%, #fff 16%), var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 6px 16px -5px rgb(20 26 38 / .42);
 }
 :root[data-theme="light"] .compose .btn.send:hover:not(:disabled):not([data-running]) {
   transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 9px 20px -6px rgba(60,50,30,.55);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.46), 0 10px 22px -6px rgb(20 26 38 / .5);
 }

@@ -19,7 +19,7 @@
 
 .activity-group { margin: 8px 0 0; padding: 0; border: 0; overflow: clip; }
 .activity-group > summary {
-  height: 26px; min-height: 26px; padding: 0 6px; margin: 0 -6px; gap: 7px; box-sizing: border-box; border-radius: var(--r-xs);
+  height: 26px; min-height: 26px; padding: 0 6px; margin: 0 -6px; gap: 8px; box-sizing: border-box; border-radius: var(--r-xs);
   background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-ui)/1 var(--ui);
 }
 .activity-group[open] > summary { background: var(--surface); border-bottom: 0; }
@@ -73,10 +73,11 @@
 .flow .md tbody tr:hover td { background: color-mix(in srgb, var(--text) 4.5%, transparent) }
 .think-sweep {
   background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--text) 50%, var(--muted) 60%, var(--muted) 100%);
-  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: think-sweep 1.6s linear infinite;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-@keyframes think-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+/* 思考标签的扫光是装饰：静态渐变表达“进行中”，背景位移动画会每帧重绘整段文字，
+   这里交给合成器外的静态绘制，一次 paint，零持续开销。 */
+/* 扫光段改为静态渐变：原 background-position 动画每帧重绘整段文字。 */
 .think-swap { display: inline-grid; }
 .think-swap > .think-label { grid-area: 1 / 1; }
 .think[data-settled] .think-label:not(.think-out) { animation: m-fade var(--t-card) var(--ease-out) both; }
@@ -111,11 +112,11 @@
 .activity-group:not([open], [data-failed]) .activity-title { display: none; }
 .activity-now {
   display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; font-weight: var(--w-reg); color: transparent;
-  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--text) 50%, var(--muted) 60%, var(--muted) 100%) 150% 0 / 250% 100%;
-  -webkit-background-clip: text; background-clip: text; animation: activity-shimmer 1.6s linear infinite;
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 40%, var(--text) 50%, var(--muted) 60%, var(--muted) 100%);
+  -webkit-background-clip: text; background-clip: text;
 }
 .activity-now .step-spin { display: none; }
-@keyframes activity-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+/* 活动进行中标签的渐变为静态绘制，一次 paint。 */
 .activity-now code { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--w-reg) var(--fs-meta)/1 var(--mono); }
 .activity-fill { flex: 1; }
 .activity-group > summary .activity-ok { color: var(--ok-ink); }

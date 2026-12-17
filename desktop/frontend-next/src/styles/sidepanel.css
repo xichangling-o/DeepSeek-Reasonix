@@ -25,7 +25,7 @@
 .sidecontent > footer { flex: none; display: grid; grid-template-columns: 1fr auto; gap: 6px; padding: 8px 12px 12px; border-top: 1px solid var(--border); }
 .sidecontent > footer .sidequote { grid-column: 1 / -1; justify-self: start; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; background: none; color: var(--muted); font: var(--w-med) var(--fs-meta)/1.5 var(--ui); cursor: pointer; }
 .sidecontent > footer .sidequote:hover { color: var(--text); background: var(--overlay); }
-.sidepanel textarea { resize: none; min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+.sidepanel textarea { resize: none; min-width: 0; padding: 6px 8px; border: 1px solid var(--control-edge); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
 .sidepanel textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .sidesend { padding: 0 12px; border: 1px solid var(--text); border-radius: var(--r-sm); background: var(--text); color: var(--surface); font: var(--w-med) var(--fs-meta)/1 var(--ui); cursor: pointer; }
 .sidesend:disabled { opacity: .45; cursor: default; }

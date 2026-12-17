@@ -7,10 +7,10 @@
     "commented-code": 0,
     "complexity": 641,
     "css-important": 127,
-    "css-size": 8846,
+    "css-size": 8808,
     "doc-language": 0,
     "doc-owner": 27,
-    "doc-prose": 1420,
+    "doc-prose": 1410,
     "error-text": 9,
     "essay": 2510,
     "file-size": 17828,
@@ -74,16 +74,15 @@
       "doc-prose": 108
     },
     "desktop/frontend-next/src/styles/TOKENS.md": {
-      "doc-owner": 1,
-      "doc-prose": 10
+      "doc-owner": 1
     },
     "desktop/frontend-next/src/styles/app.css": {
       "css-important": 24,
-      "css-size": 5250
+      "css-size": 5232
     },
     "desktop/frontend-next/src/styles/studio.css": {
       "css-important": 103,
-      "css-size": 3596
+      "css-size": 3576
     },
     "desktop/internal/winuninstall/registry_windows.go": {
       "essay": 1

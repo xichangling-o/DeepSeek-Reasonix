@@ -65,10 +65,12 @@
 }
 .srail-earlier:hover .srail-tip, .srail-earlier:focus-visible .srail-tip { opacity: 1; }
 
+/* 命中反馈用 transform/opacity：box-shadow 动画每帧重算阴影。 */
 .flow .call[data-k="me"][data-hit] .out .txt { animation: srail-flash 900ms ease; }
 @keyframes srail-flash {
-  30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--net) 45%, transparent); }
-  100% { box-shadow: 0 0 0 0 transparent; }
+  0% { transform: scale(.99); opacity: .55 }
+  40% { transform: none; opacity: 1 }
+  100% { transform: none; opacity: 1 }
 }
 
 @media (prefers-reduced-motion: reduce) {

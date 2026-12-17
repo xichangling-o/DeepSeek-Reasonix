@@ -35,8 +35,8 @@
 .effort-slider .es-track { position: relative; height: 28px; transition: --p var(--m-card); }
 .effort-slider .es-track[data-drag] { transition: none; }
 .effort-slider .es-line { position: absolute; top: 12px; right: 0; left: 0; height: 4px; border-radius: 2px; background: var(--border); }
-.effort-slider .es-fill { position: absolute; top: 12px; left: 0; width: calc(var(--p) * (100% - 28px) + 14px); height: 4px; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--brand) 0 10px, color-mix(in srgb, var(--brand) 60%, var(--text)) 10px 14px) 0 0 / 14px 100%; animation: es-flow 1.6s linear infinite; }
-.effort-slider .es-tick { position: absolute; top: 9px; left: calc(14px + var(--k) * (100% - 28px)); box-sizing: border-box; width: 10px; height: 10px; margin-left: -5px; border: 2px solid var(--border); border-radius: 50%; background: var(--overlay); pointer-events: none; transition: background var(--m-line), border-color var(--m-line); }
+.effort-slider .es-fill { position: absolute; top: 12px; left: 0; width: calc(var(--p) * (100% - 28px) + 14px); height: 4px; border-radius: 2px; background: repeating-linear-gradient(90deg, var(--brand) 0 10px, color-mix(in srgb, var(--brand) 60%, var(--text)) 10px 14px) 0 0 / 14px 100%; }
+.effort-slider .es-tick { position: absolute; top: 9px; left: calc(14px + var(--k) * (100% - 28px)); box-sizing: border-box; width: 10px; height: 10px; margin-left: -5px; border: 2px solid var(--control-edge); border-radius: 50%; background: var(--overlay); pointer-events: none; transition: background var(--m-line), border-color var(--m-line); }
 .effort-slider .es-tick[data-on] { border-color: var(--brand); background: var(--brand); }
 .effort-slider .es-thumb { position: absolute; z-index: 2; top: 0; left: calc(var(--p) * (100% - 28px)); box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--brand); border-radius: 50%; background: var(--raised); box-shadow: 0 1px 3px rgb(0 0 0 / .25); pointer-events: none; }
 .effort-slider .es-r { width: 14px; height: 14px; fill: none; stroke: var(--brand); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -49,10 +49,7 @@
 .effort-slider .es-mark { position: absolute; top: 0; left: calc(14px + var(--k) * (100% - 28px)); transform: translateX(-50%); color: var(--faint); font: var(--w-reg) var(--fs-micro)/1 var(--ui); white-space: nowrap; transition: color var(--m-line); }
 .effort-slider .es-mark[data-on] { color: var(--text); font-weight: var(--w-med); }
 
-@keyframes es-flow { to { background-position-x: 14px; } }
-@media (prefers-reduced-motion: reduce) { .effort-slider .es-fill { animation: none; } .effort-slider .es-track { transition: none; } }
-:root[data-effects="reduced"] .effort-slider .es-fill { animation: none; }
-
 @keyframes sheet-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .effort-slider .es-track { transition: none; } }
 @media (prefers-reduced-motion: reduce) { [data-fold~="phone"] .composer-menu.studio-model-menu.menu-sheet { animation: none; } }
 :root[data-effects="reduced"][data-fold~="phone"] .composer-menu.studio-model-menu.menu-sheet { animation: none; }

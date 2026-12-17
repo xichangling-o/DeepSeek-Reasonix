@@ -146,7 +146,7 @@
 }
 .composition-builtin-card[data-selected] {
   background: color-mix(in srgb, var(--accent) 5%, var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--control-edge));
 }
 .composition-builtin-select { transition: background var(--m-line); }
 .composition-builtin-select:hover { background: transparent; }
@@ -191,10 +191,10 @@
 @keyframes sw-squash { from { transform: translateX(15px) scaleX(1.3); } to { transform: translateX(15px) scale(1); } }
 @keyframes sheen { from { transform: translateX(-160%) skewX(-16deg); } to { transform: translateX(360%) skewX(-16deg); } }
 
-/* ---------- 区块标题条：蓝→紫渐变，装饰元素不再单色平涂 ---------- */
+/* ---------- 区块标题条：实色 accent 细条，装饰不再色相游移 ---------- */
 .prefs-card > header h3::before,
 .prefs-card > .grp .grp-hd :is(h3, h4)::before {
-  background: linear-gradient(180deg, var(--accent), color-mix(in oklab, var(--accent) 55%, var(--deleg)));
+  background: var(--accent);
 }
 
 /* ---------- 降级：跟随系统与全局效果开关 ---------- */

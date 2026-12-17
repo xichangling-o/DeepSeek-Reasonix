@@ -102,11 +102,12 @@ describe("the reasoning depth line", () => {
     expect(fill).toMatch(/var\(--brand\)/);
   });
 
-  it("carries a current along the filled part toward the thumb, and holds still under reduced motion", () => {
-    expect(track(".effort-slider .es-fill")).toMatch(/animation:\s*es-flow [\d.]+s linear infinite/);
-    expect(css).toMatch(/@keyframes es-flow\s*\{[^}]*background-position-x:\s*\d+px/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\)[^@]*\.es-fill[^{]*\{[^}]*animation:\s*none/);
-    expect(css).toMatch(/:root\[data-effects="reduced"\] \.effort-slider \.es-fill[^{]*\{[^}]*animation:\s*none/);
+  it("draws the current statically along the filled part, with no looping paint", () => {
+    const fill = track(".effort-slider .es-fill");
+    expect(fill).not.toMatch(/animation:/);
+    expect(fill).toMatch(/background:.*repeating-linear-gradient/);
+    expect(css).not.toMatch(/@keyframes es-flow/);
+    expect(css).not.toMatch(/animation:\s*es-flow/);
   });
 
   it("marks every level with a node: hollow ahead of the thumb, solid once passed", () => {

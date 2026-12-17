@@ -55,7 +55,7 @@
     --page: #EDEEF0; --surface: #F8F9FA;
     --raised: #FFFFFF; --overlay: #E9EBEE;
     --border: #D5D9DE; --hair: #E4E7EA;
-    --control-edge: #7E858F;
+    --control-edge: #68707B;
     --shadow-raised: 0 1px 1px rgb(20 26 38 / .05), 0 10px 26px -20px rgb(20 26 38 / .3);
 
     --float: #FFFFFF; --float-hi: #F1F3F5;
@@ -83,7 +83,7 @@
     --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.5 10.5 8 6 12.5'/%3E%3C/svg%3E");
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
     --grain-a: .026;
-  --grid-ink: rgb(21 24 29 / .045);
+  --grid-ink: rgb(21 24 29 / .09);
     --focus: #1B5CF0;
     --link: var(--accent); --brand: var(--accent); --brand-wash: var(--accent-wash);
     --halo: var(--accent); --label-agent: var(--deleg); --label-agent-wash: var(--deleg-wash);
@@ -194,7 +194,7 @@
     --page: #EDEEF0; --surface: #F8F9FA;
     --raised: #FFFFFF; --overlay: #E9EBEE;
     --border: #D5D9DE; --hair: #E4E7EA;
-    --control-edge: #7E858F;
+    --control-edge: #68707B;
     --shadow-raised: 0 1px 1px rgb(20 26 38 / .05), 0 10px 26px -20px rgb(20 26 38 / .3);
     --accent: #1B5CF0; --accent-fg: #FFFFFF; --accent-wash: #E6EEFD;
     --net: #0090B8; --net-wash: #E0F3F9;

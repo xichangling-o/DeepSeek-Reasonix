@@ -48,17 +48,17 @@ html::after {
    of tints rather than one wash of the accent. */
 html[data-theme="light"]::after {
   background:
-    radial-gradient(1200px 440px at 18% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 62%),
-    radial-gradient(900px 340px at 96% 4%, color-mix(in srgb, var(--net) 7%, transparent), transparent 64%),
+    radial-gradient(1200px 440px at 18% -10%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 62%),
+    radial-gradient(900px 340px at 96% 4%, color-mix(in srgb, var(--net) 11%, transparent), transparent 64%),
     linear-gradient(var(--grid-ink) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-ink) 1px, transparent 1px);
   background-size: auto, auto, 44px 44px, 44px 44px;
 }
 :root[data-theme="light"] .studio-new-task {
-  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 13%, transparent), color-mix(in srgb, var(--accent) 6%, transparent));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent), 0 4px 14px -4px color-mix(in srgb, var(--accent) 30%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 9%, transparent));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent), 0 6px 18px -6px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 :root[data-theme="light"] .sessrow.ds-row[data-on], :root[data-theme="light"] .ds-row[data-on] {
-  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
 }

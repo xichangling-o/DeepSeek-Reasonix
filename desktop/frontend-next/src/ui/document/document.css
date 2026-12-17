@@ -16,7 +16,7 @@
 .document-controls button, .document-controls select {
   color: var(--text);
   background: var(--raised);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-edge);
   padding: 4px 8px;
   border-radius: 6px;
 }
@@ -89,7 +89,7 @@
 .pdf-back { transform: scaleX(-1); }
 .pdf-count { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font: var(--w-med) var(--fs-meta) var(--ui); font-variant-numeric: tabular-nums; }
 .pdf-count input {
-  width: 32px; height: 24px; padding: 0; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--r-xs);
+  width: 32px; height: 24px; padding: 0; box-sizing: border-box; border: 1px solid var(--control-edge); border-radius: var(--r-xs);
   background: var(--surface); color: var(--text); font: inherit; text-align: center;
 }
 .pdf-fill { flex: 1; }
@@ -108,7 +108,7 @@
 .pdf-fail > .studio-icon { flex: none; width: 16px; height: 16px; color: var(--warn-ink); }
 .pdf-fail > span { flex: 1; min-width: 0; }
 .pdf-fail > button {
-  flex: none; height: 32px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--r-sm);
+  flex: none; height: 32px; padding: 0 14px; border: 1px solid var(--control-edge); border-radius: var(--r-sm);
   background: var(--raised); color: var(--text); font: var(--w-med) var(--fs-ui) var(--ui); white-space: nowrap; cursor: pointer;
 }
 .office-head {
