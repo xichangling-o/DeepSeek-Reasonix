@@ -102,7 +102,7 @@
   flex: none; gap: 8px; padding: 12px 22px 14px; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none;
 }
 .fbk-detail > .fbk-hint { margin: 0; padding: 12px 22px 14px; border-top: 1px solid var(--hair); }
-.fbk-reply-box { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); }
+.fbk-reply-box { border: 1px solid var(--control-edge); border-radius: var(--r-md); background: var(--raised); }
 .fbk-reply-box:focus-within { border-color: var(--focus); }
 .fbk-reply .fbk-reply-box textarea { min-height: 52px; padding: 10px 12px; border: 0; background: none; resize: none; }
 .fbk-reply .fbk-reply-box textarea:focus { outline: none; }
@@ -146,7 +146,7 @@
 .fbs-link:hover:not(:disabled) { color: var(--text); }
 .fbs-link:disabled { color: var(--faint); cursor: default; }
 .fbs-body, .fbs-input {
-  box-sizing: border-box; width: 100%; border: 1px solid var(--border); border-radius: var(--r-md);
+  box-sizing: border-box; width: 100%; border: 1px solid var(--control-edge); border-radius: var(--r-md);
   background: var(--raised); color: var(--text); font: var(--w-med) var(--fs-ui)/1.6 var(--ui); outline: none;
 }
 .fbs-body { min-height: 120px; padding: 10px 12px; resize: vertical; }

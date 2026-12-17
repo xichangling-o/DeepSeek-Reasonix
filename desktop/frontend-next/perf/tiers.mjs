@@ -9,16 +9,16 @@ const INKS = Object.keys(STEPS);
 const GROUNDS = ["--page", "--surface", "--raised", "--overlay", "--float", "--float-hi"];
 const TIERS = ["soft", "normal", "strong"];
 const FLOOR = {
-  "light/normal": { "--text": 14.07, "--muted": 10.22, "--faint": 7.86 },
-  "light/strong": { "--text": 17.86, "--muted": 13.55, "--faint": 10.42 },
+  "light/normal": { "--text": 16.3, "--muted": 8.65, "--faint": 6.55 },
+  "light/strong": { "--text": 17.6, "--muted": 10.15, "--faint": 7.6 },
   "dark/normal": { "--text": 13.92, "--muted": 9.79, "--faint": 7.57 },
   "dark/strong": { "--text": 18.01, "--muted": 13.16, "--faint": 9.92 },
 };
 const SNAPSHOT = {
   light: {
-    "": ["#292b29", "#5e625c", "#666a63"],
-    normal: ["oklch(.245 .0218 85)", "oklch(.34 .0196 85)", "oklch(.405 .0196 85)"],
-    strong: ["oklch(.103 .0196 85)", "oklch(.26 .0184 85)", "oklch(.335 .0184 85)"],
+    "": ["#14171c", "#454b55", "#555d68"],
+    normal: ["oklch(17.3692% .011029 260.665)", "oklch(37.6159% .018486 260.687)", "oklch(44.0365% .020417 256.351)"],
+    strong: ["oklch(10.2692% .011029 260.665)", "oklch(33.6159% .018486 260.687)", "oklch(40.5365% .020417 256.351)"],
   },
   dark: {
     "": ["#e7e8e3", "#b4b7b0", "#8e9289"],
@@ -58,6 +58,22 @@ const measured = await page.evaluate(({ STEPS, INKS, GROUNDS, TIERS, SNAPSHOT })
     });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
+  // The reference a step is measured against has to carry an explicit hue. A
+  // relative colour takes the hue from a near-neutral source, where it is
+  // powerless, and the two no longer measure the same colour.
+  const oklchOf = (c) => {
+    const [r, g, b] = c.map((v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    return { l: L, c: Math.hypot(A, B), h: ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360 };
+  };
   const ratio = (a, b) => {
     const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
     return (hi + 0.05) / (lo + 0.05);
@@ -86,7 +102,9 @@ const measured = await page.evaluate(({ STEPS, INKS, GROUNDS, TIERS, SNAPSHOT })
       root.dataset.contrast = tier;
       for (const ink of INKS) {
         const by = k === 0 ? 0 : STEPS[ink][k - 1];
-        probe.style.color = by ? `oklch(from ${base[ink]} calc(l ${scheme === "light" ? "-" : "+"} ${(by / 100).toFixed(3)}) c h)` : base[ink];
+        const baseInk = oklchOf(rgb(base[ink]));
+        const source = `oklch(${baseInk.l} ${baseInk.c} ${baseInk.h})`;
+        probe.style.color = by ? `oklch(from ${source} calc(l ${scheme === "light" ? "-" : "+"} ${(by / 100).toFixed(3)}) c h)` : base[ink];
         const ref = rgb(getComputedStyle(probe).color);
         const got = rgb(read(ink));
         for (const g of GROUNDS) out[`${scheme}/${tier}/${ink}/${g}`] = { ref: ratio(ref, grounds[g]), base: ratio(rgb(base[ink]), grounds[g]), got: ratio(got, grounds[g]) };

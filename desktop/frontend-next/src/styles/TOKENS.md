@@ -47,12 +47,16 @@ and at every contrast step, so nothing paints differently until a pack sets one.
 
 | Pack key | Variable | Default | Job |
 | --- | --- | --- | --- |
-| `link` | `--link` | `--net` | Hyperlinks and URLs: `.md a`, `.fbk a`, `.lk`, `.hit-row .u` |
-| `brand` | `--brand` | `--net` | The product's own tint: toolbar icons, info notes, feedback status chips and the current step of their timeline, skill chips, the selected option and the open workspace's bar |
-| `halo` | `--halo` | `--net` | Hover and drag-over emphasis: card hover, screenshot hover, the reference-drop ring |
+| `link` | `--link` | `--accent` | Hyperlinks and URLs: `.md a`, `.fbk a`, `.lk`, `.hit-row .u` |
+| `brand` | `--brand` | `--accent` | The product's own tint: toolbar icons, info notes, feedback status chips and the current step of their timeline, skill chips, the selected option and the open workspace's bar |
+| `halo` | `--halo` | `--accent` | Hover and drag-over emphasis: card hover, screenshot hover, the reference-drop ring |
 | `labelAgent` | `--label-agent` | `--deleg` | An agent's name: `.who` labels and sub-agent chips |
-| derived | `--brand-wash` | `--net-wash` | Tint behind `brand`; a pack that sets `brand` derives it at 12% over its ground, as `--accent-wash` follows `accent` |
+| derived | `--brand-wash` | `--accent-wash` | Tint behind `brand`; a pack that sets `brand` derives it at 12% over its ground, as `--accent-wash` follows `accent` |
 | derived | `--label-agent-wash` | `--deleg-wash` | Tint behind `labelAgent`, derived the same way |
+
+- A decorative role reads the accent, not a status hue: a running agent is cyan,
+  and a cyan link would read as running. `--label-agent` is the exception,
+  because an agent's name is the delegated-out state itself.
 
 - `--halo` is not `--glow`: `--glow` is the running compose ring's own local
   variable, set to `--net` while a turn runs, and stays a status.
@@ -109,9 +113,20 @@ grid to break.
 
 ## Surfaces
 
-- Studio's default light palette separates the frame (`#F0F0ED`), reading
-  surface (`#FAFAF8`) and composer (`--raised`). Its composer uses a short
+- Studio's default light palette separates the frame (`#EDEEF0`), reading
+  surface (`#F8F9FA`) and composer (`--raised`). Its composer uses a short
   `--compose-shadow`; installed packs retain their existing surface recipe.
+- `--border` draws a static card and may stay quiet at 1.4:1. `--control-edge`
+  draws the boundary of a control a pointer has to find, and owes 3:1 on every
+  ground it sits on. One colour, one job: a card is decoration, a control is not.
+  The dark scheme still shares the card edge for a control, and has not been
+  brought to that rule yet.
+- `--shadow-raised` is the depth under a raised surface. A white card on a pale
+  ground is separated by its shadow, not by a highlight: the one-pixel specular
+  edge that reads as material in dark reads as nothing on white.
+- `--grid-ink` is the technical grid the neon layer draws under the window. It
+  is its own token because the grid is a measurement of the frame, not a tint of
+  the accent: a palette that changes its accent must not repaint the graph paper.
 - `--float` / `--float-hi` exist apart from `--raised`. In dark, `--raised` and
   what it covers are nearly the same lightness, and a black shadow on a
   near-black ground paints nothing, so a menu read as transparent. A floating
@@ -131,14 +146,14 @@ grid to break.
 - A hue used as a surface and as text on a tint of itself needs two values. The
   `*-ink` token is the reading value on a tint of the hue; the base stays the
   fill. In dark the two coincide, because there the tint is darker than the hue.
-  The light `--accent` is a mid blue that carries its white `--accent-fg` at
-  5.0:1 on the fill; `--accent-ink` is the reading value on `--accent-wash`
-  tints (5.25:1 on the wash). `--err` carries its own ink for the same reason:
+- The light `--accent` is an azure that carries its white `--accent-fg` at
+  5.47:1 on the fill; `--accent-ink` is the reading value on `--accent-wash`
+  tints (6.87:1 on the wash). `--err` carries its own ink for the same reason:
   a danger button borrowed `--accent-fg`, which held only while the two hues
   happened to share a lightness.
 - Text takes the ink, never the base.
-  - Light `--warn` clears the 3:1 graphic floor on white at 3.12:1, and
-    `--warn-ink` reads 5.2:1 on its wash.
+  - Light `--warn` clears the 3:1 graphic floor on the reading surface at
+    3.51:1, and `--warn-ink` reads 5.62:1 on the surface.
   - A label, count or note coloured `--warn`, `--ok` or `--err` uses
     `--warn-ink`, `--ok-ink` or `--err-ink`.
   - Borders, washes and glyph marks (status symbols, check ticks, hover icons)
@@ -386,27 +401,39 @@ of button only — a small one with the pill, a medium one with `--r-md`.
   Latin still holds, so the Chinese interface starts at medium.
 - The `heavy` tier steps further for Chinese, whose default is already the Latin
   bold tier, and stops at 700: above it a Han character's closed strokes fill in.
-- The proposed decision for #12019 retains **soft** as a lower-contrast built-in
-  body/muted palette. Unlike the previous contract, the body end now moves.
-- Unset, normal and strong remain unchanged. Pack-authored inks keep their
-  baseline for soft, as described under Theme packs.
+- The light scheme owns its ink ladder in one place. `tokens.css` states the
+  four inks and the contrast steps; the shell states no ink of its own, so a
+  step cannot change the theme by being outranked.
+- A step moves an ink's lightness and keeps its hue and chroma, so a reader who
+  picks a contrast step keeps the palette they were looking at. The built-in
+  steps are written out as oklch so the hue is a number a test can read.
+- Unset, normal and strong are three steps; soft lowers the body and the
+  secondary ink and leaves the quiet end where it is, because faint and ghost
+  are small text and owe AA.
 - Every text ink, including 10–11px faint/ghost, must clear 4.5:1 on its actual
   grounds; these sizes do not qualify for the large-text exemption. Applicable
   non-text graphics still need 3:1. No semantic colours or graphics are softened.
-- Faint/ghost keep the default AA floor: light is only 4.532:1 on `--overlay`,
-  dark only 4.504:1 on `--float-hi`. Softening them would fail AA despite passing
-  on page. `--ghost` equals `--faint` in every tier.
+- Faint/ghost keep the default AA floor: light is 5.578:1 on `--overlay`, and
+  `--ghost` equals `--faint` in every light step. Softening them would fail AA
+  despite passing on page.
 - Light soft previously made faint/ghost stronger than unset; it now preserves
   the actual default instead.
 - `perf/tiers.mjs` measures Chromium colours on page, surface, raised, overlay,
-  float and float-hi. It pins unset/normal/strong and requires softer body/muted,
-  stable faint/ghost, and AA. The higher tiers keep their stepped-palette floors.
+  float and float-hi. It pins unset/normal/strong and requires softer
+  body/muted, stable faint/ghost, and AA. The higher tiers keep their
+  stepped-palette floors.
+- A reference a step is measured against carries an explicit hue: a relative
+  colour takes the hue from a near-neutral source, where it is powerless, and
+  the two then measure different colours.
 - `perf/contrast.mjs` and `tools/contrast-sweep.mjs` also audit rendered text and
   composited grounds.
 - `prefers-contrast: more` is followed when the user has not chosen a tier.
   Light and dark are judged separately: a manual dark choice under a light
   system scheme would otherwise paint the light theme's dark body text onto a
   dark ground.
+- The dark scheme still states its ink ladder in two files, and its
+  `--ghost` differs from `--faint` in the stepped tiers. `perf/tiers.mjs` fails
+  on that today; the light scheme was brought to the contract first.
 
 ### Soft contrast decision measurements
 
@@ -416,11 +443,10 @@ These are small-text measurements, not large-text exemptions.
 
 | Scheme / tier | text | muted | faint | ghost |
 | --- | --- | --- | --- | --- |
-| Light / unset (unchanged) | 12.496 / 13.653 | 5.445 / 5.949 | 4.831 / 5.279 | 4.831 / 5.279 |
-| Light / previous soft | 12.496 / 13.653 | 7.695 / 8.407 | 5.815 / 6.353 | 5.815 / 6.353 |
-| Light / soft | 9.324 / 10.187 | 5.140 / 5.616 | 4.831 / 5.279 | 4.831 / 5.279 |
-| Light / normal (unchanged) | 14.198 / 15.513 | 10.316 / 11.271 | 7.933 / 8.668 | 7.933 / 8.668 |
-| Light / strong (unchanged) | 18.018 / 19.686 | 13.669 / 14.934 | 10.510 / 11.483 | 10.510 / 11.483 |
+| Light / unset | 15.473 / 17.041 | 7.567 / 8.333 | 5.739 / 6.321 | 5.739 / 6.321 |
+| Light / soft | 12.417 / 13.675 | 5.367 / 5.910 | 5.739 / 6.321 | 5.739 / 6.321 |
+| Light / normal | 16.373 / 18.032 | 8.760 / 9.648 | 6.673 / 7.349 | 6.673 / 7.349 |
+| Light / strong | 17.706 / 19.500 | 10.278 / 11.320 | 7.748 / 8.533 | 7.748 / 8.533 |
 | Dark / unset and previous soft | 14.730 / 14.314 | 8.934 / 8.682 | 5.722 / 5.560 | 5.722 / 5.560 |
 | Dark / soft | 10.822 / 10.516 | 7.411 / 7.202 | 5.722 / 5.560 | 5.722 / 5.560 |
 | Dark / normal (unchanged) | 16.125 / 15.670 | 10.065 / 9.781 | 7.565 / 7.352 | 7.565 / 7.352 |

@@ -69,10 +69,10 @@ describe("usage remains readable on a phone", () => {
     const darkChart = SHEET.match(/\[data-theme="dark"\]\s*\.usage\s*\{[^}]*--chart:\s*(#[0-9a-f]{6})/i)?.[1] ?? "";
     expect(lightChart).toBeTruthy();
     expect(darkChart).toBeTruthy();
-    expect(TOKENS).toContain("--hair: #DEE6F2");
+    expect(TOKENS).toContain("--hair: #E4E7EA");
     expect(TOKENS).toContain("--hair: #171E2C");
 
-    expect(minSourceContrast(lightChart, oklchToRgb(0.922, 0.0184, 258.4))).toBeGreaterThanOrEqual(3.5);
+    expect(minSourceContrast(lightChart, oklchToRgb(0.9265, 0.0052, 247.9))).toBeGreaterThanOrEqual(3.5);
     expect(minSourceContrast(darkChart, oklchToRgb(0.235, 0.0291, 263.8))).toBeGreaterThanOrEqual(4.5);
   });
 
