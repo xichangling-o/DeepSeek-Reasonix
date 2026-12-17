@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SHARED = ["m-fade", "m-card", "m-panel", "m-exit", "m-spin", "m-pulse"];
+const SHARED = ["m-fade", "m-card", "m-panel", "m-exit", "m-spin", "m-pulse", "m-spring"];
 
 const REGISTERED: Record<string, string> = {
   "step-in": "Think-Exec", "step-pop": "Think-Exec", "step-shake": "Think-Exec",
@@ -15,13 +15,14 @@ const REGISTERED: Record<string, string> = {
   "plan-spin-stem": "Chat-Plan", "plan-spin-bowl": "Chat-Plan", "plan-spin-leg": "Chat-Plan", "plan-open": "Chat-Plan", "plan-close": "Chat-Plan",
   "es-flow": "Chat-Composer", "sheet-up": "Chat-Composer", "ph-run": "Run-Phases",
   "workbench-tab-in": "WB-Frame", "workbench-live": "WB-Frame",
-  "srail-flash": "Sess-States", "srail-peek": "Sess-States", rowsweep: "Sess-States", "agent-live": "Subagent",
+  "srail-flash": "Sess-States", "srail-peek": "Sess-States", rowsweep: "Sess-States", "agent-live": "Subagent", "rowbar-in": "Sess-States",
   "sel-tools-in": "Chat-Reply", "sel-tools-under": "Chat-Reply",
   "compose-sweep": "Chat-Composer", sendsheen: "Chat-Composer", chromesweep: "Chat-Composer",
   "studio-io-up": "Chat-Composer", "studio-io-down": "Chat-Composer", "studio-io-tick": "Chat-Composer",
   "studio-r-run": "Run-Phases", trace: "Run-Phases", symdone: "Run-Phases",
   "studio-ambient-drift": "Spec-Color", drift1: "Spec-Color", drift2: "Spec-Color", drift3: "Spec-Color",
   flash: "Chat-Reply", landed: "Chat-Reply", hitmark: "Chat-Reply", hitglyph: "Chat-Reply", edgebump: "Msg-Rail", nudge: "Msg-Rail", bob: "Msg-Rail", chipfollow: "Msg-Rail",
+  "seg-in": "Set-Controls", "sw-squash": "Set-Controls", sheen: "Kinetic-Buttons",
 };
 
 function cssFiles(dir: string): string[] {
