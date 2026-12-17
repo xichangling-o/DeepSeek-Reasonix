@@ -4,3 +4,5 @@
 @keyframes m-exit { to { opacity: 0; transform: translateY(4px); } }
 @keyframes m-spin { to { transform: rotate(360deg); } }
 @keyframes m-pulse { 50% { opacity: .4; } }
+/* 居中弹层的弹簧入场：上浮 + 微缩放，交给 spring 缓动收尾。 */
+@keyframes m-spring { from { opacity: 0; transform: translateY(12px) scale(.965); } }

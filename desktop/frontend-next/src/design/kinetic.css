@@ -1,0 +1,112 @@
+/* 动效层：霓虹辉光深化（用户拍板方向）。
+   规格——只动 transform/opacity（合成器路径）；辉光走伪元素 opacity 渐显，
+   不过渡 box-shadow（primary 的外圈 halo 除外，hover 瞬时小面积绘制）；
+   无 backdrop-filter；keyframes 复用 motion.css 词汇；reduced-motion 全量降级。 */
+
+/* ---------- 按钮：抬升 + 辉光 + 弹簧按压 ---------- */
+/* 辉光层是通用伪元素：静止 opacity 0，hover 渐显，一次绘制纯合成。 */
+:is(.kbtn, .btn):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]),
+.act:not(.ghost):not([data-variant="link"]) {
+  position: relative;
+}
+:is(.kbtn, .btn):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only])::after,
+.act:not(.ghost):not([data-variant="link"])::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 150% at 50% -8%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 68%);
+  opacity: 0; transition: opacity var(--m-card);
+}
+
+/* 实体 CTA（.btn/.kbtn）hover 抬升 + 边框走霓虹色；紧凑 .act 只加辉光不动位移 */
+:is(.kbtn, .btn):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+:is(.kbtn, .btn):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):hover:not(:disabled)::after,
+.act:not(.ghost):not([data-variant="link"]):hover:not(:disabled)::after { opacity: 1; }
+:is(.kbtn, .btn):active:not(:disabled) { transform: translateY(1px) scale(.97); }
+
+/* 图标钮：弹性缩放代替位移 */
+.kbtn[data-icon-only]:hover:not(:disabled) { transform: scale(1.08); }
+.kbtn[data-icon-only]:active:not(:disabled) { transform: scale(.9); }
+
+/* primary：霓虹渐变底 + 顶部光晕 + hover 外圈 halo */
+:is(.kbtn, .act, .btn)[data-primary], .kbtn[data-variant="primary"] {
+  overflow: hidden;
+  border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, var(--accent) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: background var(--m-line), color var(--m-line), transform var(--t-press), box-shadow var(--m-card);
+}
+:is(.kbtn, .act, .btn)[data-primary]::after, .kbtn[data-variant="primary"]::after {
+  background: radial-gradient(130% 160% at 50% -10%, rgb(255 255 255 / .26), transparent 62%);
+}
+:is(.kbtn, .act, .btn)[data-primary]:hover:not(:disabled), .kbtn[data-variant="primary"]:hover:not(:disabled) {
+  border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, var(--accent) 100%);
+  color: var(--accent-fg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 4px 18px -4px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+:is(.kbtn, .act, .btn)[data-primary]:disabled, .kbtn[data-variant="primary"]:disabled {
+  box-shadow: none;
+}
+
+/* ---------- 分段控件：选中指示条弹簧生长 ---------- */
+/* 滑动 thumb 需要 15+ 个调用点逐个改 DOM；生长式指示条同一视觉语言、零 TSX。 */
+.seg:not([data-danger]) button:is([aria-pressed="true"], [aria-checked="true"]) {
+  background: transparent; box-shadow: none;
+}
+.seg:not([data-danger]) button:is([aria-pressed="true"], [aria-checked="true"])::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+  animation: seg-in var(--t-panel) var(--ease-spring) both;
+}
+.seg button { position: relative; }
+
+/* ---------- 开关：旋钮落位挤压回弹 ---------- */
+.sw[aria-checked="true"] i { animation: sw-squash .28s var(--ease-spring); }
+
+/* ---------- 对话框：弹簧入场（ns-dlg 此前瞬现无动画） ---------- */
+.ns-veil { animation: m-fade var(--t-card) var(--ease-out) both; }
+.ns-dlg { animation: m-spring var(--t-panel) var(--ease-spring) both; }
+
+/* ---------- 侧栏行：选中条弹簧生长（接管 neon.css 的 inset 条） ---------- */
+.sessrow.ds-row[data-on], .ds-row[data-on], .ds-row[aria-selected="true"] { box-shadow: none; }
+.sessrow.ds-row[data-on]::before, .ds-row[data-on]::before, .ds-row[aria-selected="true"]::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 2px;
+  background: var(--accent);
+  animation: rowbar-in var(--t-panel) var(--ease-spring) both;
+}
+.ds-row { transition: background var(--m-line), color var(--m-line); }
+
+/* ---------- 用量页卡片：交错入场 ---------- */
+.usage .urow1 .utile, .usage .ucharts-spend .ucard, .usage .udonuts > *, .usage .uquad > * {
+  animation: m-card .3s var(--ease-out) both;
+}
+.usage .urow1 .utile:nth-child(2), .usage .ucharts-spend .ucard:nth-child(2), .usage .udonuts > :nth-child(2), .usage .uquad > :nth-child(2) { animation-delay: 45ms; }
+.usage .urow1 .utile:nth-child(3), .usage .ucharts-spend .ucard:nth-child(3), .usage .uquad > :nth-child(3) { animation-delay: 90ms; }
+.usage .urow1 .utile:nth-child(4), .usage .ucharts-spend .ucard:nth-child(4), .usage .uquad > :nth-child(4) { animation-delay: 135ms; }
+.usage .urow1 .utile:nth-child(5) { animation-delay: 180ms; }
+.usage .urow1 .utile:nth-child(6) { animation-delay: 225ms; }
+
+@keyframes seg-in { from { opacity: 0; transform: scaleX(.55); } }
+@keyframes rowbar-in { from { transform: scaleY(0); } }
+@keyframes sw-squash { from { transform: translateX(15px) scaleX(1.3); } to { transform: translateX(15px) scale(1); } }
+
+/* ---------- 降级：跟随系统与全局效果开关 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :is(.kbtn, .act, .btn), :is(.kbtn, .act, .btn)::after, .seg button::before, .sw[aria-checked="true"] i,
+  .ns-veil, .ns-dlg, .ds-row, .ds-row::before, .usage :is(.utile, .ucard) {
+    animation: none; transition: none;
+  }
+  :is(.kbtn, .btn):hover:not(:disabled), .kbtn[data-icon-only]:hover:not(:disabled),
+  :is(.kbtn, .btn):active:not(:disabled) { transform: none; }
+}
+:root[data-effects="reduced"] :is(.kbtn, .act, .btn), :root[data-effects="reduced"] :is(.kbtn, .act, .btn)::after,
+:root[data-effects="reduced"] .seg button::before, :root[data-effects="reduced"] .sw[aria-checked="true"] i,
+:root[data-effects="reduced"] :is(.ns-veil, .ns-dlg), :root[data-effects="reduced"] .ds-row::before,
+:root[data-effects="reduced"] .usage :is(.utile, .ucard) {
+  animation: none; transition: none;
+}
+:root[data-effects="reduced"] :is(.kbtn, .btn):hover:not(:disabled) { transform: none; }
