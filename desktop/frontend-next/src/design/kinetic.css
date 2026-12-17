@@ -91,6 +91,56 @@
 .spill:hover:not(:disabled)::after { opacity: 1; }
 .spill:active:not(:disabled) { transform: translateY(1px) scale(.97); }
 
+/* ---------- Agent 预设卡：状态 chip、行 hover、默认锁定态 ---------- */
+/* 用户预设行（composition-row）与内置预设卡（composition-builtin-card）同一语言：
+   标签升为霓虹状态 chip，「已是新任务默认」不再读成灰死区域，卡片 hover 抬升
+   带 accent 辉光边。 */
+.composition-row { transition: background var(--m-line); }
+.composition-row:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.composition-row-icon { transition: background var(--m-line); }
+.composition-row:hover .composition-row-icon { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.composition-row:hover .composition-row-icon svg { color: var(--accent-ink); }
+.composition-row-icon svg { transition: color var(--m-line); }
+.composition-row-copy small {
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-ink);
+}
+.composition-row .act[aria-pressed="true"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-ink);
+}
+
+/* 内置预设卡 */
+.composition-builtin-card {
+  transition: border-color var(--m-line), background var(--m-line),
+    transform var(--t-card) var(--ease-out), box-shadow var(--m-card);
+}
+.composition-builtin-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+  box-shadow: 0 12px 30px -20px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.composition-builtin-card[data-selected] {
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+.composition-builtin-select { transition: background var(--m-line); }
+.composition-builtin-select:hover { background: transparent; }
+.composition-builtin-badge {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-ink);
+}
+.composition-builtin-card[data-selected] .composition-builtin-badge {
+  background: var(--accent); color: var(--accent-fg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.composition-builtin-footer button { transition: color var(--m-line), background var(--m-line); border-radius: var(--r-sm); }
+.composition-builtin-footer button:hover { color: var(--accent-ink); }
+.composition-builtin-footer .composition-builtin-copy:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-ink); }
+
 /* ---------- 对话框：弹簧入场（ns-dlg 此前瞬现无动画） ---------- */
 .ns-veil { animation: m-fade var(--t-card) var(--ease-out) both; }
 .ns-dlg { animation: m-spring var(--t-panel) var(--ease-spring) both; }
@@ -121,16 +171,22 @@
 /* ---------- 降级：跟随系统与全局效果开关 ---------- */
 @media (prefers-reduced-motion: reduce) {
   :is(.kbtn, .act, .btn, .spill), :is(.kbtn, .act, .btn, .spill)::after, .seg button::before, .sw[aria-checked="true"] i,
-  .ns-veil, .ns-dlg, .ds-row, .ds-row::before, .usage :is(.utile, .ucard) {
+  .ns-veil, .ns-dlg, .ds-row, .ds-row::before, .usage :is(.utile, .ucard),
+  .composition-row, .composition-row-icon, .composition-row-icon svg,
+  .composition-builtin-card, .composition-builtin-select, .composition-builtin-footer button {
     animation: none; transition: none;
   }
+  .composition-builtin-card:hover { transform: none; }
   :is(.kbtn, .btn, .spill):hover:not(:disabled), .kbtn[data-icon-only]:hover:not(:disabled),
   :is(.kbtn, .btn):active:not(:disabled) { transform: none; }
 }
 :root[data-effects="reduced"] :is(.kbtn, .act, .btn, .spill), :root[data-effects="reduced"] :is(.kbtn, .act, .btn, .spill)::after,
 :root[data-effects="reduced"] .seg button::before, :root[data-effects="reduced"] .sw[aria-checked="true"] i,
 :root[data-effects="reduced"] :is(.ns-veil, .ns-dlg), :root[data-effects="reduced"] .ds-row::before,
-:root[data-effects="reduced"] .usage :is(.utile, .ucard) {
+:root[data-effects="reduced"] .usage :is(.utile, .ucard),
+:root[data-effects="reduced"] .composition-builtin-card, :root[data-effects="reduced"] .composition-builtin-select,
+:root[data-effects="reduced"] .composition-builtin-footer button {
   animation: none; transition: none;
 }
+:root[data-effects="reduced"] .composition-builtin-card:hover { transform: none; }
 :root[data-effects="reduced"] :is(.kbtn, .btn, .spill):hover:not(:disabled) { transform: none; }
