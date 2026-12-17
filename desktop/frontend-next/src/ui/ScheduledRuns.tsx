@@ -173,7 +173,7 @@ export function ScheduledRuns({ port, hint }: { port: AgentPort; hint?: string }
         {!form && (
           <div className="peerform">
             <span className="acts">
-              <button className="act" data-action="schedule.new" disabled={locked || board.schedules.length >= board.policy.maxSchedules}
+              <button className="act" data-action="schedule.new" data-primary="" disabled={locked || board.schedules.length >= board.policy.maxSchedules}
                 onClick={() => { setError(""); setPreview(null); setForm({ label: "", everySec: 86400, workspace: "", prompt: "" }); }}>{t("panels.new_scheduled_run")}</button>
             </span>
           </div>
