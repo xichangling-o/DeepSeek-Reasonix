@@ -60,5 +60,10 @@ func (h *Hub) machineSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	mux := http.NewServeMux()
 	local.registerMachineSettingsRoutes(mux)
+	// The usage panel reads the session count and the wallet through the
+	// machine port. The runtime mux already serves both bare, so they join
+	// this per-request mux instead of the shared list — one pattern per mux.
+	mux.HandleFunc("GET /sessions", local.sessions)
+	mux.HandleFunc("GET /balance", local.balance)
 	mux.ServeHTTP(w, r)
 }

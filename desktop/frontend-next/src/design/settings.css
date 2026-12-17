@@ -456,7 +456,7 @@
 .srow-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .srow-meta > .apply:not([data-usual]) { display: none; }
 .usage .ucharts-spend { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; min-width: 0; }
-.usage .uspend-note { grid-column: 1 / -1; margin: 0; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+.usage .uspend-note { margin: 0; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
 .usage .ucur { padding: 1px 8px; border-radius: var(--r-pill); background: var(--accent-wash); color: var(--accent-ink); font: var(--w-med) var(--fs-micro)/1.4 var(--mono); }
 .usage .utile-paid .ucost { display: flex; flex-direction: column; gap: 3px; }
 .usage .utile-paid .ucost-row { display: inline-flex; align-items: baseline; gap: 8px; font: var(--w-semi) calc(21px * var(--fs-scale, 1)) var(--mono); font-variant-numeric: tabular-nums; }
@@ -470,7 +470,8 @@
 .usage .udonut-legend span { color: var(--ink); flex: 1; min-width: 0; white-space: nowrap; }
 .usage .udonut-legend b { font: var(--w-med) var(--fs-meta) var(--mono); font-variant-numeric: tabular-nums; }
 .usage .udonut-legend em { color: var(--muted); font: var(--fs-micro) var(--mono); font-style: normal; width: 46px; text-align: right; }
-.usage .uheat-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 3px; justify-content: start; padding: 6px 0; overflow-x: auto; max-width: 100%; }
+.usage .uheat-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 3px; justify-content: start; padding: 6px 0; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.usage .uheat-grid::-webkit-scrollbar { display: none; }
 .usage .uheat-grid i { width: 13px; height: 13px; border-radius: 3px; background: var(--overlay); }
 .usage .uheat-grid i[data-l="1"] { background: color-mix(in srgb, var(--accent) 22%, var(--overlay)); }
 .usage .uheat-grid i[data-l="2"] { background: color-mix(in srgb, var(--accent) 45%, var(--overlay)); }
@@ -479,13 +480,13 @@
 .usage .utitle { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .usage .utitle h2 { margin: 0; font: var(--w-semi) var(--fs-title) var(--ui); }
 .usage .ubalance { padding: 3px 10px; border-radius: var(--r-pill); border: 1px solid var(--hair); background: var(--raised); color: var(--ink); font: var(--w-med) var(--fs-meta) var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.usage .urow1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 14px; align-items: start; }
-.usage .urow1 .utiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.usage .urow1 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 14px; }
+.usage .urow1 .utiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .usage .uquad { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .usage .uph-note { margin: 18px 0; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.6 var(--ui); text-align: center; }
-.usage .uheat .uheat-grid { max-height: 120px; }
 @container prefsmain (max-width: 900px) {
   .usage .urow1 { grid-template-columns: minmax(0, 1fr); }
+  .usage .urow1 .utiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .usage .utable th { font: var(--w-med) var(--fs-micro) var(--ui); }
 .usage .utable th, .usage .utable td { padding-block: 9px; }

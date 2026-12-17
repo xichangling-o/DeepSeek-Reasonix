@@ -385,9 +385,11 @@ export function Usage({ port }: { port: AgentPort }) {
       {/* One chart per currency, for the same reason tokens and money get their
           own: two currencies do not share an axis either, and the panel keeping
           them apart everywhere else would be undone by one merged plot. The
-          currencies-are-separate-spends note lives once above the group. */}
+          currencies-are-separate-spends note lives once above the group, out of
+          the auto-fit grid — a full-width item would stop the empty tracks from
+          collapsing and leave the cards at half width beside blank space. */}
+      <p className="ucard-s uspend-note">{t("usage.spend_group_note")}</p>
       <div className="ucharts-spend">
-        <p className="ucard-s uspend-note">{t("usage.spend_group_note")}</p>
         {currencies.map((code) => (
           <section className="ucard" key={code}>
             <div className="ucard-h"><h3>{hourView ? t("usage.hourly_spend") : t("usage.daily_spend")}</h3><span className="hint ucur">{code}</span></div>
