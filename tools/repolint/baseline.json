@@ -7,10 +7,10 @@
     "commented-code": 0,
     "complexity": 641,
     "css-important": 127,
-    "css-size": 8871,
+    "css-size": 8868,
     "doc-language": 0,
     "doc-owner": 27,
-    "doc-prose": 1423,
+    "doc-prose": 1422,
     "error-text": 9,
     "essay": 2510,
     "file-size": 17828,
@@ -75,11 +75,11 @@
     },
     "desktop/frontend-next/src/styles/TOKENS.md": {
       "doc-owner": 1,
-      "doc-prose": 13
+      "doc-prose": 12
     },
     "desktop/frontend-next/src/styles/app.css": {
       "css-important": 24,
-      "css-size": 5253
+      "css-size": 5250
     },
     "desktop/frontend-next/src/styles/studio.css": {
       "css-important": 103,

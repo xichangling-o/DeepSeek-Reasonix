@@ -68,6 +68,9 @@ export interface UsageReport {
   turns: number;
   cache_hit: number;
   cache_miss: number;
+  // The range's tokens split by the record's own non-overlapping accounting:
+  // cache_hit / cache_miss / completion / reasoning. Zero parts are omitted.
+  composition?: { key: string; tokens: number }[];
   cost?: Money[];
   // What subscription-equivalent connections would have cost at API prices. It is
   // an estimate of a plan's use, not a charge, and is kept out of cost.

@@ -58,6 +58,31 @@ type ProviderUsage struct {
 	Percent  float64 `json:"percent"`
 }
 
+// UsagePart is one slice of the range's token composition. The keys are the
+// record's own non-overlapping accounting — cached input, uncached input,
+// model completion, model reasoning — so a donut of these parts never double
+// counts (prompt alone overlaps the cache pair, cache_write overlaps miss).
+type UsagePart struct {
+	Key    string `json:"key"`
+	Tokens int64  `json:"tokens"`
+}
+
+func compositionParts(cacheHit, cacheMiss, completion, reasoning int64) []UsagePart {
+	all := []UsagePart{
+		{Key: "cache_hit", Tokens: cacheHit},
+		{Key: "cache_miss", Tokens: cacheMiss},
+		{Key: "completion", Tokens: completion},
+		{Key: "reasoning", Tokens: reasoning},
+	}
+	kept := make([]UsagePart, 0, len(all))
+	for _, p := range all {
+		if p.Tokens > 0 {
+			kept = append(kept, p)
+		}
+	}
+	return kept
+}
+
 // RangeStats is the full aggregate the settings panel renders for one time
 // range and source filter.
 type RangeStats struct {
@@ -69,6 +94,9 @@ type RangeStats struct {
 	Turns     int   `json:"turns"`    // completed turns
 	CacheHit  int64 `json:"cache_hit"`
 	CacheMiss int64 `json:"cache_miss"`
+	// Composition splits Tokens into the record's non-overlapping parts; zero
+	// parts are omitted.
+	Composition []UsagePart `json:"composition,omitempty"`
 	// Derived
 	// Cost is one entry per billing currency: summing two would have to invent
 	// an exchange rate, and the rate a turn was billed at is not today's.
@@ -190,6 +218,7 @@ func aggregateDays(recordsByDay map[string][]record, days []string, f SourceFilt
 	providerTotals := map[string]int64{}
 	totalCost := newCostBooks()
 	unpricedReasons := map[string]bool{}
+	compCacheHit, compCacheMiss, compCompletion, compReasoning := int64(0), int64(0), int64(0), int64(0)
 	active := map[string]bool{} // day -> active
 	for _, day := range days {
 		recs := recordsByDay[day]
@@ -219,6 +248,10 @@ func aggregateDays(recordsByDay map[string][]record, days []string, f SourceFilt
 			out.CacheMiss += int64(rec.CacheMiss)
 			dayCacheHit += int64(rec.CacheHit)
 			dayCacheMiss += int64(rec.CacheMiss)
+			compCacheHit += int64(rec.CacheHit)
+			compCacheMiss += int64(rec.CacheMiss)
+			compCompletion += int64(rec.Completion)
+			compReasoning += int64(rec.Reasoning)
 			requests := rec.Requests
 			if rec.Total > 0 && requests <= 0 {
 				// Rows written before request accounting existed represented one
@@ -275,6 +308,7 @@ func aggregateDays(recordsByDay map[string][]record, days []string, f SourceFilt
 	out.ActiveDays = len(active)
 	out.IncompleteReasons = sortedReasons(unpricedReasons)
 	out.Cost, out.EstimateCost = moneySorted(totalCost.billed), moneySorted(totalCost.estimate)
+	out.Composition = compositionParts(compCacheHit, compCacheMiss, compCompletion, compReasoning)
 	out.Models = modelsSorted(modelTotals)
 	out.Providers = providersSorted(providerTotals)
 	if len(out.Models) > 0 {
@@ -369,6 +403,7 @@ func rangeStatsFromRollups(f SourceFilter, days []string, rows []usagecatalog.Ro
 	modelTotals := map[string]int64{}
 	providerTotals := map[string]int64{}
 	totalCost := newCostBooks()
+	compCacheHit, compCacheMiss, compCompletion, compReasoning := int64(0), int64(0), int64(0), int64(0)
 	active := map[string]bool{}
 	for _, day := range days {
 		dayCost := newCostBooks()
@@ -386,6 +421,10 @@ func rangeStatsFromRollups(f SourceFilter, days []string, rows []usagecatalog.Ro
 			dayTurns += row.Turns
 			dayCacheHit += row.CacheHit
 			dayCacheMiss += row.CacheMiss
+			compCacheHit += row.CacheHit
+			compCacheMiss += row.CacheMiss
+			compCompletion += row.Completion
+			compReasoning += row.Reasoning
 			if row.Total > 0 {
 				model := row.ModelRef
 				if model == "" {
@@ -425,6 +464,7 @@ func rangeStatsFromRollups(f SourceFilter, days []string, rows []usagecatalog.Ro
 	}
 	out.ActiveDays = len(active)
 	out.Cost, out.EstimateCost = moneySorted(totalCost.billed), moneySorted(totalCost.estimate)
+	out.Composition = compositionParts(compCacheHit, compCacheMiss, compCompletion, compReasoning)
 	out.Models = modelsSorted(modelTotals)
 	out.Providers = providersSorted(providerTotals)
 	if len(out.Models) > 0 {

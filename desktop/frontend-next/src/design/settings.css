@@ -461,6 +461,21 @@
 .usage .utile-paid .ucost { display: flex; flex-direction: column; gap: 3px; }
 .usage .utile-paid .ucost-row { display: inline-flex; align-items: baseline; gap: 8px; font: var(--w-semi) calc(21px * var(--fs-scale, 1)) var(--mono); font-variant-numeric: tabular-nums; }
 .usage .utile-paid .ucost-cur { font: var(--w-med) var(--fs-micro)/1.4 var(--mono); }
+.usage .udonuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; }
+.usage .udonut-body { display: flex; gap: 18px; align-items: center; min-width: 0; }
+.usage .udonut-ring { width: 96px; height: 96px; flex: none; }
+.usage .udonut-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.usage .udonut-legend li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.usage .udonut-legend i { width: 9px; height: 9px; border-radius: 2px; flex: none; align-self: center; }
+.usage .udonut-legend span { color: var(--ink); flex: 1; min-width: 0; white-space: nowrap; }
+.usage .udonut-legend b { font: var(--w-med) var(--fs-meta) var(--mono); font-variant-numeric: tabular-nums; }
+.usage .udonut-legend em { color: var(--muted); font: var(--fs-micro) var(--mono); font-style: normal; width: 46px; text-align: right; }
+.usage .uheat-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 3px; justify-content: start; padding: 6px 0; }
+.usage .uheat-grid i { width: 13px; height: 13px; border-radius: 3px; background: var(--overlay); }
+.usage .uheat-grid i[data-l="1"] { background: color-mix(in srgb, var(--accent) 22%, var(--overlay)); }
+.usage .uheat-grid i[data-l="2"] { background: color-mix(in srgb, var(--accent) 45%, var(--overlay)); }
+.usage .uheat-grid i[data-l="3"] { background: color-mix(in srgb, var(--accent) 70%, var(--overlay)); }
+.usage .uheat-grid i[data-l="4"] { background: var(--accent); }
 .usage .utable th { font: var(--w-med) var(--fs-micro) var(--ui); }
 .usage .utable th, .usage .utable td { padding-block: 9px; }
 .ext-foot { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-md); color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }

@@ -4,7 +4,7 @@ import { usageCsv } from "./usagecsv";
 import { t } from "../i18n";
 import { count, money, tokens as fmtTokens } from "../i18n/format";
 import { reason } from "../i18n/kernel";
-import { DEFAULT_USAGE_DAYS, type AgentPort, type Money, type UsageQuery, type UsageReport } from "../port/port";
+import { DEFAULT_USAGE_DAYS, type AgentPort, type Money, type UsageDay, type UsageQuery, type UsageReport } from "../port/port";
 import { hostOf } from "./vendors";
 
 const RANGES: [number, string][] = [[7, "usage.n_7_days"], [30, "usage.n_30_days"], [365, "common.all"]];
@@ -391,6 +391,11 @@ export function Usage({ port }: { port: AgentPort }) {
       </div>
       </div>
 
+      <div className="udonuts">
+        {report.composition?.length ? <UsageDonut parts={report.composition} total={report.tokens || 1} /> : null}
+        <UsageHeatmap days={report.daily} />
+      </div>
+
       <BreakdownTable rows={hourView ? hourRows : dayRows} hourly={hourView} />
 
       <div className="utwo">
@@ -405,5 +410,67 @@ export function Usage({ port }: { port: AgentPort }) {
       </div>
       </>}
     </div>
+  );
+}
+
+const DONUT_META: Record<string, { label: string; color: string }> = {
+  cache_hit: { label: "usage.composition_cache_hit", color: "var(--accent)" },
+  cache_miss: { label: "usage.composition_cache_miss", color: "var(--warn)" },
+  completion: { label: "usage.composition_completion", color: "var(--ok)" },
+  reasoning: { label: "usage.composition_reasoning", color: "color-mix(in srgb, var(--accent) 55%, var(--ok))" },
+};
+
+function UsageDonut({ parts, total }: { parts: { key: string; tokens: number }[]; total: number }) {
+  const R = 34;
+  const C = 2 * Math.PI * R;
+  let offset = 0;
+  return (
+    <section className="ucard udonut">
+      <div className="ucard-h"><h3>{t("usage.token_composition")}</h3><span className="hint">{fmtTokens(total)}</span></div>
+      <div className="udonut-body">
+        <svg className="udonut-ring" viewBox="0 0 90 90" role="img" aria-label={t("usage.token_composition")}>
+          <circle cx="45" cy="45" r={R} fill="none" stroke="var(--hair)" strokeWidth="12" />
+          {parts.map((p) => {
+            const frac = Math.max(p.tokens / total, 0.004);
+            const seg = (
+              <circle key={p.key} cx="45" cy="45" r={R} fill="none"
+                stroke={DONUT_META[p.key]?.color ?? "var(--muted)"} strokeWidth="12"
+                strokeDasharray={`${frac * C} ${C}`} strokeDashoffset={-offset * C}
+                transform="rotate(-90 45 45)" strokeLinecap="butt">
+                <title>{`${t(DONUT_META[p.key]?.label ?? p.key)} ${fmtTokens(p.tokens)}`}</title>
+              </circle>
+            );
+            offset += frac;
+            return seg;
+          })}
+        </svg>
+        <ul className="udonut-legend">
+          {parts.map((p) => (
+            <li key={p.key}>
+              <i style={{ background: DONUT_META[p.key]?.color ?? "var(--muted)" }} />
+              <span>{t(DONUT_META[p.key]?.label ?? p.key)}</span>
+              <b>{fmtTokens(p.tokens)}</b>
+              <em>{((p.tokens / total) * 100).toFixed(1)}%</em>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="ucard-s">{t("usage.composition_note")}</p>
+    </section>
+  );
+}
+
+function UsageHeatmap({ days }: { days: UsageDay[] }) {
+  const max = Math.max(...days.map((d) => d.total), 1);
+  const level = (v: number) => (v <= 0 ? 0 : Math.min(4, 1 + Math.round((v / max) * 3)));
+  return (
+    <section className="ucard uheat">
+      <div className="ucard-h"><h3>{t("usage.activity")}</h3><span className="hint">{t("usage.n_active_days", { n: days.filter((d) => d.total > 0).length })}</span></div>
+      <div className="uheat-grid" role="img" aria-label={t("usage.activity")}>
+        {days.map((d) => (
+          <i key={d.day} data-l={level(d.total)} title={`${d.day} · ${fmtTokens(d.total)} · ${count(d.requests)}`} />
+        ))}
+      </div>
+    </section>
   );
 }
