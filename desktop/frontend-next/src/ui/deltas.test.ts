@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WireEvent } from "../port/wire";
-import { BACKGROUND_FLUSH_MS, createPacer } from "./deltas";
+import { BACKGROUND_FLUSH_MS, VISIBLE_FLUSH_MS, createPacer } from "./deltas";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -15,10 +15,44 @@ function pacer(shown: boolean) {
 }
 
 describe("a pane being looked at", () => {
-  it("delivers every event the moment it arrives", () => {
+  // The reader draws the stream at the frame clock (reveal caps at 30fps), so
+  // a continuing delta holds one frame instead of re-rendering the pane per
+  // wire arrival — the burst's 0ms median gap otherwise multiplies pane
+  // renders. The first delta of each stream still stamps immediately.
+  it("stamps the first delta and holds the rest of the stream for one frame", () => {
     const { p, seen } = pacer(true);
-    ["reasoning", "reasoning", "text", "text"].forEach((k) => p.push(ev(k as WireEvent["kind"])));
+    p.push(ev("turn_started"));
+    p.push(ev("text", "a"));
+    expect(seen.map((e) => e.text)).toEqual(["", "a"]);
+    for (const c of "bcde") p.push(ev("text", c));
+    expect(seen).toHaveLength(2);
+    vi.advanceTimersByTime(VISIBLE_FLUSH_MS - 1);
+    expect(seen).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(seen.map((e) => e.text).join("")).toBe("abcde");
+  });
+
+  it("keeps other event kinds instantaneous, flushing the held stream ahead of them", () => {
+    const { p, seen } = pacer(true);
+    p.push(ev("text", "a"));
+    p.push(ev("text", "b"));
+    expect(seen.map((e) => e.text)).toEqual(["a"]);
+    p.push(ev("tool_dispatch"));
+    expect(seen.map((e) => e.kind)).toEqual(["text", "text", "tool_dispatch"]);
+    p.push(ev("reasoning", "r"));
+    expect(seen.map((e) => e.text)).toEqual(["a", "b", "", "r"]);
+    vi.advanceTimersByTime(VISIBLE_FLUSH_MS);
     expect(seen).toHaveLength(4);
+  });
+
+  it("keeps the background hold a pane nobody sees, not the frame", () => {
+    const { p, seen } = pacer(false);
+    p.push(ev("text", "a"));
+    for (const c of "bcd") p.push(ev("text", c));
+    vi.advanceTimersByTime(VISIBLE_FLUSH_MS);
+    expect(seen).toHaveLength(1);
+    vi.advanceTimersByTime(BACKGROUND_FLUSH_MS);
+    expect(seen.map((e) => e.text).join("")).toBe("abcd");
   });
 });
 

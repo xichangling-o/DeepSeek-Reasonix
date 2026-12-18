@@ -4,6 +4,14 @@ import { usePageVisible } from "./shown";
 
 export const BACKGROUND_FLUSH_MS = 1000;
 
+// A visible pane draws its stream at the frame clock anyway (reveal.ts caps
+// the reveal at 30fps), so delivering every wire delta to it only re-renders
+// the whole pane several times per drawn frame — measured bursts arrive with a
+// 0ms median gap. Holding a continuing delta for one frame coalesces the burst
+// without moving what the reader sees; anything that is not that same stream
+// still lands the moment it comes.
+export const VISIBLE_FLUSH_MS = 33;
+
 const DELTAS = new Set<WireEvent["kind"]>(["reasoning", "text"]);
 
 export interface Pacer {
@@ -36,9 +44,11 @@ export function createPacer(deliver: (ev: WireEvent) => void, flushMs = BACKGROU
     push(ev) {
       const continues = DELTAS.has(ev.kind) && ev.kind === last;
       last = ev.kind;
-      if (!shown && continues) {
+      if (continues) {
+        // Visible holds one frame (33ms); background holds the second-long
+        // beat, because a pane nobody sees owes the event, not the rate.
         held.push(ev);
-        timer ??= setTimeout(flush, flushMs);
+        timer ??= setTimeout(flush, shown ? VISIBLE_FLUSH_MS : flushMs);
         return;
       }
       flush();
