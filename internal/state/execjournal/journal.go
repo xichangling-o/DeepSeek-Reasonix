@@ -45,11 +45,12 @@ const (
 
 // WorkerSpec is the identity the worker layer resolved for an item. An empty
 // field is itself the fact: that layer named nothing, so the parent's value
-// stands. It is recorded as a whole rather than as two strings because absent
-// and "named nothing" are different answers, and only presence tells them apart.
+// stands. It is recorded as a whole because absent and "named nothing" differ,
+// and Profile follows the same rule — an old journal without it reads empty.
 type WorkerSpec struct {
-	Model  string `json:"model"`
-	Effort string `json:"effort"`
+	Model   string `json:"model"`
+	Effort  string `json:"effort"`
+	Profile string `json:"profile,omitempty"`
 }
 
 // record is one line of the journal. An opening carries identity; a settling

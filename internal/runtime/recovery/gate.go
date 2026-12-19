@@ -967,6 +967,13 @@ func (g *Gate) recoveryGuidanceLocked(st *taskRuntime) string {
 		return "The tool timed out or hit a transient execution limit. Inspect its current state and output before retrying so partial effects are not duplicated. " +
 			"Read-only diagnosis and unrelated work remain available without asking the user; retry the exact operation only after ruling out partial effects."
 	}
+	if st.lastFailure != nil && st.lastFailure.evidence.Class == FailureClassVerification {
+		// A verification failure names the check that did not pass and says what
+		// the recovery loop owes it: fix, re-run the same command, and only then
+		// claim completion — the completion gate reads the ledger, not the claim.
+		return "A project verification check failed. Diagnose the failure from its output, fix the underlying work, and re-run the same verification command until it passes. " +
+			"Work cannot be marked complete while a declared check has not passed after the latest change, so the failing check must be discharged before completion is claimed."
+	}
 	return "A tool failed. Use read-only diagnosis as needed, continue unrelated work automatically, and do not ask the user unless a genuine product or plan choice is required. " +
 		"Repeated retries of the exact failed operation remain bounded."
 }

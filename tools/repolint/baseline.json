@@ -5,18 +5,18 @@
     "claude-dialect": 1,
     "codeowners": 0,
     "commented-code": 0,
-    "complexity": 641,
+    "complexity": 646,
     "css-important": 127,
     "css-size": 8808,
     "doc-language": 0,
     "doc-owner": 27,
     "doc-prose": 1410,
     "error-text": 9,
-    "essay": 2510,
-    "file-size": 17828,
+    "essay": 2511,
+    "file-size": 17956,
     "flat-view": 0,
     "frontend-parity": 13,
-    "function-size": 2278,
+    "function-size": 2284,
     "layer-order": 0,
     "layering": 0,
     "marker": 0,
@@ -69,6 +69,9 @@
       "doc-owner": 1,
       "doc-prose": 21
     },
+    "desktop/frontend-next/src/port/mock.ts": {
+      "file-size": 19
+    },
     "desktop/frontend-next/src/styles/LAYOUT.md": {
       "doc-owner": 1,
       "doc-prose": 108
@@ -83,6 +86,12 @@
     "desktop/frontend-next/src/styles/studio.css": {
       "css-important": 103,
       "css-size": 3576
+    },
+    "desktop/frontend-next/src/ui/Composer.tsx": {
+      "file-size": 38
+    },
+    "desktop/frontend-next/src/ui/Pane.tsx": {
+      "file-size": 13
     },
     "desktop/internal/winuninstall/registry_windows.go": {
       "essay": 1
@@ -753,6 +762,9 @@
     "internal/frontend/serve/auth.go": {
       "essay": 2
     },
+    "internal/frontend/serve/estimate.go": {
+      "essay": 4
+    },
     "internal/frontend/serve/provider_setup.go": {
       "essay": 1
     },
@@ -1084,7 +1096,7 @@
     },
     "internal/runtime/recovery/gate.go": {
       "essay": 4,
-      "file-size": 391
+      "file-size": 398
     },
     "internal/runtime/recovery/rules.go": {
       "complexity": 19,
@@ -1210,8 +1222,9 @@
       "essay": 5
     },
     "internal/session/control/goal.go": {
-      "essay": 6,
-      "file-size": 166,
+      "complexity": 5,
+      "essay": 2,
+      "file-size": 217,
       "struct-state": 9
     },
     "internal/session/control/goal_control.go": {
@@ -1336,6 +1349,10 @@
     },
     "internal/state/migration/migration.go": {
       "process-input": 2
+    },
+    "internal/state/repomap/repomap.go": {
+      "essay": 1,
+      "function-size": 6
     },
     "internal/state/sessionstore/branch.go": {
       "essay": 10,

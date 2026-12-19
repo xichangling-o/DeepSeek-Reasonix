@@ -106,6 +106,20 @@ func (c CheckContract) WithCapturedTests(count int) CheckContract {
 // across a rebuild the task outlives.
 func (c CheckContract) Baseline() []string { return slices.Clone(c.baseline) }
 
+// ContractFromChecks builds the contract a declared checklist forms (WS2, †):
+// the same commands are both what the task began under and what it must
+// discharge now. This is the only exported way to name a contract from a
+// checklist, so the completion gate cannot hand-write one half of it.
+func ContractFromChecks(commands []string) CheckContract {
+	clean := make([]string, 0, len(commands))
+	for _, c := range commands {
+		if cmd := strings.TrimSpace(c); cmd != "" && !slices.Contains(clean, cmd) {
+			clean = append(clean, cmd)
+		}
+	}
+	return CheckContract{baseline: clean, current: clean}
+}
+
 func criterionIdentities(commands []string) []string {
 	var out []string
 	for _, command := range commands {

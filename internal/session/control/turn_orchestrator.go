@@ -620,8 +620,16 @@ func (o *turnOrchestrator) advanceGoalAfterTurn(ctx context.Context, expectedCon
 	}
 
 	var progressEvidence []string
+	var obligations []evidence.Obligation
+	var checksCount int
 	if c.executor != nil {
 		progressEvidence = c.executor.HostProgressSignatures()
+		// The WS2 gate's inputs ride the same executor boundary the progress
+		// signatures do (the HostProgressSignatures precedent): declared checks
+		// and the obligations the ledger still holds against them.
+		declared := c.executor.DeclaredChecks()
+		checksCount = len(declared)
+		obligations = c.executor.HostObligations(declared)
 	}
 
 	res := c.goals.advance(goalAdvanceInput{
@@ -633,6 +641,8 @@ func (o *turnOrchestrator) advanceGoalAfterTurn(ctx context.Context, expectedCon
 		pauseCause:       pauseCause,
 		pauseReason:      pauseReason,
 		expectedEpoch:    &expectedContinuationEpoch,
+		obligations:      obligations,
+		checksCount:      checksCount,
 	})
 	c.persistGoalState(res.path, res.data, res.ok)
 	if res.notice != "" {

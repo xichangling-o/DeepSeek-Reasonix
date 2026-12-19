@@ -18,10 +18,17 @@ var taskCarryOver = map[string]bool{
 	"scopeID":    true,
 	"checkpoint": true,
 	"ledger":     true, // identity, not contents: executeOne hands the pointer to every tool context
+	// The checklist belongs to the session's project, not to one task; the
+	// guard lock rides with it (WS2 declared checks).
+	"declaredChecks": true,
+	"declaredMu":     true,
 }
 
 func TestTaskRuntimeRestartCarriesScopeAndResetsAccounting(t *testing.T) {
 	ledger := evidence.NewLedger()
+	// Two runtimes from the same start: "before" keeps pre-restart values,
+	// "after" has restartLedger applied. No whole-struct copy — the runtime
+	// carries a mutex and restartLedger rewrites in place.
 	before := &taskRuntime{
 		scopeID:    "scope-1",
 		checkpoint: evidence.DeliveryCheckpoint{ScopeID: "scope-1"},
@@ -31,7 +38,15 @@ func TestTaskRuntimeRestartCarriesScopeAndResetsAccounting(t *testing.T) {
 		witness:    map[string][]string{"tally.go": {"total += x"}},
 		origins:    &originLedger{},
 	}
-	after := *before
+	after := &taskRuntime{
+		scopeID:    before.scopeID,
+		checkpoint: before.checkpoint,
+		ledger:     before.ledger,
+		outcome:    evidence.NewOutcomeTracker(),
+		budget:     before.budget,
+		witness:    map[string][]string{"tally.go": {"total += x"}},
+		origins:    &originLedger{},
+	}
 	after.restartLedger()
 
 	if after.witness != nil {
@@ -130,13 +145,13 @@ func TestTaskRuntimeLifetimeListsCoverTheStruct(t *testing.T) {
 }
 
 func TestTaskRuntimeRestartStartsANewContract(t *testing.T) {
-	before := &taskRuntime{
+	before := taskRuntime{
 		checkpoint:     evidence.DeliveryCheckpoint{ScopeID: "scope-1", Contract: "sha256:rev"},
 		ledger:         evidence.NewLedger(),
 		contractRecord: "sha256:rev",
 	}
-	after := *before
-	after.restartLedger()
+	before.restartLedger()
+	after := &before
 	if after.checkpoint.Contract != "" || after.contractRecord != "" || after.contract != nil {
 		t.Fatalf("checkpoint.Contract=%q record=%q, want a new task to start without the last one's contract", after.checkpoint.Contract, after.contractRecord)
 	}

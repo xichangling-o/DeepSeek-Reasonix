@@ -149,6 +149,52 @@ type goalAdvanceInput struct {
 	pauseCause       string   // explicit spend boundary reported by the Agent
 	pauseReason      string
 	expectedEpoch    *uint64
+	// obligations: the verification obligations still owed at the end of this
+	// turn (WS2). checksCount: the plan's size; zero = no checklist, and the
+	// gate stays out of the decision, exactly as it behaved before WS2.
+	obligations []evidence.Obligation // † still owed when the turn ends
+	checksCount int                   // † declared or derived checks; 0 = no checklist
+}
+
+// completionAllowed is the WS2 completion gate (AGENT_EVOLUTION_V2 3.3.2).
+// Judged in order: unfinished todos refuse first; no checklist keeps the
+// pre-WS2 behavior but records verify_unavailable rather than passing
+// silently; with a checklist, every obligation must be discharged. Fail-closed
+// only where a checklist exists — a project the host cannot derive checks for
+// never gets a new refusal it did not have.
+func completionAllowed(in goalAdvanceInput) (allowed bool, reason string) {
+	if formatIncompleteTodos(in.todos, "") != "" {
+		return false, ""
+	}
+	if in.checksCount == 0 {
+		return true, verifyUnavailableMarker
+	}
+	if len(in.obligations) == 0 {
+		return true, ""
+	}
+	return false, dischargeNotice(in.obligations)
+}
+
+// verifyUnavailableMarker is the † status name recorded when a session has no
+// checklist: the gate is unavailable, not silently absent.
+const verifyUnavailableMarker = "verify_unavailable"
+
+// dischargeNotice renders the † "Discharge: run <id>" guidance the completion
+// gate gives the model when it refuses a complete claim: the next command to
+// run, per still-owed obligation. The obligation's own Discharge text is what
+// would actually settle it, so it is the text the notice carries.
+func dischargeNotice(obligations []evidence.Obligation) string {
+	var b strings.Builder
+	b.WriteString("The work cannot be marked complete until the project's checks pass.")
+	for _, o := range obligations {
+		cmd := strings.TrimSpace(o.Discharge)
+		if cmd == "" {
+			continue
+		}
+		b.WriteString("\nDischarge: run ")
+		b.WriteString(cmd)
+	}
+	return b.String()
 }
 
 // goalEvaluatorVerdict is the bounded evaluator's structured outcome.
@@ -405,15 +451,10 @@ func (g *goalMachine) admitContinuation(res goalAdvanceResult) (goalContinuation
 
 // advance runs one continuation step of the goal FSM from already-gathered
 // inputs. It mutates the machine, decides whether to keep looping, and builds
-// the state to persist after every Goal turn.
-//
-// Decision priority (the FSM is the exclusive decision point):
-//  1. complete + readiness ready (report or evaluator) → complete
-//  2. blocked (report or evaluator) → blocked immediately (no triple confirm)
-//  3. evaluator failed/uncertain → safe pause (fail closed, never default to continue)
-//  4. otherwise continue, carrying the missing requirements (complete rejected
-//     by readiness, or no report with an explicit missing list) or the report's
-//     next_action as the next turn's prompt.
+// the state to persist after every Goal turn. Decision priority: complete +
+// readiness → complete; blocked → blocked immediately; evaluator failed →
+// safe pause; otherwise continue with the missing requirements or the next
+// action as the next turn's prompt.
 func (g *goalMachine) advance(in goalAdvanceInput) goalAdvanceResult {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -436,7 +477,11 @@ func (g *goalMachine) advance(in goalAdvanceInput) goalAdvanceResult {
 	// Terminal dispositions first, then evaluator fail-closed; otherwise continue.
 	reportBlocked := in.report != nil && in.report.status == GoalStatusBlocked
 	reportComplete := in.report != nil && in.report.status == GoalStatusComplete
-	completeOK := (reportComplete || evaluatorComplete) && formatIncompleteTodos(in.todos, "") == ""
+	todosReady := formatIncompleteTodos(in.todos, "") == ""
+	// The WS2 gate: with a checklist, a complete claim needs every verification
+	// obligation discharged. Without one the gate stays out of the decision.
+	gateOK, gateReason := completionAllowed(in)
+	completeOK := (reportComplete || evaluatorComplete) && todosReady && gateOK
 	switch {
 	case reportBlocked:
 		// A single blocked report ends the goal immediately; the host no longer
@@ -502,6 +547,12 @@ func (g *goalMachine) advance(in goalAdvanceInput) goalAdvanceResult {
 		switch {
 		case reportComplete:
 			intercept = formatIncompleteTodos(in.todos, "")
+			// A complete claim the verification gate refused carries the
+			// discharge list: the model is told which command to run next
+			// († "Discharge: run <id>"), not just that it is not done.
+			if todosReady && !gateOK && gateReason != "" && gateReason != verifyUnavailableMarker {
+				intercept = gateReason
+			}
 			interceptNotice = "Goal is not ready to complete yet; continuing the remaining work."
 		case in.report != nil && in.report.status == GoalStatusRunning:
 			g.lastContinuationReason = clipGoalReason(in.report.reason)

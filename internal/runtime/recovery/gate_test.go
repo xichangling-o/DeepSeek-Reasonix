@@ -317,7 +317,10 @@ func TestQualifyingFailureReturnsGuidanceAndPersistsArmedState(t *testing.T) {
 		Args:       json.RawMessage(`{"command":"go test ./..."}`),
 		ErrSummary: "exit status 1", Output: "FAIL",
 	})
-	if !strings.Contains(guidance, "Use read-only diagnosis as needed") {
+	// A verification failure now names its class (WS2 3.3.4): the guidance
+	// says what the failing check owes — fix, re-run, discharge — instead of
+	// the general failure text it shared before.
+	if !strings.Contains(guidance, "re-run the same verification command") {
 		t.Fatalf("guidance = %q", guidance)
 	}
 	select {

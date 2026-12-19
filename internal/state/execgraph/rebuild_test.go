@@ -237,11 +237,14 @@ func TestWorkerIdentityComesOnlyFromTheOpening(t *testing.T) {
 	for name, tc := range map[string]struct {
 		worker            *execjournal.WorkerSpec
 		wantModel, wantEf string
+		wantProfile       string
 	}{
-		"named both":      {&execjournal.WorkerSpec{Model: "probe/alt", Effort: "high"}, "probe/alt", "high"},
-		"named an effort": {&execjournal.WorkerSpec{Effort: "low"}, "", "low"},
-		"named nothing":   {&execjournal.WorkerSpec{}, "", ""},
-		"never recorded":  {nil, "", ""},
+		"named both":       {&execjournal.WorkerSpec{Model: "probe/alt", Effort: "high", Profile: "review"}, "probe/alt", "high", "review"},
+		"named an effort":  {&execjournal.WorkerSpec{Effort: "low"}, "", "low", ""},
+		"named nothing":    {&execjournal.WorkerSpec{}, "", "", ""},
+		"never recorded":   {nil, "", "", ""},
+		"profile only":     {&execjournal.WorkerSpec{Profile: "explore"}, "", "", "explore"},
+		"old journal entry": {&execjournal.WorkerSpec{Model: "probe/alt"}, "probe/alt", "", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := settled(started(opened("call/a"), 1), 2)
@@ -251,6 +254,9 @@ func TestWorkerIdentityComesOnlyFromTheOpening(t *testing.T) {
 			n, _ := g.Node("call/a")
 			if n.Model != tc.wantModel || n.Effort != tc.wantEf {
 				t.Fatalf("identity = %q/%q, want %q/%q", n.Model, n.Effort, tc.wantModel, tc.wantEf)
+			}
+			if n.Profile != tc.wantProfile {
+				t.Fatalf("profile = %q, want %q", n.Profile, tc.wantProfile)
 			}
 		})
 	}

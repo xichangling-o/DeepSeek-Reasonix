@@ -4,6 +4,7 @@ import (
 	"context"
 	"reasonix/internal/base/workspacefile"
 	"reasonix/internal/state/sessionstore"
+	"reasonix/internal/state/teamboard"
 
 	"reasonix/internal/contract/agentcomposition"
 	"reasonix/internal/contract/config"
@@ -579,6 +580,7 @@ type SessionAPI interface {
 	FolderTrust
 	PlanDecisions
 	Goals
+	TeamControl
 	SessionHistory
 	MemoryControl
 	Capabilities
@@ -600,6 +602,16 @@ type SessionAPI interface {
 	Feedback
 	Commits
 	SideSessions
+}
+
+// TeamControl is the Team workbench's verbs (WS1): what starts a run, retries
+// a failed task, and what the board and its projection read. The board is the
+// source of truth; the execution graph is folded from it.
+type TeamControl interface {
+	StartTeamRun(ctx context.Context, spec TeamRunSpec) error
+	RetryTeamTask(ctx context.Context, taskID string) error
+	TeamBoard() teamboard.Board
+	FoldBoardToGraph()
 }
 
 // EditorAPI is what an editor integration drives over ACP: turns, approvals and

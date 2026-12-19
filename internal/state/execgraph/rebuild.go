@@ -151,7 +151,7 @@ func nodeFor(e execjournal.Entry, child ChildOutcome, state agentgraph.NodeState
 	// filling an inherited blank from it would delete the fact that the worker
 	// layer named nothing, and an entry that recorded none says nothing at all.
 	if e.Worker != nil {
-		node.Model, node.Effort = e.Worker.Model, e.Worker.Effort
+		node.Model, node.Effort, node.Profile = e.Worker.Model, e.Worker.Effort, e.Worker.Profile
 	}
 	return node
 }

@@ -41,6 +41,10 @@ type SubagentSpec struct {
 	ToolContext context.Context
 	Model       string
 	Effort      string
+	// Profile is what the kernel resolved from the model-named role. They ride
+	// with the identity so the run's profile is recoverable from the store.
+	Profile string
+	Role    string
 	// ResumedFrom and UpstreamFrom feed the context capsule only.
 	ResumedFrom  string
 	UpstreamFrom []string
@@ -267,6 +271,16 @@ func (s *SubagentStore) parentSessionPath(parentSession string) (string, bool) {
 		return "", false
 	}
 	return filepath.Join(filepath.Dir(s.dir), parentSession+".jsonl"), true
+}
+
+// ParentSessionPath is the parent session's own file path, the same derivation
+// parentSessionPath applies, for callers outside the store that need to read
+// session-scoped side-car state (the team board) beside the transcript.
+func (s *SubagentStore) ParentSessionPath(parentSession string) (string, bool) {
+	if s == nil {
+		return "", false
+	}
+	return s.parentSessionPath(parentSession)
 }
 
 func (s *SubagentStore) PrepareFresh(spec SubagentSpec) (*SubagentRun, error) {

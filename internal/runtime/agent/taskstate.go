@@ -2,9 +2,11 @@ package agent
 
 import (
 	"reasonix/internal/runtime/contract"
+	"sync"
 	"sync/atomic"
 
 	"reasonix/internal/safety/evidence"
+	"reasonix/internal/state/instruction"
 )
 
 // taskRuntime is the host state shared by every Agent.Run continuing one
@@ -42,6 +44,12 @@ type taskRuntime struct {
 	// ran against, plus one so zero reads as never. A pointer for the same
 	// reason overScanLimit is one.
 	criteriaEpoch *atomic.Uint64
+	// declaredChecks is the session's verification checklist (WS2): what the
+	// project declares or the host derives. It survives restartLedger because
+	// the checklist belongs to the session's project, not to one task.
+	declaredChecks []instruction.VerifyCheck
+	// declaredMu guards declaredChecks; the store and read are O(1) copies.
+	declaredMu sync.Mutex
 }
 
 func newTaskRuntime(limit TaskBudget) taskRuntime {
@@ -78,14 +86,16 @@ type todoRevisions struct {
 // are named because each answers to its own condition in beginRunTurn.
 func (t *taskRuntime) restartLedger() {
 	*t = taskRuntime{
-		scopeID:       t.scopeID,
-		checkpoint:    t.checkpoint,
-		ledger:        t.ledger,
-		origins:       &originLedger{},
-		outcome:       evidence.NewOutcomeTracker(),
-		budget:        runBudget{limit: t.budget.limit},
-		overScanLimit: new(atomic.Bool),
-		criteriaEpoch: new(atomic.Uint64),
+		scopeID:        t.scopeID,
+		checkpoint:     t.checkpoint,
+		ledger:         t.ledger,
+		origins:        &originLedger{},
+		outcome:        evidence.NewOutcomeTracker(),
+		budget:         runBudget{limit: t.budget.limit},
+		overScanLimit:  new(atomic.Bool),
+		criteriaEpoch:  new(atomic.Uint64),
+		declaredChecks: t.declaredChecks,
+		declaredMu:     sync.Mutex{},
 	}
 	// A new task is accepted under a new contract; a resumed one is not
 	// restarted, so the revision its checkpoint names stays in force.
