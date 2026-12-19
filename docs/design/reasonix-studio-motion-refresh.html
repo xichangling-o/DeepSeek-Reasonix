@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reasonix Studio · 按钮与动效重设计提案</title>
+<style>
+/* ============================================================
+   提案原型：全部色值取自 tokens.css / studio.css 的真实 token。
+   动效规格即未来落地到 design 层 CSS 的规格：
+   - 只动 transform / opacity（合成器路径，不触发布局/重绘风暴）
+   - 无 backdrop-filter（项目既定红线）
+   - 辉光用伪元素 opacity 渐变，不用 box-shadow 过渡
+   ============================================================ */
+:root {
+  --page: #0A0C11; --surface: #0E1118; --raised: #131824; --overlay: #1A2130;
+  --border: #232C40; --hair: #171E2C;
+  --text: #E8EDF6; --muted: #98A2B8; --faint: #667089; --ghost: #454E63;
+  --accent: #1D6FF2; --accent-fg: #FFFFFF; --accent-wash: rgba(29,111,242,.14);
+  --err: oklch(63.1% .1644 28); --ok: oklch(62.7% .133 159.6);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-spring: linear(0, .006, .025 2.8%, .101 6.1%, .539 18.9%, .721 25.3%, .849 31.5%, .937 38.1%, .968 41.8%, .991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 84.2%, 1);
+  --t-line: .12s; --t-card: .18s; --t-panel: .3s;
+  --m-step: 40ms;
+  --mono: "Cascadia Code", ui-monospace, Consolas, monospace;
+  --ui: "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+}
+:root[data-theme="light"] {
+  --page: #E7EDF6; --surface: #F5F8FC; --raised: #FFFFFF; --overlay: #E2E9F4;
+  --border: #CDD9EA; --hair: #DEE6F2;
+  --text: #101623; --muted: #4A5568; --faint: #7B8698; --ghost: #A8B1C0;
+  --accent-wash: rgba(29,111,242,.10);
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--page); color: var(--text);
+  font: 14px/1.6 var(--ui); padding: 0 0 80px;
+  transition: background .25s var(--ease-out), color .25s var(--ease-out);
+}
+/* 霓虹网格底层（静态，沿用已批准的 neon.css 语言） */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(1100px 420px at 26% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 62%),
+    linear-gradient(color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 5%, transparent) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+}
+:root[data-theme="light"] body::after {
+  background:
+    radial-gradient(1300px 480px at 26% -8%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
+    linear-gradient(color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 9%, transparent) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+}
+.wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+header.top {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px;
+  padding: 14px 24px; border-bottom: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--page) 88%, transparent);
+  backdrop-filter: none;
+}
+header.top h1 { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+header.top .sub { color: var(--muted); font-size: 12px; }
+.themetoggle {
+  margin-left: auto; height: 30px; padding: 0 14px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--raised); color: var(--text); cursor: pointer; font-size: 12px;
+}
+section { margin-top: 44px; }
+.sec-h { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.sec-h h2 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.sec-h .no { font: 12px var(--mono); color: var(--faint); }
+.sec-note { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; max-width: 76ch; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card {
+  padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--raised);
+}
+.card h3 { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .05em; margin-bottom: 14px; text-transform: uppercase; }
+.rowline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.rowline:last-child { margin-bottom: 0; }
+.tag { font: 11px var(--mono); color: var(--faint); min-width: 88px; }
+
+/* ============ A. 按钮对照 ============ */
+/* 现状：还原 kit.css 当前行为（静态变色 hover，无位移无辉光） */
+.cur { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--text);
+  font: 500 13px/1 var(--ui); cursor: pointer; transition: background .12s, border-color .12s; }
+.cur:hover { background: var(--overlay); border-color: var(--muted); }
+.cur[data-primary] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.cur[data-primary]:hover { filter: brightness(1.18); }
+.cur.ghost { border-color: transparent; color: var(--muted); }
+.cur.danger { border-color: color-mix(in srgb, var(--err) 45%, var(--border)); color: var(--err); }
+.cur.danger:hover { border-color: var(--err); background: color-mix(in srgb, var(--err) 9%, transparent); }
+
+/* 新设计 ①：基础钮 —— hover 抬升 1px + 辉光伪元素渐显（opacity 路径） */
+.nx {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--raised); color: var(--text); font: 500 13px/1 var(--ui); cursor: pointer;
+  transition: transform var(--t-card) var(--ease-out), border-color var(--t-card) var(--ease-out),
+              background var(--t-card) var(--ease-out), color var(--t-card) var(--ease-out);
+}
+.nx::after {  /* 辉光层：径向 accent，hover 渐显；只动 opacity */
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+  opacity: 0; transition: opacity var(--t-card) var(--ease-out);
+}
+.nx:hover:not(:disabled) { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 42%, var(--border)); }
+.nx:hover:not(:disabled)::after { opacity: 1; }
+.nx:active:not(:disabled) { transform: translateY(1px) scale(.97); transition-duration: .06s; }
+/* 新设计 ②：primary —— 渐变底 + 顶部高光 + hover 辉光增强 + 扫光一次 */
+.nx[data-primary] {
+  border-color: transparent; color: var(--accent-fg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff) 0%, var(--accent) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  overflow: hidden;
+}
+.nx[data-primary]::after {
+  background: radial-gradient(130% 160% at 50% -10%, rgb(255 255 255 / .28), transparent 62%);
+}
+.nx[data-primary]:hover:not(:disabled) {
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent),
+              0 4px 18px -4px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.nx[data-primary]::before {  /* 扫光：hover 触发一次，translateX 合成器路径 */
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 46%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / .30), transparent);
+  transform: translateX(-160%) skewX(-14deg); pointer-events: none;
+}
+.nx[data-primary]:hover:not(:disabled)::before { animation: sheen .7s var(--ease-out); }
+@keyframes sheen { to { transform: translateX(320%) skewX(-14deg); } }
+/* 新设计 ③：ghost / danger / 图标钮 */
+.nx.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.nx.ghost:hover:not(:disabled) { background: var(--overlay); border-color: transparent; }
+.nx.danger { border-color: color-mix(in srgb, var(--err) 45%, var(--border)); background: transparent; color: var(--err); }
+.nx.danger::after { background: radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--err) 14%, transparent), transparent 70%); }
+.nx.danger:hover:not(:disabled) { border-color: var(--err); }
+.nx.ico { width: 32px; padding: 0; border-color: transparent; background: transparent; color: var(--muted); border-radius: 8px; }
+.nx.ico:hover:not(:disabled) { transform: scale(1.1); background: var(--overlay); color: var(--text); }
+.nx.ico:active:not(:disabled) { transform: scale(.88); }
+.nx.sm { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+.nx:disabled { border-color: var(--border); background: transparent; color: var(--ghost); cursor: default; opacity: .6; }
+.nx[data-primary]:disabled { box-shadow: none; background: var(--overlay); }
+
+/* ============ B. 分段控件滑动指示条 + 开关 ============ */
+.segwrap { position: relative; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.segwrap .thumb {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 5px); border-radius: 7px;
+  background: var(--accent-wash); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: transform var(--t-panel) var(--ease-spring); pointer-events: none;
+}
+.segwrap button {
+  position: relative; z-index: 1; flex: 1; min-width: 96px; height: 28px; padding: 0 14px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--muted); font: 500 12.5px/1 var(--ui); cursor: pointer;
+  transition: color var(--t-card) var(--ease-out);
+}
+.segwrap button[aria-pressed="true"] { color: var(--text); }
+.sw2 { position: relative; width: 40px; height: 22px; border: 0; border-radius: 999px; background: var(--faint); cursor: pointer; transition: background var(--t-card) var(--ease-out); padding: 0; }
+.sw2 i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--raised);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform var(--t-panel) var(--ease-spring); }
+.sw2[aria-checked="true"] { background: var(--accent); }
+.sw2[aria-checked="true"] i { transform: translateX(18px); }
+.sw2.squash[aria-checked="true"] i { animation: knob .3s var(--ease-spring); }
+@keyframes knob { 0% { transform: translateX(18px) scaleX(1.25); } 100% { transform: translateX(18px) scaleX(1); } }
+
+/* ============ C. 弹层弹簧入场 + 卡片 stagger ============ */
+.demo-open {
+  height: 32px; padding: 0 16px; border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent));
+  color: var(--accent-fg); font: 500 13px/1 var(--ui);
+}
+.replay {
+  height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;
+}
+.mask {
+  position: fixed; inset: 0; z-index: 50; display: none; place-items: center;
+  background: color-mix(in srgb, #000 45%, transparent);
+}
+.mask[data-on] { display: grid; }
+.mask .veil { position: absolute; inset: 0; animation: veil-in var(--t-card) var(--ease-out) both; }
+@keyframes veil-in { from { opacity: 0; } to { opacity: 1; } }
+.dialog {
+  position: relative; width: min(420px, 88vw); padding: 22px; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--raised);
+  box-shadow: 0 24px 64px -20px rgb(0 0 0 / .6), 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+  animation: dlg-in var(--t-panel) var(--ease-spring) both;
+}
+@keyframes dlg-in { from { opacity: 0; transform: translateY(12px) scale(.965); } to { opacity: 1; transform: none; } }
+.dialog h4 { font-size: 14px; margin-bottom: 8px; }
+.dialog p { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; }
+.dialog .acts { display: flex; justify-content: flex-end; gap: 8px; }
+.deck { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.deck .dcard {
+  padding: 14px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+  animation: card-in .34s var(--ease-spring) both; animation-delay: calc(var(--i) * var(--m-step));
+}
+.deck .dcard b { display: block; font-size: 13px; margin-bottom: 2px; }
+.deck .dcard span { font-size: 11.5px; color: var(--muted); }
+@keyframes card-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.deck[data-go="off"] .dcard { animation: none; opacity: 0; transform: translateY(10px); }
+
+/* ============ D. 行与卡片 hover 层次 ============ */
+.listrow {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 6px;
+  border: 1px solid var(--hair); border-radius: 10px; background: var(--surface); cursor: pointer;
+  transition: transform var(--t-card) var(--ease-out), border-color var(--t-card) var(--ease-out), background var(--t-card) var(--ease-out);
+  position: relative;
+}
+.listrow::before {  /* 左侧滑动选中条：scaleY 弹簧展开 */
+  content: ""; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px;
+  background: var(--accent); transform: scaleY(0); transition: transform var(--t-panel) var(--ease-spring);
+}
+.listrow:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); background: var(--raised); }
+.listrow[data-on] { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.listrow[data-on]::before { transform: scaleY(1); }
+.listrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.listrow .nm { flex: 1; font-size: 13px; }
+.listrow .meta { font: 11px var(--mono); color: var(--faint); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .deck { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Reasonix Studio · 按钮与动效重设计</h1>
+    <div class="sub">色值与缓动全部取自真实 token · 只动 transform/opacity · 无 backdrop-filter · reduced-motion 全量守卫</div>
+  </div>
+  <button class="themetoggle" onclick="toggleTheme()">切换明暗主题</button>
+</header>
+
+<div class="wrap">
+
+<section>
+  <div class="sec-h"><span class="no">A</span><h2>按钮：现状 vs 新设计</h2></div>
+  <p class="sec-note">现状问题：hover 只是背景换色（暗色下几乎无感）；primary 用无过渡的 brightness 闪变；按压感知弱。新设计：hover 抬升 1px + 辉光渐显，primary 渐变底 + 一次扫光，按压弹簧加重。把鼠标放上去对比手感。</p>
+  <div class="cols">
+    <div class="card">
+      <h3>现状（当前部署）</h3>
+      <div class="rowline"><span class="tag">默认</span><button class="cur">新建任务</button><button class="cur">导出 CSV</button></div>
+      <div class="rowline"><span class="tag">primary</span><button class="cur" data-primary>发送</button><button class="cur" data-primary>应用更改</button></div>
+      <div class="rowline"><span class="tag">ghost / danger</span><button class="cur ghost">取消</button><button class="cur danger">删除会话</button></div>
+    </div>
+    <div class="card">
+      <h3>新设计（提案）</h3>
+      <div class="rowline"><span class="tag">默认</span><button class="nx">新建任务</button><button class="nx">导出 CSV</button></div>
+      <div class="rowline"><span class="tag">primary</span><button class="nx" data-primary>发送</button><button class="nx" data-primary>应用更改</button></div>
+      <div class="rowline"><span class="tag">ghost / danger / 图标</span><button class="nx ghost">取消</button><button class="nx danger">删除会话</button>
+        <button class="nx ico" title="设置">⚙</button><button class="nx ico" title="刷新">⟳</button></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">B</span><h2>控件：滑动指示条 + 开关回弹</h2></div>
+  <p class="sec-note">分段控件新增共用滑动块：选中态在键间弹簧滑动（真实施需一处小组件改动：thumb 元素随 aria-pressed 位置移动）。开关旋钮落位加挤压回弹（scaleX 1.25→1）。</p>
+  <div class="cols">
+    <div class="card">
+      <h3>分段控件（滑动指示条）</h3>
+      <div class="rowline">
+        <div class="segwrap" id="seg1" onclick="segClick(this, event)">
+          <span class="thumb"></span>
+          <button aria-pressed="true">今天</button><button aria-pressed="false">7 天</button><button aria-pressed="false">30 天</button>
+        </div>
+      </div>
+      <div class="rowline">
+        <div class="segwrap" id="seg2" onclick="segClick(this, event)">
+          <span class="thumb"></span>
+          <button aria-pressed="false">自动</button><button aria-pressed="true">手动</button>
+        </div>
+      </div>
+      <div class="rowline"><span class="tag">实现成本</span><span style="color:var(--muted);font-size:12px">Segmented 控件加一个 thumb 子元素 + index 计算（一处 TSX）</span></div>
+    </div>
+    <div class="card">
+      <h3>开关（挤压回弹）</h3>
+      <div class="rowline"><span class="tag">现状</span><button class="sw2" role="switch" aria-checked="false" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked')!=='true')"><i></i></button></div>
+      <div class="rowline"><span class="tag">新设计</span><button class="sw2 squash" role="switch" aria-checked="true" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked')!=='true')"><i></i></button></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">C</span><h2>弹层与卡片：弹簧入场 + 交错入场</h2></div>
+  <p class="sec-note">对话框入场从平淡 fade 升级为「上移 + 缩放 + 弹簧」；卡片组按 40ms 步进交错入场（现有 --m-step 体系）。点击体验。</p>
+  <div class="cols">
+    <div class="card">
+      <h3>对话框弹簧入场</h3>
+      <div class="rowline"><button class="demo-open" onclick="openDlg()">打开模拟对话框</button></div>
+      <div class="rowline" style="color:var(--muted);font-size:12px">规格：opacity 0→1，translateY 12px→0，scale .965→1，.3s 弹簧曲线；遮罩纯 fade。</div>
+    </div>
+    <div class="card">
+      <h3>卡片交错入场</h3>
+      <div class="rowline"><button class="replay" onclick="replay()">↻ 重放入场</button></div>
+      <div class="deck" id="deck">
+        <div class="dcard" style="--i:0"><b>Token 统计</b><span>1,441.2M</span></div>
+        <div class="dcard" style="--i:1"><b>耗时统计</b><span>待接入</span></div>
+        <div class="dcard" style="--i:2"><b>工具调用</b><span>待接入</span></div>
+        <div class="dcard" style="--i:3"><b>命令执行</b><span>待接入</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">D</span><h2>列表行：滑动选中条 + hover 层次</h2></div>
+  <p class="sec-note">会话/列表行 hover 提亮上浮，选中态左侧指示条 scaleY 弹簧展开（沿用 ds-row 选中语言，但带动画）。</p>
+  <div class="card">
+    <div class="listrow" onclick="rowOn(this)"><span class="dot"></span><span class="nm">Reasonix Studio MCP 任务 CPU 占用排查</span><span class="meta">昨天 · 42 轮</span></div>
+    <div class="listrow" onclick="rowOn(this)"><span class="dot"></span><span class="nm">用量页布局对齐参考仪表盘</span><span class="meta">12-14 · 118 轮</span></div>
+    <div class="listrow" onclick="rowOn(this)"><span class="dot"></span><span class="nm">内核 composition 双计修复</span><span class="meta">12-13 · 76 轮</span></div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-h"><span class="no">E</span><h2>性能红线（本方案的硬约束）</h2></div>
+  <div class="card" style="font-size:12.5px;color:var(--muted);line-height:2">
+    ① 只动 <b style="color:var(--text)">transform / opacity</b>——不触发 layout / paint 风暴，GPU 合成器路径<br>
+    ② 辉光一律伪元素 opacity 渐显（一次绘制后纯合成），<b style="color:var(--text)">不过渡 box-shadow</b>、无 backdrop-filter（项目红线）<br>
+    ③ 扫光/sheen 为一次性短动画（hover 触发 0.7s），无任何常驻循环动画进入主界面<br>
+    ④ 复用现有时长阶梯（.12/.18/.3s）与弹簧缓动 token，不新增一套时间体系<br>
+    ⑤ prefers-reduced-motion 与 data-effects="reduced" 全量降级（项目已有守卫模式）<br>
+    ⑥ 纯静态 CSS 实现，不引入任何运行时 JS（分段滑动条除外，一处小组件改动）
+  </div>
+</section>
+
+</div>
+
+<div class="mask" id="dlg">
+  <div class="veil" onclick="closeDlg()"></div>
+  <div class="dialog">
+    <h4>应用更改到磁盘？</h4>
+    <p>3 个文件将被写入。此操作可通过撤销恢复。</p>
+    <div class="acts">
+      <button class="nx ghost" onclick="closeDlg()">取消</button>
+      <button class="nx" data-primary onclick="closeDlg()">应用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function segClick(wrap, ev) {
+  const btn = ev.target.closest("button");
+  if (!btn || !wrap.contains(btn)) return;
+  const btns = [...wrap.querySelectorAll("button")];
+  const i = btns.indexOf(btn);
+  btns.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+  const thumb = wrap.querySelector(".thumb");
+  const w = 100 / btns.length;
+  thumb.style.width = `calc(${w}% - 4px)`;
+  thumb.style.transform = `translateX(${i * w}%)`;
+}
+function replay() {
+  const old = document.getElementById("deck");
+  const fresh = old.cloneNode(true);
+  fresh.removeAttribute("data-go");
+  old.replaceWith(fresh);
+}
+function openDlg() { document.getElementById("dlg").style.display = "grid"; }
+function closeDlg() { document.getElementById("dlg").style.display = "none"; }
+function rowOn(el) {
+  const rows = [...el.parentElement.children];
+  rows.forEach(r => { if (r !== el) r.removeAttribute("data-on"); });
+  el.toggleAttribute("data-on");
+}
+// 初始把滑动块摆到当前选中键下方
+document.querySelectorAll(".segwrap").forEach((wrap) => {
+  const btns = [...wrap.querySelectorAll("button")];
+  const i = Math.max(0, btns.findIndex(b => b.getAttribute("aria-pressed") === "true"));
+  const w = 100 / btns.length;
+  const thumb = wrap.querySelector(".thumb");
+  thumb.style.width = `calc(${w}% - 4px)`;
+  thumb.style.transform = `translateX(${i * w}%)`;
+});
+function toggleTheme() {
+  const r = document.documentElement;
+  r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark";
+}
+</script>
+</body>
+</html>

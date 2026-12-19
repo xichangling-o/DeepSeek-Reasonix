@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasonix Studio · Prism — 浅色主题重设计</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pg: #F4F4F2;
+    --card: #FFFFFF;
+    --ink: #14161A;
+    --ink-2: #4E535B;
+    --ink-3: #838892;
+    --line: #E4E4DF;
+    --line-2: #EDEDEA;
+    --accent: #1B5CF0;
+    --sans: "Outfit", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --prod: "Inter", system-ui, sans-serif;
+    --prod-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--pg); color: var(--ink); font: 400 15px/1.62 var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 52px 24px 100px; }
+  .eyebrow { font: 500 11px/1 var(--mono); letter-spacing: .17em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 14px; }
+  h1 { font: 600 34px/1.18 var(--sans); letter-spacing: -.022em; margin: 0 0 14px; }
+  .lead { font-size: 16px; line-height: 1.68; color: var(--ink-2); max-width: 70ch; margin: 0 0 24px; }
+  .lead b { color: var(--ink); font-weight: 600; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font: 500 12px/1 var(--sans); color: var(--ink-2); }
+  .tag svg { width: 13px; height: 13px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; }
+
+  section { margin-top: 56px; }
+  h2 { font: 600 21px/1.3 var(--sans); letter-spacing: -.012em; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  h2 svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .sub { color: var(--ink-2); font-size: 14px; line-height: 1.62; max-width: 76ch; margin: 0 0 24px; }
+  .sub code, .note code { font: 500 11.5px/1 var(--mono); background: var(--line-2); padding: 1.5px 5px; border-radius: 4px; }
+  .note { font-size: 12.5px; line-height: 1.6; color: var(--ink-2); margin: 14px 0 0; }
+  .note b { color: var(--ink); }
+
+  /* ══ 产品主题变量（Prism） ══ */
+  .prism {
+    --page: #EDEEF0; --surface: #F8F9FA; --raised: #FFFFFF; --overlay: #E9EBEE;
+    --float: #FFFFFF; --float-hi: #F1F3F5; --hair: #E4E7EA; --border: #D5D9DE;
+    --control-edge: #7E858F;
+    --text: #15181D; --muted: #4C525C; --faint: #656C77; --ghost: #8B929C;
+    --accent: #1B5CF0; --accent-fg: #FFFFFF; --accent-ink: #1447B8; --accent-wash: #E6EEFD;
+    --net: #0090B8; --net-wash: #E0F3F9; --net-ink: #00708E;
+    --focus: #1B5CF0; --focus-gap: #FFFFFF;
+    --deleg: #6941DC; --deleg-wash: #EFEAFC;
+    --ok: #0E9F5B; --ok-ink: #0A7040; --warn: #B8770F; --warn-ink: #8A5A08;
+    --err: #C93A3F; --err-ink: #9B2A2E;
+    --cat-1: #1B62F0; --cat-2: #E2542E; --cat-3: #0E9F5B; --cat-4: #B8820B; --cat-5: #D1498F;
+    --rim: inset 0 1px 0 rgb(255 255 255 / .92);
+    --shadow-raised: 0 1px 1px rgb(20 26 38 / .05), 0 10px 26px -20px rgb(20 26 38 / .30);
+    --shadow-float: 0 1px 2px rgb(20 26 38 / .07), 0 24px 54px -20px rgb(20 26 38 / .32);
+    --r-xs: 5px; --r-sm: 7px; --r-md: 10px; --r-lg: 14px; --r-pill: 999px;
+    --fs-micro: 10px; --fs-meta: 11.5px; --fs-ui: 13px; --fs-lead: 14px;
+    font-family: var(--prod);
+  }
+
+  /* ══ 高保真窗口 ══ */
+  .win {
+    position: relative; overflow: hidden; border: 1px solid #DCDEE2; border-radius: 14px;
+    box-shadow: 0 2px 6px rgb(20 26 38 / .05), 0 34px 70px -34px rgb(20 26 38 / .34);
+    background: var(--page);
+  }
+  .win .aurora {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(880px 360px at 6% -12%, rgb(27 92 240 / .13), transparent 62%),
+      radial-gradient(640px 300px at 98% 4%, rgb(0 144 184 / .09), transparent 64%),
+      linear-gradient(rgb(21 24 29 / .045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(21 24 29 / .045) 1px, transparent 1px);
+    background-size: auto, auto, 44px 44px, 44px 44px;
+  }
+  .win-bar {
+    position: relative; z-index: 3; display: flex; align-items: center; gap: 10px; height: 46px;
+    padding: 0 14px; border-bottom: 1px solid var(--hair);
+    background: color-mix(in srgb, var(--page) 74%, transparent);
+    backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  }
+  .win-dots { display: flex; gap: 6px; }
+  .win-dots i { width: 10px; height: 10px; border-radius: 50%; background: #D7DADE; display: block; }
+  .win-dots i:first-child { background: #E7B4B0; }
+  .win-dots i:nth-child(2) { background: #EBD5AE; }
+  .win-dots i:nth-child(3) { background: #B9DCC4; }
+  .win-title { font: 500 11.5px/1 var(--prod); color: var(--faint); letter-spacing: .02em; }
+  .win-pill {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+    border: 1px solid var(--control-edge); border-radius: var(--r-pill); background: var(--raised);
+    color: var(--muted); font: 500 11px/1 var(--prod); box-shadow: var(--rim);
+  }
+  .win-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--net); box-shadow: 0 0 0 3px rgb(0 144 184 / .18); }
+
+  .win-body { position: relative; z-index: 2; display: grid; grid-template-columns: 46px 214px minmax(0,1fr) 226px; height: 520px; }
+  .w-nav { padding: 14px 0; display: grid; gap: 9px; justify-items: center; align-content: start;
+    background: color-mix(in srgb, var(--page) 62%, transparent); border-right: 1px solid var(--hair); }
+  .w-nav i { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--faint); }
+  .w-nav i.on { background: var(--accent-wash); color: var(--accent-ink); box-shadow: inset 0 0 0 1px rgb(27 92 240 / .18); }
+  .w-nav svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .w-rail { padding: 14px 12px; display: flex; flex-direction: column; gap: 9px; min-width: 0;
+    background: color-mix(in srgb, var(--page) 74%, transparent); border-right: 1px solid var(--hair); }
+  .w-brand { display: flex; align-items: center; gap: 8px; padding: 0 2px 4px; color: var(--text); }
+  .w-brand svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .w-brand b { font: 600 12.5px/1 var(--prod); letter-spacing: .04em; }
+  .w-new { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border-radius: var(--r-sm);
+    background: var(--raised); border: 1px solid var(--control-edge); color: var(--text);
+    font: 500 11.5px/1 var(--prod); box-shadow: var(--rim), 0 1px 2px rgb(20 26 38 / .04); }
+  .w-new svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; }
+  .w-search { display: flex; align-items: center; gap: 7px; height: 27px; padding: 0 9px; border-radius: var(--r-sm);
+    background: var(--overlay); color: var(--faint); font: 400 11.5px/1 var(--prod); }
+  .w-search svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .w-sec { margin-top: 4px; font: 500 9.5px/1 var(--prod-mono); letter-spacing: .13em; text-transform: uppercase; color: var(--ghost); }
+  .w-sess { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: var(--r-sm);
+    color: var(--muted); font: 400 11.5px/1.35 var(--prod); }
+  .w-sess span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .w-sess.on { background: var(--accent-wash); color: var(--accent-ink); font-weight: 500; box-shadow: inset 2px 0 0 var(--accent); }
+  .w-sess .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ghost); flex: none; }
+  .w-sess .dot.live { background: var(--net); box-shadow: 0 0 0 3px rgb(0 144 184 / .16); }
+
+  .w-main { background: var(--surface); display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .w-flow { flex: 1; padding: 22px 26px 14px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+  .w-turn { font: 400 12.5px/1.6 var(--prod); color: var(--text); }
+  .w-who { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font: 500 9.5px/1 var(--prod-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .w-who::before { content: ""; width: 14px; height: 1px; background: var(--control-edge); }
+  .w-group { border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--raised); overflow: hidden; box-shadow: var(--rim); }
+  .w-group > summary { display: flex; align-items: center; gap: 8px; padding: 8px 11px; font: 500 11px/1 var(--prod); color: var(--muted); list-style: none; }
+  .w-group > summary::-webkit-details-marker { display: none; }
+  .w-group .cnt { margin-left: auto; font: 500 10px/1 var(--prod-mono); color: var(--ghost); }
+  .w-line { display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-top: 1px solid var(--hair); font: 400 11px/1.4 var(--prod-mono); color: var(--muted); }
+  .w-line b { color: var(--text); font-weight: 500; }
+  .w-line .ok { color: var(--ok); }
+  .w-reply { font: 400 12.5px/1.65 var(--prod); color: var(--text); }
+  .w-reply code { font: 400 11.5px/1 var(--prod-mono); background: var(--overlay); padding: 2px 5px; border-radius: 4px; color: var(--text); }
+  .w-diff { border: 1px solid var(--hair); border-radius: var(--r-md); overflow: hidden; box-shadow: var(--rim); }
+  .w-diff-hd { display: flex; align-items: center; gap: 8px; padding: 7px 11px; border-bottom: 1px solid var(--hair);
+    background: var(--raised); font: 500 10.5px/1 var(--prod-mono); color: var(--muted); }
+  .w-diff-hd em { margin-left: auto; font-style: normal; font-weight: 500; }
+  .w-diff-hd em .add { color: var(--ok-ink); }
+  .w-diff-hd em .del { color: var(--err-ink); }
+  .w-dl { display: grid; grid-template-columns: 34px 14px 1fr; gap: 8px; padding: 4px 11px;
+    font: 400 11px/1.5 var(--prod-mono); color: var(--muted); }
+  .w-dl .ln { color: var(--ghost); text-align: right; }
+  .w-dl .dc { font-weight: 500; }
+  .w-dl.add { background: #EAF7F0; color: var(--text); }
+  .w-dl.add .dc { color: var(--ok-ink); }
+  .w-dl.del { background: #FCEDED; color: var(--text); }
+  .w-dl.del .dc { color: var(--err-ink); }
+  .w-dl.del code { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--err) 45%, transparent); }
+  .w-compose { margin: 0 22px 18px; border: 1px solid var(--control-edge); border-radius: var(--r-lg); background: var(--raised);
+    padding: 11px 12px 9px; display: grid; gap: 9px; box-shadow: var(--rim), 0 1px 2px rgb(20 26 38 / .05), 0 14px 30px -22px rgb(20 26 38 / .34); }
+  .w-compose.focus { border-color: transparent; box-shadow: 0 0 0 1px var(--focus-gap), 0 0 0 3px var(--focus), 0 14px 30px -22px rgb(20 26 38 / .34); }
+  .w-ph { font: 400 12.5px/1.5 var(--prod); color: var(--faint); }
+  .w-bar { display: flex; align-items: center; gap: 6px; }
+  .w-chip { height: 22px; padding: 0 9px; border-radius: var(--r-pill); background: var(--overlay); color: var(--muted);
+    font: 500 10.5px/22px var(--prod); display: inline-flex; align-items: center; gap: 5px; }
+  .w-chip.live { background: var(--net-wash); color: var(--net-ink); }
+  .w-chip.live i { width: 5px; height: 5px; border-radius: 50%; background: var(--net); }
+  .w-send { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center;
+    background: linear-gradient(180deg, #3B78F7, #1B5CF0 58%, #1A56DF); color: #fff;
+    box-shadow: var(--rim), 0 6px 16px -6px rgb(27 92 240 / .55); }
+  .w-send svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .w-side { padding: 14px 13px; display: grid; gap: 10px; align-content: start; min-width: 0;
+    background: color-mix(in srgb, var(--page) 80%, transparent); border-left: 1px solid var(--hair); }
+  .w-card { border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--raised); padding: 10px 11px; display: grid; gap: 9px; box-shadow: var(--rim); }
+  .w-card h5 { margin: 0; font: 500 9.5px/1 var(--prod-mono); letter-spacing: .13em; text-transform: uppercase; color: var(--ghost); }
+  .w-meter { height: 5px; border-radius: 3px; background: var(--overlay); display: flex; overflow: hidden; gap: 1px; }
+  .w-meter i { display: block; height: 100%; }
+  .w-rows { display: grid; gap: 5px; }
+  .w-row { display: flex; align-items: baseline; justify-content: space-between; font: 400 11px/1.3 var(--prod); color: var(--muted); }
+  .w-row b { font: 500 11px/1 var(--prod-mono); color: var(--text); }
+  .w-status { display: flex; align-items: center; gap: 7px; font: 400 11px/1.3 var(--prod); color: var(--muted); }
+  .w-status i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .w-donut { display: flex; align-items: center; gap: 11px; }
+  .w-donut svg { width: 52px; height: 52px; flex: none; }
+  .w-legend { display: grid; gap: 4px; font: 400 10.5px/1.3 var(--prod); color: var(--muted); }
+  .w-legend span { display: flex; align-items: center; gap: 6px; }
+  .w-legend i { width: 7px; height: 7px; border-radius: 2px; flex: none; }
+
+  /* ══ 材质解剖 ══ */
+  .anat { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 12px; }
+  .layer { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 15px 16px; }
+  .layer .sw { width: 100%; height: 42px; border-radius: 8px; border: 1px solid rgb(0 0 0 / .07); margin-bottom: 11px; position: relative; overflow: hidden; }
+  .layer .sw::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgb(255 255 255 / .9); }
+  .layer h3 { margin: 0 0 4px; font: 600 13.5px/1.3 var(--sans); }
+  .layer .tok { font: 500 11px/1 var(--mono); color: var(--accent); }
+  .layer p { margin: 7px 0 0; font-size: 12px; line-height: 1.55; color: var(--ink-2); }
+
+  /* ══ 细节网格 ══ */
+  .detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 12px; }
+  .dcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 17px; }
+  .dcard h3 { margin: 0 0 4px; font: 600 13.5px/1.3 var(--sans); }
+  .dcard .cap { margin: 0 0 13px; font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+  .drow { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+
+  .btn { height: 32px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--control-edge); background: var(--raised);
+    color: var(--text); font: 500 12px/1 var(--prod); display: inline-flex; align-items: center; gap: 7px; box-shadow: var(--rim); }
+  .btn.primary { border: 0; background: linear-gradient(180deg, #3B78F7, #1B5CF0 58%, #1A56DF); color: #fff;
+    box-shadow: var(--rim), 0 6px 16px -7px rgb(27 92 240 / .6); }
+  .btn.primary.lg { height: 36px; padding: 0 18px; font-size: 12.5px; }
+  .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); }
+  .btn.focus { box-shadow: 0 0 0 1px var(--focus-gap), 0 0 0 3px var(--focus), var(--rim); }
+  .btn.primary.focus { box-shadow: 0 0 0 1px var(--focus-gap), 0 0 0 3px var(--focus), 0 6px 16px -7px rgb(27 92 240 / .6); }
+  .btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .pill { height: 22px; padding: 0 9px; border-radius: var(--r-pill); display: inline-flex; align-items: center; gap: 5px;
+    font: 500 10.5px/1 var(--prod); }
+  .pill i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .pill.accent { background: var(--accent-wash); color: var(--accent-ink); }
+  .pill.net { background: var(--net-wash); color: var(--net-ink); }
+  .pill.deleg { background: var(--deleg-wash); color: var(--deleg); }
+  .pill.ok { background: #E3F5EB; color: var(--ok-ink); }
+  .pill.warn { background: #FBF0DC; color: var(--warn-ink); }
+  .pill.err { background: #FBE9EA; color: var(--err-ink); }
+  .pill.plain { background: var(--overlay); color: var(--muted); }
+
+  .field { height: 34px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--control-edge); background: var(--raised);
+    color: var(--faint); font: 400 12px/34px var(--prod); display: inline-flex; align-items: center; gap: 8px; min-width: 190px; box-shadow: var(--rim); }
+  .field.focus { border-color: transparent; box-shadow: 0 0 0 1px var(--focus-gap), 0 0 0 3px var(--focus), var(--rim); }
+  .field.plain { border-color: var(--border); }
+
+  .pop { width: 236px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--float); padding: 5px;
+    box-shadow: var(--shadow-float); }
+  .pop .ph { padding: 7px 9px 6px; font: 500 9.5px/1 var(--prod-mono); letter-spacing: .13em; text-transform: uppercase; color: var(--ghost); }
+  .pop .pi { display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 7px; font: 400 12px/1.3 var(--prod); color: var(--text); }
+  .pop .pi.on { background: var(--accent-wash); color: var(--accent-ink); font-weight: 500; }
+  .pop .pi small { margin-left: auto; font: 400 10.5px/1 var(--prod-mono); color: var(--faint); }
+  .pop .pi.on small { color: var(--accent-ink); }
+  .pop .chk { margin-left: auto; color: var(--accent); }
+  .pop .chk svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ══ 令牌表 ══ */
+  .ramp { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .rcol { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .rcol h4 { margin: 0; padding: 11px 13px 9px; font: 500 9.5px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1px solid var(--line-2); }
+  .rcol .rows { padding: 8px 13px 12px; display: grid; gap: 7px; }
+  .rcol .r { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 9px; }
+  .rcol .r .c { height: 20px; border-radius: 5px; border: 1px solid rgb(0 0 0 / .07); }
+  .rcol .r span { font: 500 10px/1 var(--mono); color: var(--ink-3); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; font-size: 12.5px; border-bottom: 1px solid var(--line-2); }
+  th { font: 500 11px/1.3 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); background: #FAFAF8; }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  td code { font: 500 11.5px/1 var(--mono); }
+  tr:last-child td { border-bottom: 0; }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 7px; border: 1px solid rgb(0 0 0 / .12); }
+  .ok { color: #1F6B4A; }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: s; }
+  ol.steps li { position: relative; padding: 15px 0 15px 46px; border-bottom: 1px solid var(--line-2); counter-increment: s; }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 15px; width: 26px; height: 26px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font: 500 12px/25px var(--mono); text-align: center; }
+  ol.steps h3 { margin: 0 0 5px; font: 600 14px/1.35 var(--sans); }
+  ol.steps p { margin: 0; font-size: 13px; line-height: 1.62; color: var(--ink-2); max-width: 80ch; }
+  ol.steps code { font: 500 11.5px/1 var(--mono); background: var(--line-2); padding: 1.5px 5px; border-radius: 4px; }
+
+  .foot { margin-top: 58px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); line-height: 1.62; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Reasonix Studio · Prism · 浅色主题重设计</div>
+    <h1>把「精密仪器」做成浅色</h1>
+    <p class="lead">
+      浅色系要做科技感，靠的不是加蓝，而是<b>让每一层高度都有光</b>。Prism 用一条原则：
+      <b>深度由光表达，不由脏灰阴影表达</b>——白瓷底面、1px 镜面高光边、冷调环境投影，
+      再用<b>一个</b>电光蓝承担全部「需要你」，青色留给「运行中」，紫色留给「已委派」。
+      色板 37 组配对全部达标，分类色两两最小 ΔE 43.2。
+    </p>
+    <div class="meta">
+      <span class="tag"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/></svg>Prism · 电光蓝 / 冷瓷白</span>
+      <span class="tag"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9l3 3 5-6"/></svg>37 组配对实测达标</span>
+      <span class="tag"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>镜面高光 · 冷调投影 · 极光底层</span>
+    </div>
+  </header>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>方向</h2>
+    <p class="sub">
+      「科技时尚」在浅色界面上最容易滑向两种失败：要么变成蓝底白字的仪表盘，要么变成一片灰蒙蒙的 B 端后台。
+      Prism 走第三条路：<b>底面保持瓷白与安静，让颜色只出现在有含义的地方</b>——这与仓库既有的一条约定一致：
+      产品外壳负责安静，内容负责响。
+    </p>
+    <div class="anat">
+      <div class="layer">
+        <div class="sw" style="background:#EDEEF0"></div>
+        <h3>框架 Frame</h3>
+        <div class="tok">--page #EDEEF0</div>
+        <p>导航、会话栏、右侧面板的底。半透明叠在极光层上，让底下的蓝与青晕透出来一点——这是「玻璃」的成本最低的实现：不写 backdrop-filter，只靠 alpha。</p>
+      </div>
+      <div class="layer">
+        <div class="sw" style="background:#F8F9FA"></div>
+        <h3>阅读 Surface</h3>
+        <div class="tok">--surface #F8F9FA</div>
+        <p>转录正文所在的不透明面。它比框架亮、比卡片暗，正文坐在上面不晃眼。极光层在这里被切断——<b>正文背后永远没有彩色</b>。</p>
+      </div>
+      <div class="layer">
+        <div class="sw" style="background:#FFFFFF;box-shadow:0 1px 1px rgb(20 26 38 / .05),0 10px 26px -20px rgb(20 26 38 / .30)"></div>
+        <h3>浮起 Raised</h3>
+        <div class="tok">--raised #FFFFFF</div>
+        <p>卡片、输入框、菜单。纯白 + 1px 镜面高光（<code>inset 0 1px 0 rgba(255,255,255,.92)</code>）+ 冷调投影。三件套一起才有「材质」，缺任何一件都塌成一张纸。</p>
+      </div>
+      <div class="layer">
+        <div class="sw" style="background:radial-gradient(150px 70px at 6% -12%, rgb(27 92 240 / .16), transparent 62%),radial-gradient(130px 60px at 96% 6%, rgb(0 144 184 / .11), transparent 64%),linear-gradient(rgb(21 24 29 / .05) 1px, transparent 1px),linear-gradient(90deg, rgb(21 24 29 / .05) 1px, transparent 1px);background-size:auto,auto,22px 22px,22px 22px;background-color:#EDEEF0"></div>
+        <h3>极光 Aurora</h3>
+        <div class="tok">rgb(27 92 240 / .13) + rgb(0 144 184 / .09)</div>
+        <p>只在框架层：左上一团电光蓝、右上一团青色，外加 44px 的极淡技术网格（4.5% 墨色）。<b>网格是仪表盘的血统，晕是玻璃的呼吸</b>，两者都压到几乎看不见才算「时尚」。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>高保真窗口</h2>
+    <p class="sub">同一套令牌渲染的真实布局比例：导航条、会话栏、转录、右侧仪表盘、输入区。</p>
+    <div class="prism">
+      <div class="win">
+        <div class="aurora"></div>
+        <div class="win-bar">
+          <div class="win-dots"><i></i><i></i><i></i></div>
+          <span class="win-title">Reasonix Studio — DeepSeek-Reasonix</span>
+          <span class="win-pill"><i></i>main · 运行中</span>
+        </div>
+        <div class="win-body">
+          <div class="w-nav">
+            <i class="on"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></i>
+            <i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></i>
+            <i><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/></svg></i>
+            <i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></i>
+            <i><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/></svg></i>
+          </div>
+          <div class="w-rail">
+            <div class="w-brand"><svg viewBox="0 0 24 24"><path d="M4 14c4-8 12-8 16 0"/><path d="M4 18h16"/></svg><b>REASONIX</b></div>
+            <div class="w-new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>新任务</div>
+            <div class="w-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>搜索会话</div>
+            <div class="w-sec">最近</div>
+            <div class="w-sess on"><i class="dot live"></i><span>修复浅色主题</span></div>
+            <div class="w-sess"><i class="dot"></i><span>分析内核分层</span></div>
+            <div class="w-sess"><i class="dot"></i><span>评审 PR #4021</span></div>
+            <div class="w-sec">更早</div>
+            <div class="w-sess"><i class="dot"></i><span>编写 repolint 门禁</span></div>
+            <div class="w-sess"><i class="dot"></i><span>会话记忆检索 v2</span></div>
+          </div>
+          <div class="w-main">
+            <div class="w-flow">
+              <div class="w-turn">
+                <div class="w-who">你</div>
+                把浅色主题的对比度补到 AA，然后更新 TOKENS.md。
+              </div>
+              <div class="w-group">
+                <summary>活动 · 3 步 <span class="cnt">3</span></summary>
+                <div class="w-line"><b>read</b> src/styles/tokens.css <span class="ok" style="margin-left:auto">✓</span></div>
+                <div class="w-line"><b>bash</b> node contrast-audit.mjs</div>
+                <div class="w-line"><b>edit</b> src/styles/TOKENS.md</div>
+              </div>
+              <div class="w-diff">
+                <div class="w-diff-hd">src/styles/tokens.css <em><span class="add">+3</span> <span class="del">−1</span></em></div>
+                <div class="w-dl del"><span class="ln">128</span><span class="dc">−</span><code>--text: #101623; --muted: #4A5568;</code></div>
+                <div class="w-dl add"><span class="ln">128</span><span class="dc">+</span><code>--text: #15181D; --muted: #4C525C;</code></div>
+                <div class="w-dl add"><span class="ln">129</span><span class="dc">+</span><code>--faint: #656C77; --ghost: #8B929C;</code></div>
+                <div class="w-dl add"><span class="ln">130</span><span class="dc">+</span><code>--control-edge: #7E858F;</code></div>
+              </div>
+              <div class="w-reply">
+                墨色阶梯当前来自 <code>tokens.css</code>，而表面来自 <code>studio.css</code>——两者温度不一致。
+                我把墨色阶梯的所有权收归一处，档位改为只调制明度。
+              </div>
+            </div>
+            <div class="w-compose focus">
+              <div class="w-ph">描述下一项任务…</div>
+              <div class="w-bar">
+                <span class="w-chip">main</span>
+                <span class="w-chip live"><i></i>运行中</span>
+                <span class="w-send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>
+              </div>
+            </div>
+          </div>
+          <div class="w-side">
+            <div class="w-card">
+              <h5>上下文</h5>
+              <div class="w-meter">
+                <i style="background:var(--cat-1);flex:3"></i><i style="background:var(--cat-2);flex:1"></i>
+                <i style="background:var(--cat-3);flex:2"></i><i style="background:var(--cat-4);flex:1"></i>
+                <i style="background:var(--cat-5);flex:1"></i>
+              </div>
+              <div class="w-rows">
+                <div class="w-row"><span>已用</span><b>42.8k</b></div>
+                <div class="w-row"><span>剩余</span><b>57.2k</b></div>
+              </div>
+            </div>
+            <div class="w-card">
+              <h5>本轮用量</h5>
+              <div class="w-donut">
+                <svg viewBox="0 0 40 40">
+                  <circle cx="20" cy="20" r="15.9" fill="none" stroke="#E9EBEE" stroke-width="6"/>
+                  <circle cx="20" cy="20" r="15.9" fill="none" stroke="#1B62F0" stroke-width="6" stroke-dasharray="58 42" stroke-dashoffset="25" stroke-linecap="round" transform="rotate(-90 20 20)"/>
+                  <circle cx="20" cy="20" r="15.9" fill="none" stroke="#0E9F5B" stroke-width="6" stroke-dasharray="26 74" stroke-dashoffset="-33" stroke-linecap="round" transform="rotate(-90 20 20)"/>
+                  <circle cx="20" cy="20" r="15.9" fill="none" stroke="#B8820B" stroke-width="6" stroke-dasharray="16 84" stroke-dashoffset="-59" stroke-linecap="round" transform="rotate(-90 20 20)"/>
+                </svg>
+                <div class="w-legend">
+                  <span><i style="background:#1B62F0"></i>输入 12.4k</span>
+                  <span><i style="background:#0E9F5B"></i>输出 3.1k</span>
+                  <span><i style="background:#B8820B"></i>缓存 2.0k</span>
+                </div>
+              </div>
+            </div>
+            <div class="w-card">
+              <h5>状态</h5>
+              <div class="w-status"><i style="background:var(--ok)"></i>成功 <b style="margin-left:auto;font:500 11px/1 var(--prod-mono);color:var(--text)">12</b></div>
+              <div class="w-status"><i style="background:var(--warn)"></i>有代价 <b style="margin-left:auto;font:500 11px/1 var(--prod-mono);color:var(--text)">2</b></div>
+              <div class="w-status"><i style="background:var(--err)"></i>失败 <b style="margin-left:auto;font:500 11px/1 var(--prod-mono);color:var(--text)">1</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>材质细节</h2>
+    <p class="sub">Prism 的「科技感」不是加装饰，而是让每个控件都有可读的材质层级。</p>
+    <div class="detail prism">
+      <div class="dcard">
+        <h3>主按钮：两色 + 镜面边</h3>
+        <p class="cap">渐变填充给体积，顶边 1px 镜面高光给材质，同色投影给发光。焦点用「白环 + 蓝环」双层，因此在蓝底上依然成立。</p>
+        <div class="drow">
+          <span class="btn primary lg"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>发送</span>
+          <span class="btn primary focus">带焦点</span>
+          <span class="btn">次要</span>
+          <span class="btn ghost">幽灵</span>
+        </div>
+      </div>
+      <div class="dcard">
+        <h3>输入区：可见的边界</h3>
+        <p class="cap">控件边界用 <code>--control-edge</code>（3.2–3.7:1），与静态卡片的装饰描边分开。焦点时边框让位给双色环。</p>
+        <div class="drow">
+          <span class="field">输入你的任务…</span>
+          <span class="field focus">已聚焦</span>
+          <span class="field plain">弱边界</span>
+        </div>
+      </div>
+      <div class="dcard">
+        <h3>语义：每个色相只干一件事</h3>
+        <p class="cap">蓝=需要你，青=运行中，紫=已委派，绿=成功，琥珀=有代价，珊瑚=失败。灰只表示「中性事实」。</p>
+        <div class="drow">
+          <span class="pill accent"><i></i>需要你</span>
+          <span class="pill net"><i></i>运行中</span>
+          <span class="pill deleg"><i></i>已委派</span>
+          <span class="pill ok"><i></i>成功</span>
+          <span class="pill warn"><i></i>有代价</span>
+          <span class="pill err"><i></i>失败</span>
+          <span class="pill plain">中性</span>
+        </div>
+      </div>
+      <div class="dcard">
+        <h3>菜单：浮起一层</h3>
+        <p class="cap">白底 + 更深的冷调投影 + 发丝边。选中项是主色淡底，不是纯灰——<b>灰选中态会让人以为选中了「禁用」</b>。</p>
+        <div class="pop">
+          <div class="ph">模型</div>
+          <div class="pi on">deepseek-chat <span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span></div>
+          <div class="pi">deepseek-reasoner <small>思考</small></div>
+          <div class="pi">gpt-4o-mini <small>快</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h9"/></svg>令牌系统</h2>
+    <p class="sub">四组令牌，每组只有一个职责。数值均为实测量测值。</p>
+    <div class="ramp">
+      <div class="rcol">
+        <h4>表面 Surface</h4>
+        <div class="rows">
+          <div class="r"><span class="c" style="background:#FFFFFF"></span><span>--raised</span></div>
+          <div class="r"><span class="c" style="background:#F8F9FA"></span><span>--surface</span></div>
+          <div class="r"><span class="c" style="background:#EDEEF0"></span><span>--page</span></div>
+          <div class="r"><span class="c" style="background:#E9EBEE"></span><span>--overlay</span></div>
+          <div class="r"><span class="c" style="background:#E4E7EA"></span><span>--hair</span></div>
+          <div class="r"><span class="c" style="background:#D5D9DE"></span><span>--border</span></div>
+          <div class="r"><span class="c" style="background:#7E858F"></span><span>--control-edge</span></div>
+        </div>
+      </div>
+      <div class="rcol">
+        <h4>墨色 Ink</h4>
+        <div class="rows">
+          <div class="r"><span class="c" style="background:#15181D"></span><span>--text 16.9</span></div>
+          <div class="r"><span class="c" style="background:#4C525C"></span><span>--muted 7.5</span></div>
+          <div class="r"><span class="c" style="background:#656C77"></span><span>--faint 5.0</span></div>
+          <div class="r"><span class="c" style="background:#8B929C"></span><span>--ghost 装饰</span></div>
+        </div>
+      </div>
+      <div class="rcol">
+        <h4>语义 Semantic</h4>
+        <div class="rows">
+          <div class="r"><span class="c" style="background:#1B5CF0"></span><span>--accent</span></div>
+          <div class="r"><span class="c" style="background:#0090B8"></span><span>--net</span></div>
+          <div class="r"><span class="c" style="background:#6941DC"></span><span>--deleg</span></div>
+          <div class="r"><span class="c" style="background:#0E9F5B"></span><span>--ok</span></div>
+          <div class="r"><span class="c" style="background:#B8770F"></span><span>--warn</span></div>
+          <div class="r"><span class="c" style="background:#C93A3F"></span><span>--err</span></div>
+        </div>
+      </div>
+      <div class="rcol">
+        <h4>图表 Categorical</h4>
+        <div class="rows">
+          <div class="r"><span class="c" style="background:#1B62F0"></span><span>--cat-1</span></div>
+          <div class="r"><span class="c" style="background:#E2542E"></span><span>--cat-2</span></div>
+          <div class="r"><span class="c" style="background:#0E9F5B"></span><span>--cat-3</span></div>
+          <div class="r"><span class="c" style="background:#B8820B"></span><span>--cat-4</span></div>
+          <div class="r"><span class="c" style="background:#D1498F"></span><span>--cat-5</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>与当前主题的差异</h2>
+    <p class="sub">Prism 不只是换色：它同时修掉了上一轮审查里量出来的每一条硬伤。</p>
+    <table>
+      <thead><tr><th>项目</th><th>当前</th><th>Prism</th><th class="num">变化</th></tr></thead>
+      <tbody>
+        <tr><td>控件描边对比度</td><td><code>#d6d7d1</code> · 1.39:1</td><td><code>#7E858F</code> · 3.21–3.72:1</td><td class="num ok">通过</td></tr>
+        <tr><td>焦点环</td><td>灰绿 <code>#68736d</code>，与边框难分</td><td>电光蓝 + 白色分隔环</td><td class="num ok">任何底色都成立</td></tr>
+        <tr><td>占位符</td><td><code>--ghost</code> 2.07:1（常规档）</td><td>占位符复用 <code>--faint</code> 5.02:1</td><td class="num ok">×2.4</td></tr>
+        <tr><td>图表系列最低对比度</td><td>2.07:1（cat-4）</td><td>3.19:1</td><td class="num ok">×1.54</td></tr>
+        <tr><td>分类色可辨度</td><td>最小 ΔE 12.0（地板 15）</td><td>最小 ΔE 43.2</td><td class="num ok">×3.6</td></tr>
+        <tr><td>墨色阶梯</td><td>四级，且 <code>faint</code>=<code>ghost</code></td><td>三级文字 + 一个非文字档</td><td class="num ok">不再塌陷</td></tr>
+        <tr><td>对比度档位切换</td><td>暖灰 ⇄ 冷蓝灰，整套换色</td><td>只调制明度，色相不变</td><td class="num ok">界面不换皮</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>怎么落地</h2>
+    <p class="sub">Prism 依赖上一轮审查指出的三个结构修复，否则配色会立刻被现有的层叠机制吃掉。</p>
+    <ol class="steps">
+      <li>
+        <h3>先修所有权：墨色阶梯只声明一次</h3>
+        <p>把各方案的墨色阶梯收回 <code>tokens.css</code> 一处声明，对比度档位改为只调制明度（<code>--ink-l</code>），
+          不再各写一套绝对值。这一步不做，Prism 的蓝墨色同样会被 <code>[data-contrast]</code> 规则顶掉。</p>
+      </li>
+      <li>
+        <h3>加一条 <code>--control-edge</code>，把装饰描边与控件边界分开</h3>
+        <p>静态卡片继续用 <code>--border</code>（1.35:1，纯装饰），输入框、选择器、纯描边按钮改用 <code>--control-edge</code>（≥3:1）。
+          同时在主题包里允许包作者声明它，否则用户装的包会退回到无边界控件。</p>
+      </li>
+      <li>
+        <h3>落 Prism 令牌：替换浅色方案的四组数值</h3>
+        <p>表面 / 墨色 / 语义 / 分类四组按上表替换，并新增 <code>--rim</code>、<code>--shadow-raised</code>、<code>--control-edge</code>、
+          <code>--focus-gap</code> 与极光层的 <code>--aurora-1</code> / <code>--aurora-2</code>。
+          <code>design/neon.css</code> 的浅色分支改为消费新令牌，不再直接 <code>color-mix</code> <code>--accent</code>。</p>
+      </li>
+      <li>
+        <h3>把测量固化成测试</h3>
+        <p>新增 <code>src/styles/contrast.test.ts</code>：在真实层叠下读取三态计算值，断言每个配对达到它声明的下限、
+          档位切换不改色相、分类色两两 ΔE ≥ 15。配合已有的 <code>ink-text.test.ts</code>，让这类回归无法再静默通过。</p>
+      </li>
+    </ol>
+  </section>
+
+  <p class="foot">
+    数值均经实测：37 组配对按 WCAG 2.x 相对亮度公式计算（oklch 先转 sRGB），全部达标；
+    分类色两两最小 ΔE 43.2、语义色两两最小 ΔE 18.8（地板 15）。
+    本页为设计提案，尚未改动仓库任何样式文件；仓库现有的对比度硬伤与量测细节见上一轮《浅色主题审查与重设计提案》。
+  </p>
+
+</div>
+</body>
+</html>

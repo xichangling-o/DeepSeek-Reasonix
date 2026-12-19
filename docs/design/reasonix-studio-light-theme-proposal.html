@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasonix Studio · 浅色主题审查与重设计提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pg: #F2F2EF;
+    --card: #FFFFFF;
+    --ink: #16181A;
+    --ink-2: #4E5259;
+    --ink-3: #7A7F87;
+    --line: #E1E1DC;
+    --line-2: #ECECE8;
+    --bad: #C0473A;
+    --good: #1F6B4A;
+    --sans: "Outfit", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --prod: "Inter", system-ui, sans-serif;
+    --prod-mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--pg); color: var(--ink); font: 400 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 48px 24px 96px; }
+  .eyebrow { font: 500 11px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 14px; }
+  h1 { font: 600 33px/1.2 var(--sans); letter-spacing: -.02em; margin: 0 0 14px; }
+  .lead { font-size: 16px; line-height: 1.65; color: var(--ink-2); max-width: 68ch; margin: 0 0 22px; }
+  .lead b { color: var(--ink); font-weight: 600; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); font: 500 12px/1 var(--sans); color: var(--ink-2); }
+  .tag svg { width: 13px; height: 13px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; }
+
+  section { margin-top: 52px; }
+  h2 { font: 600 21px/1.3 var(--sans); letter-spacing: -.012em; margin: 0 0 8px; display: flex; align-items: center; gap: 10px; }
+  h2 svg { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .sub { color: var(--ink-2); font-size: 14px; line-height: 1.62; max-width: 74ch; margin: 0 0 22px; }
+  .sub code, .note code { font: 500 11.5px/1 var(--mono); background: var(--line-2); padding: 1.5px 5px; border-radius: 4px; }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .kpi b { display: block; font: 600 27px/1.1 var(--sans); letter-spacing: -.02em; }
+  .kpi b.bad { color: var(--bad); }
+  .kpi span { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+  .kpi small { display: block; margin-top: 3px; font: 400 11px/1.4 var(--mono); color: var(--ink-3); }
+
+  /* 三副面孔 */
+  .faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .faces { grid-template-columns: 1fr; } .owners { grid-template-columns: 1fr; } .merge { padding: 10px 0; } }
+  .face { background: var(--card); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
+  .face header { padding: 13px 15px 12px; border-bottom: 1px solid var(--line-2); }
+  .face header b { display: block; font: 600 14px/1.3 var(--sans); }
+  .face header small { display: block; margin-top: 3px; font: 400 11.5px/1.4 var(--mono); color: var(--ink-3); }
+  .face .marks { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+  .face .marks i { font-style: normal; font: 500 10.5px/1 var(--mono); padding: 3px 7px; border-radius: 5px; }
+  .face .marks i.pass { background: #E9F4EE; color: #1F6B4A; }
+  .face .marks i.fail { background: #FBEBE8; color: #9E3529; }
+  .ramp { padding: 13px 15px; display: grid; gap: 7px; }
+  .ramp .r { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 10px; }
+  .ramp .r code { font: 500 11px/1 var(--mono); color: var(--ink-2); }
+  .ramp .r .chip { height: 22px; border-radius: 5px; border: 1px solid rgb(0 0 0 / .10); }
+  .ramp .r em { font: 500 11px/1 var(--mono); font-style: normal; color: var(--ink-3); }
+  .ramp .r em.bad { color: var(--bad); }
+  .face footer { padding: 10px 15px 13px; border-top: 1px solid var(--line-2); font-size: 12px; line-height: 1.5; color: var(--ink-2); }
+  .face footer b { color: var(--ink); }
+
+  .owners { display: grid; grid-template-columns: 1fr 74px 1fr; align-items: stretch; }
+  .owner { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .owner h3 { font: 600 14px/1.3 var(--sans); margin: 0 0 3px; display: flex; align-items: center; gap: 8px; }
+  .owner h3 code { font: 500 11.5px/1 var(--mono); color: var(--ink-3); }
+  .owner p { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+  .owner ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+  .owner li { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+  .owner li i { font: 500 11px/1 var(--mono); font-style: normal; color: var(--ink-3); min-width: 96px; }
+  .owner li s { text-decoration: none; font: 500 11.5px/1 var(--mono); color: var(--ink); }
+  .owner.cool { border-top: 3px solid #566aa9; }
+  .owner.warm { border-top: 3px solid #b8785a; }
+  .merge { display: grid; place-items: center; color: var(--ink-3); }
+  .merge svg { width: 42px; height: 42px; stroke: currentColor; fill: none; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+  .outcome { margin-top: 14px; background: #FBF7EC; border: 1px solid #EADFC4; border-radius: 14px; padding: 15px 18px; }
+  .outcome h4 { margin: 0 0 8px; font: 600 13px/1.3 var(--sans); color: #6E4B08; display: flex; align-items: center; gap: 8px; }
+  .outcome h4 svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .outcome p { margin: 0; font-size: 13px; line-height: 1.62; color: #5C4A22; }
+  .outcome p + p { margin-top: 8px; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; font-size: 12.5px; border-bottom: 1px solid var(--line-2); }
+  th { font: 500 11px/1.3 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); background: #FAFAF8; }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  td code { font: 500 11.5px/1 var(--mono); color: var(--ink); }
+  tr:last-child td { border-bottom: 0; }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 7px; border: 1px solid rgb(0 0 0 / .12); }
+  .verdict { font: 500 11px/1 var(--mono); padding: 3px 7px; border-radius: 5px; }
+  .verdict.fail { background: #FBEBE8; color: #9E3529; }
+  .verdict.pass { background: #E9F4EE; color: #1F6B4A; }
+  .bar { position: relative; height: 7px; min-width: 88px; border-radius: 4px; background: #EDEDE9; overflow: hidden; }
+  .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: #9AA0A6; }
+  .bar i.bad { background: var(--bad); }
+  .barwrap { display: flex; align-items: center; gap: 10px; }
+  .floor { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--ink); opacity: .5; }
+
+  .frames { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .frames { grid-template-columns: 1fr; } }
+  figure { margin: 0; }
+  figcaption { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; font: 600 13px/1.3 var(--sans); }
+  figcaption em { font-style: normal; font: 400 11.5px/1 var(--mono); color: var(--ink-3); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .frame { display: grid; grid-template-columns: 34px 158px minmax(0,1fr) 116px; height: 330px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-family: var(--prod); }
+  .frame.now {
+    --page: #f0f0ed; --surface: #fafaf8; --raised: #ffffff; --overlay: #e9e9e5;
+    --border: #d6d7d1; --hair: #e2e3de; --text: #292b29; --muted: #5e625c; --faint: #666a63; --ghost: #666a63;
+    --accent: #252725; --accent-fg: #ffffff; --accent-wash: #e4e5e0; --net: #566aa9; --net-wash: #eef1fa;
+    --focus: #68736d; --warn: #C48518; --err: oklch(63.1% .1644 28); --ok: oklch(62.7% .133 159.6);
+    --cat-1: #2a78d6; --cat-2: #eb6834; --cat-3: #1baf7a; --cat-4: #eda100; --cat-5: #e87ba4;
+    --control-edge: #d6d7d1;
+  }
+  .frame.next {
+    --page: #EDECE7; --surface: #FAF9F6; --raised: #ffffff; --overlay: #E8E7E1;
+    --border: #D5D4CC; --hair: #E4E3DD; --text: #171917; --muted: #4B4E47; --faint: #63665E; --ghost: #8A8C84;
+    --accent: #20231F; --accent-fg: #ffffff; --accent-wash: #E6E7E1; --net: #3F63A2; --net-wash: #EDF1F9;
+    --focus: #2F6FE0; --warn: #B8770F; --err: #C0473A; --ok: #2E7D57;
+    --cat-1: #1F6FD0; --cat-2: #C4562A; --cat-3: #158062; --cat-4: #A06A00; --cat-5: #B94A78;
+    --control-edge: #85847B;
+  }
+  .f-nav { background: var(--page); border-right: 1px solid var(--hair); padding: 9px 0; display: grid; gap: 7px; justify-items: center; }
+  .f-nav i { width: 17px; height: 17px; border-radius: 5px; background: var(--overlay); display: block; }
+  .f-nav i.on { background: var(--accent-wash); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .f-rail { background: var(--page); border-right: 1px solid var(--hair); padding: 11px 9px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .f-brand { font: 600 9.5px/1 var(--prod); letter-spacing: .1em; color: var(--text); opacity: .9; }
+  .f-new { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 7px; background: var(--raised); border: 1px solid var(--control-edge); color: var(--text); font: 500 9.5px/1 var(--prod); }
+  .f-search { height: 20px; border-radius: 6px; background: var(--overlay); color: var(--faint); font: 400 9.5px/20px var(--prod); padding: 0 7px; }
+  .f-sec { font: 500 8.5px/1 var(--prod); letter-spacing: .09em; text-transform: uppercase; color: var(--ghost); margin-top: 3px; }
+  .f-sess { padding: 5px 7px; border-radius: 6px; font: 400 9.5px/1.35 var(--prod); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .f-sess.on { background: var(--accent-wash); color: var(--accent); box-shadow: inset 2px 0 0 var(--accent); }
+  .f-main { background: var(--surface); display: flex; flex-direction: column; min-width: 0; }
+  .f-flow { flex: 1; padding: 11px 12px; display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+  .f-turn { font: 400 10px/1.55 var(--prod); color: var(--text); }
+  .f-turn .who { font: 500 8.5px/1 var(--prod); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); display: block; margin-bottom: 3px; }
+  .f-call { border: 1px solid var(--border); border-radius: 7px; background: var(--raised); padding: 7px 8px; font: 500 9px/1.4 var(--prod-mono); color: var(--muted); }
+  .f-call b { color: var(--text); font-weight: 600; }
+  .f-reply { font: 400 10px/1.55 var(--prod); color: var(--text); }
+  .f-reply code { font: 400 9.5px/1 var(--prod-mono); background: var(--overlay); padding: 1px 4px; border-radius: 4px; }
+  .f-compose { margin: 0 10px 10px; border: 1px solid var(--control-edge); border-radius: 10px; background: var(--raised); padding: 8px 9px; display: grid; gap: 7px; }
+  .f-compose.focus { box-shadow: 0 0 0 2px var(--focus); }
+  .f-ph { font: 400 9.5px/1.4 var(--prod); color: var(--faint); }
+  .f-bar { display: flex; align-items: center; gap: 5px; }
+  .f-chip { height: 17px; padding: 0 6px; border-radius: 999px; background: var(--overlay); color: var(--muted); font: 500 8.5px/17px var(--prod); display: inline-flex; align-items: center; }
+  .f-chip.net { background: var(--net-wash); color: var(--net); }
+  .f-send { margin-left: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); display: block; }
+  .f-side { background: var(--surface); border-left: 1px solid var(--hair); padding: 10px 9px; display: grid; gap: 8px; align-content: start; }
+  .f-card { border: 1px solid var(--border); border-radius: 8px; background: var(--raised); padding: 7px 8px; display: grid; gap: 6px; }
+  .f-card h5 { margin: 0; font: 500 8.5px/1 var(--prod); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+  .f-stat { display: flex; justify-content: space-between; align-items: baseline; font: 500 9px/1.3 var(--prod-mono); color: var(--muted); }
+  .f-stat b { color: var(--text); font-weight: 600; }
+  .f-dots { display: flex; gap: 3px; }
+  .f-dots i { width: 7px; height: 7px; border-radius: 2px; display: block; }
+  .note { font-size: 12px; line-height: 1.55; color: var(--ink-2); margin: 10px 0 0; }
+  .note b { color: var(--ink); }
+
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .rule { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 15px 17px; }
+  .rule .n { font: 500 10.5px/1 var(--mono); color: var(--ink-3); display: block; margin-bottom: 8px; }
+  .rule h3 { margin: 0 0 7px; font: 600 14px/1.35 var(--sans); }
+  .rule p { margin: 0; font-size: 12.5px; line-height: 1.58; color: var(--ink-2); }
+  .rule code { font: 500 11.5px/1 var(--mono); background: var(--line-2); padding: 1.5px 5px; border-radius: 4px; }
+
+  .tok { font-family: var(--mono); font-size: 11.5px; }
+  .arrow { color: var(--ink-3); padding: 0 7px; }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: s; }
+  ol.steps li { position: relative; padding: 14px 0 14px 46px; border-bottom: 1px solid var(--line-2); counter-increment: s; }
+  ol.steps li:last-child { border-bottom: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 14px; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); font: 500 12px/25px var(--mono); text-align: center; }
+  ol.steps h3 { margin: 0 0 4px; font: 600 14px/1.35 var(--sans); }
+  ol.steps p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--ink-2); max-width: 78ch; }
+  ol.steps code { font: 500 11.5px/1 var(--mono); background: var(--line-2); padding: 1.5px 5px; border-radius: 4px; }
+
+  .foot { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Reasonix Studio · 浅色主题 · 设计审查</div>
+    <h1>改一个辅助功能设置，整个界面就换了一副面孔</h1>
+    <p class="lead">
+      浅色主题不是一份设计，而是 <b>tokens.css 的冷蓝灰</b>、<b>studio.css 的暖中性</b> 与一套
+      <b>对比度档位机制</b> 三者叠加后的残留物。实测：默认态 <b>6/26</b> 组配对低于可读性下限；
+      用户把对比度调到「常规」档后升到 <b>12/26</b>——<b>名为常规的那一档，恰恰是三档里唯一崩掉的</b>。
+    </p>
+    <div class="meta">
+      <span class="tag"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9l3 3 5-6"/></svg>层叠与取值经 headless Chromium 实测</span>
+      <span class="tag"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5M13 16V8M18 16v-3"/></svg>三态 × 26 组配对 · 提案 38 组复核</span>
+      <span class="tag"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>WCAG 2.x AA / 非文字 3:1</span>
+    </div>
+  </header>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>结论</h2>
+    <p class="sub">四个数字概括全部问题，全部来自对真实层叠的量测，而非对样式表的阅读。</p>
+    <div class="kpis">
+      <div class="kpi"><b class="bad">6 → 12</b><span>低于下限的配对数（默认态 → 选「常规」档后）</span><small>26 组配对，底色为阅读面 #fafaf8</small></div>
+      <div class="kpi"><b>3</b><span>浅色主题的墨色来源数量</span><small>studio.css / tokens.css / 对比度档位</small></div>
+      <div class="kpi"><b>0</b><span>切换档位后仍保持同一色相的档位数</span><small>暖灰 → 冷蓝灰 → 更深的冷蓝灰</small></div>
+      <div class="kpi"><b class="bad">1.39:1</b><span>控件描边对底色的对比度</span><small>静态卡片与输入框边界</small></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>浅色主题的三副面孔</h2>
+    <p class="sub">
+      <code>ui/paint.ts</code> 在用户未选择对比度档时<strong>不写</strong> <code>data-contrast</code>；
+      一旦选择，就写入 <code>soft / normal / strong</code>。三条路径落到三套墨色上，
+      而<strong>表面四层在三种状态下纹丝不动</strong>。下方比值为该墨色在实际阅读面 <code>#fafaf8</code> 上的对比度。
+    </p>
+    <div class="faces">
+      <div class="face">
+        <header>
+          <b>默认 · 未选档</b>
+          <small>data-contrast 不存在</small>
+          <div class="marks"><i class="pass">6 / 26 低于下限</i></div>
+        </header>
+        <div class="ramp">
+          <div class="r"><code>--text</code><span class="chip" style="background:#292b29"></span><em>13.65</em></div>
+          <div class="r"><code>--muted</code><span class="chip" style="background:#5e625c"></span><em>5.95</em></div>
+          <div class="r"><code>--faint</code><span class="chip" style="background:#666a63"></span><em>5.28</em></div>
+          <div class="r"><code>--ghost</code><span class="chip" style="background:#666a63"></span><em>5.28</em></div>
+        </div>
+        <footer>来自 <b>studio.css</b> 的暖中性墨色，可读性成立——但 <code>--faint</code> 与 <code>--ghost</code> <b>是同一个值</b>，四级阶梯塌成三级。</footer>
+      </div>
+
+      <div class="face">
+        <header>
+          <b>常规档</b>
+          <small>data-contrast="normal"</small>
+          <div class="marks"><i class="fail">12 / 26 低于下限</i></div>
+        </header>
+        <div class="ramp">
+          <div class="r"><code>--text</code><span class="chip" style="background:#101623"></span><em>17.31</em></div>
+          <div class="r"><code>--muted</code><span class="chip" style="background:#4A5568"></span><em>7.20</em></div>
+          <div class="r"><code>--faint</code><span class="chip" style="background:#7B8698"></span><em class="bad">3.52</em></div>
+          <div class="r"><code>--ghost</code><span class="chip" style="background:#A8B1C0"></span><em class="bad">2.07</em></div>
+        </div>
+        <footer>来自 <b>tokens.css</b> 的冷蓝灰阶梯——<code>--ghost</code> 只有 2.07:1，而它正是输入框占位符的颜色。</footer>
+      </div>
+
+      <div class="face">
+        <header>
+          <b>高对比档</b>
+          <small>data-contrast="strong"</small>
+          <div class="marks"><i class="pass">6 / 26 低于下限</i></div>
+        </header>
+        <div class="ramp">
+          <div class="r"><code>--text</code><span class="chip" style="background:#0B101B"></span><em>18.20</em></div>
+          <div class="r"><code>--muted</code><span class="chip" style="background:#3E4A63"></span><em>8.50</em></div>
+          <div class="r"><code>--faint</code><span class="chip" style="background:#5D6B85"></span><em>5.14</em></div>
+          <div class="r"><code>--ghost</code><span class="chip" style="background:#4E5A72"></span><em>6.63</em></div>
+        </div>
+        <footer>仍是 <b>tokens.css</b> 的冷蓝灰，只是更深——阶梯救回来了。<b>问题不在档位本身，在于中间那一档。</b></footer>
+      </div>
+    </div>
+    <p class="note">
+      机制：<code>tokens.css</code> 的 <code>:root[data-theme="light"][data-contrast="normal"]</code> 特异性是 (0,3,0)，
+      而 <code>studio.css</code> 的 <code>:root[data-theme="light]</code> 只有 (0,2,0)。
+      所以<strong>只要用户碰过对比度设置，studio.css 声明的墨色就全部让位给 tokens.css 的冷蓝灰</strong>——
+      用户以为自己在调一个辅助功能，实际是在换整套墨色。
+    </p>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>病因：令牌所有权分裂</h2>
+    <p class="sub">
+      两个文件都声称拥有浅色主题。谁赢取决于特异性，而不是取决于谁更新——这正是裂缝的来源。
+    </p>
+    <div class="owners">
+      <div class="owner cool">
+        <h3>tokens.css <code>通用契约层</code></h3>
+        <p>墨色阶梯、分类色、语义色、阴影</p>
+        <ul>
+          <li><i>--text</i><s>#101623</s> 冷蓝黑</li>
+          <li><i>--muted</i><s>#4A5568</s> 冷蓝灰</li>
+          <li><i>--faint</i><s>#7B8698</s> 冷蓝灰</li>
+          <li><i>--ghost</i><s>#A8B1C0</s> 冷蓝灰</li>
+          <li><i>--cat-1..5</i><s>蓝/橙/绿/琥珀/粉</s></li>
+          <li><i>--face-sunk</i><s>#E2E9F3</s> 冷蓝面</li>
+        </ul>
+      </div>
+      <div class="merge"><svg viewBox="0 0 24 24"><path d="M4 12h6M14 12h6"/><path d="M12 7v10"/></svg></div>
+      <div class="owner warm">
+        <h3>studio.css <code>外壳视觉层</code></h3>
+        <p>表面、描边、主色</p>
+        <ul>
+          <li><i>--page</i><s>#f0f0ed</s> 暖中性</li>
+          <li><i>--surface</i><s>#fafaf8</s> 暖中性</li>
+          <li><i>--raised</i><s>#ffffff</s></li>
+          <li><i>--border</i><s>#d6d7d1</s> 暖中性</li>
+          <li><i>--accent</i><s>#252725</s> 近黑</li>
+          <li><i>--net</i><s>#566aa9</s> 板岩蓝</li>
+        </ul>
+      </div>
+    </div>
+    <div class="outcome">
+      <h4><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>无论走哪条路径，得到的都不是一份设计</h4>
+      <p>
+        <b>默认态：</b>暖表面 + 暖墨色，但 <code>--face-sunk</code> / <code>--face-code</code> / 阴影 / 分类色仍是冷蓝，
+        焦点环是灰绿 <code>#68736d</code>，<code>--faint</code> 与 <code>--ghost</code> 同值。
+      </p>
+      <p>
+        <b>选档后：</b>暖表面 + 冷墨色。<code>design/neon.css</code> 的浅色分支是按 <code>--accent</code> 为蓝（<code>#1D6FF2</code>）写的，
+        而现在 <code>--accent</code> 已近黑，于是「网格与蓝晕加浓」实际画出的是灰网格与灰晕——注释描述的行为已经不存在。
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M3 20h18M7 20V9M12 20V4M17 20v-7"/></svg>可读性实测</h2>
+    <p class="sub">
+      底色为实际生效的阅读面 <code>#fafaf8</code>。横条量程 0 → 5.5:1，细竖线为该行适用的下限。
+      前六项在三种状态下都不合格；后六项是选「常规」档后额外塌掉的。
+    </p>
+    <table>
+      <thead>
+        <tr><th>配对</th><th class="num">对比度</th><th>量程</th><th class="num">下限</th><th>出现于</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="sw" style="background:#d6d7d1"></span><code>--border</code> 控件描边</td><td class="num">1.39:1</td><td><div class="barwrap"><div class="bar"><i class="bad" style="width:25%"></i><span class="floor" style="left:54%"></span></div></div></td><td class="num">3:1</td><td>全部三态</td></tr>
+        <tr><td><span class="sw" style="background:#eda100"></span><code>--cat-4</code> 图表系列</td><td class="num">2.07:1</td><td><div class="barwrap"><div class="bar"><i class="bad" style="width:37%"></i><span class="floor" style="left:54%"></span></div></div></td><td class="num">3:1</td><td>全部三态</td></tr>
+        <tr><td><span class="sw" style="background:#e87ba4"></span><code>--cat-5</code> 图表系列</td><td class="num">2.58:1</td><td><div class="barwrap"><div class="bar"><i class="bad" style="width:46%"></i><span class="floor" style="left:54%"></span></div></div></td><td class="num">3:1</td><td>全部三态</td></tr>
+        <tr><td><span class="sw" style="background:#1baf7a"></span><code>--cat-3</code> 图表系列</td><td class="num">2.69:1</td><td><div class="barwrap"><div class="bar"><i class="bad" style="width:48%"></i><span class="floor" style="left:54%"></span></div></div></td><td class="num">3:1</td><td>全部三态</td></tr>
+        <tr><td><span class="sw" style="background:#C48518"></span><code>--warn</code> 状态标记</td><td class="num">2.99:1</td><td><div class="barwrap"><div class="bar"><i class="bad" style="width:54%"></i><span class="floor" style="left:54%"></span></div></div></td><td class="num">3:1</td><td>全部三态</td></tr>
+        <tr><td><span class="sw" style="background:oklch(56.1% .1889 291.6)"></span><code>--deleg</code> 委派标记</td><td class="num">4.46:1</td><td><div class="barwrap"><div class="bar"><i class="bad" style="width:80%"></i><span class="floor" style="left:81%"></span></div></div></td><td class="num">4.5:1</td><td>全部三态</td></tr>
+        <tr><td><span class="sw" style="background:#7B8698"></span><code>--faint</code> 三级文字</td><td class="num">3.52:1</td><td><div class="barwrap"><div class="bar"><i class="bad" style="width:63%"></i><span class="floor" style="left:81%"></span></div></div></td><td class="num">4.5:1</td><td>仅常规档</td></tr>
+        <tr><td><span class="sw" style="background:#A8B1C0"></span><code>--ghost</code> 占位符文字</td><td class="num">2.07:1</td><td><div class="barwrap"><div class="bar"><i class="bad" style="width:37%"></i><span class="floor" style="left:81%"></span></div></div></td><td class="num">4.5:1</td><td>仅常规档</td></tr>
+        <tr><td colspan="5" style="background:#FAFAF8;color:var(--ink-3);font-size:11.5px">
+          常规档另有 4 项在更亮的底色上更差：faint 3.22（frame）/ 3.68（card）、ghost 1.89（frame）/ 2.16（card）。
+          TOKENS.md 写「Light <code style="font:500 11.5px/1 var(--mono)">--warn</code> clears the 3:1 graphic floor on white at 3.12:1」——
+          那是量在纯白上的；真实阅读面是 <code style="font:500 11.5px/1 var(--mono)">#fafaf8</code>，实测 2.99:1。<b>文档记录的合规性建立在一个界面上不存在的底色上。</b>
+        </td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>同屏对照</h2>
+    <p class="sub">
+      左侧为当前默认态（实测值），右侧为提案。样张只使用两套令牌，不含任何额外修饰。
+    </p>
+    <div class="frames">
+      <figure>
+        <figcaption><span class="dot" style="background:#C0473A"></span>当前 · 默认态 <em>暖表面 + 冷分类色</em></figcaption>
+        <div class="frame now">
+          <div class="f-nav"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="f-rail">
+            <div class="f-brand">REASONIX</div>
+            <div class="f-new">＋ 新任务</div>
+            <div class="f-search">搜索会话</div>
+            <div class="f-sec">最近</div>
+            <div class="f-sess on">修复浅色主题</div>
+            <div class="f-sess">分析内核分层</div>
+            <div class="f-sess">评审 PR #4021</div>
+            <div class="f-sec">更早</div>
+            <div class="f-sess">编写 repolint 门禁</div>
+          </div>
+          <div class="f-main">
+            <div class="f-flow">
+              <div class="f-turn"><span class="who">你</span>把浅色主题的对比度补到 AA，然后更新 TOKENS.md。</div>
+              <div class="f-call"><b>read</b> src/styles/tokens.css</div>
+              <div class="f-call"><b>bash</b> node contrast-audit.mjs</div>
+              <div class="f-reply">墨色阶梯当前来自 <code>tokens.css</code>，而表面来自 <code>studio.css</code>——两者温度不一致。</div>
+            </div>
+            <div class="f-compose focus">
+              <div class="f-ph">描述下一项任务…</div>
+              <div class="f-bar"><span class="f-chip">main</span><span class="f-chip net">运行中</span><span class="f-send"></span></div>
+            </div>
+          </div>
+          <div class="f-side">
+            <div class="f-card">
+              <h5>本轮用量</h5>
+              <div class="f-stat"><span>输入</span><b>12.4k</b></div>
+              <div class="f-stat"><span>输出</span><b>3.1k</b></div>
+              <div class="f-dots"><i style="background:var(--cat-1)"></i><i style="background:var(--cat-2)"></i><i style="background:var(--cat-3)"></i><i style="background:var(--cat-4)"></i><i style="background:var(--cat-5)"></i></div>
+            </div>
+            <div class="f-card">
+              <h5>状态</h5>
+              <div class="f-stat"><span style="color:var(--ok)">● 成功</span><b>12</b></div>
+              <div class="f-stat"><span style="color:var(--warn)">● 有代价</span><b>2</b></div>
+              <div class="f-stat"><span style="color:var(--err)">● 失败</span><b>1</b></div>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          「新任务」按钮的描边几乎看不见（1.39:1）；焦点环是灰绿 <code>#68736d</code>，与边框难以区分；
+          发送钮是近黑 <code>#252725</code>，读作「普通按钮」而非「需要你」；图表系列里的琥珀与粉在暖灰底上快要消失。
+        </p>
+      </figure>
+
+      <figure>
+        <figcaption><span class="dot" style="background:#1F6B4A"></span>提案 · Paper &amp; Ink <em>38/38 达标</em></figcaption>
+        <div class="frame next">
+          <div class="f-nav"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="f-rail">
+            <div class="f-brand">REASONIX</div>
+            <div class="f-new">＋ 新任务</div>
+            <div class="f-search">搜索会话</div>
+            <div class="f-sec">最近</div>
+            <div class="f-sess on">修复浅色主题</div>
+            <div class="f-sess">分析内核分层</div>
+            <div class="f-sess">评审 PR #4021</div>
+            <div class="f-sec">更早</div>
+            <div class="f-sess">编写 repolint 门禁</div>
+          </div>
+          <div class="f-main">
+            <div class="f-flow">
+              <div class="f-turn"><span class="who">你</span>把浅色主题的对比度补到 AA，然后更新 TOKENS.md。</div>
+              <div class="f-call"><b>read</b> src/styles/tokens.css</div>
+              <div class="f-call"><b>bash</b> node contrast-audit.mjs</div>
+              <div class="f-reply">墨色阶梯当前来自 <code>tokens.css</code>，而表面来自 <code>studio.css</code>——两者温度不一致。</div>
+            </div>
+            <div class="f-compose focus">
+              <div class="f-ph">描述下一项任务…</div>
+              <div class="f-bar"><span class="f-chip">main</span><span class="f-chip net">运行中</span><span class="f-send"></span></div>
+            </div>
+          </div>
+          <div class="f-side">
+            <div class="f-card">
+              <h5>本轮用量</h5>
+              <div class="f-stat"><span>输入</span><b>12.4k</b></div>
+              <div class="f-stat"><span>输出</span><b>3.1k</b></div>
+              <div class="f-dots"><i style="background:var(--cat-1)"></i><i style="background:var(--cat-2)"></i><i style="background:var(--cat-3)"></i><i style="background:var(--cat-4)"></i><i style="background:var(--cat-5)"></i></div>
+            </div>
+            <div class="f-card">
+              <h5>状态</h5>
+              <div class="f-stat"><span style="color:var(--ok)">● 成功</span><b>12</b></div>
+              <div class="f-stat"><span style="color:var(--warn)">● 有代价</span><b>2</b></div>
+              <div class="f-stat"><span style="color:var(--err)">● 失败</span><b>1</b></div>
+            </div>
+          </div>
+        </div>
+        <p class="note">
+          暖中性表面与暖中性墨色同族；焦点环改为有语义的蓝并配 1px 间隙环，因此在深色按钮上也成立；
+          输入框边界使用 <code>--control-edge</code>（3.18–3.76:1），与装饰性卡片描边分开。
+        </p>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>提案：五条规则</h2>
+    <p class="sub">规则先于数值。下面的每个令牌都由这五条推出，并且每一组配对都过了它声明的下限。</p>
+    <div class="rules">
+      <div class="rule">
+        <span class="n">RULE 01</span>
+        <h3>一个中性家族</h3>
+        <p>表面与墨色同温同族。暖灰纸面配暖灰墨色，取消冷蓝灰墨色；阴影、<code>--face-sunk</code>、<code>--face-code</code> 一并归族。</p>
+      </div>
+      <div class="rule">
+        <span class="n">RULE 02</span>
+        <h3>对比度档只调明度</h3>
+        <p>档位应当只移动墨色的明度，<strong>不换色相、不换色温</strong>。用户在辅助功能设置里移动滑块时，界面不该换一副面孔——这是当前最刺眼的缺陷。</p>
+      </div>
+      <div class="rule">
+        <span class="n">RULE 03</span>
+        <h3>三级文字 + 一个非文字档</h3>
+        <p>正文 <code>--text</code>、次级 <code>--muted</code>、三级与占位符共用 <code>--faint</code>。<code>--ghost</code> 降级为纯装饰/禁用标记——占位符是正文，不该拥有第四级灰。</p>
+      </div>
+      <div class="rule">
+        <span class="n">RULE 04</span>
+        <h3>描边分两种用途</h3>
+        <p><code>--border</code> 画静态卡片，允许只有 1.4:1；<code>--control-edge</code> 画可交互控件的边界，必须 ≥3:1。一个颜色，一种职责。</p>
+      </div>
+      <div class="rule">
+        <span class="n">RULE 05</span>
+        <h3>语义各占一个色相</h3>
+        <p>运行 <code>--net</code>、委派 <code>--deleg</code>、成功 <code>--ok</code>、有代价 <code>--warn</code>、失败 <code>--err</code>、焦点 <code>--focus</code> 各自成色；焦点环配 1px 间隙环，因此在深色按钮上也成立。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>令牌对照</h2>
+    <p class="sub">左为默认态实测值，右为提案值；对比度列按各自底色实测。</p>
+    <table>
+      <thead>
+        <tr><th>令牌</th><th>角色</th><th>当前</th><th></th><th>提案</th><th class="num">对比度</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><code>--page</code></td><td>框架底</td><td><span class="sw" style="background:#f0f0ed"></span><span class="tok">#f0f0ed</span></td><td class="arrow">→</td><td><span class="sw" style="background:#EDECE7"></span><span class="tok">#EDECE7</span></td><td class="num">—</td></tr>
+        <tr><td><code>--surface</code></td><td>阅读面</td><td><span class="sw" style="background:#fafaf8"></span><span class="tok">#fafaf8</span></td><td class="arrow">→</td><td><span class="sw" style="background:#FAF9F6"></span><span class="tok">#FAF9F6</span></td><td class="num">—</td></tr>
+        <tr><td><code>--raised</code></td><td>卡片 / 输入区</td><td><span class="sw" style="background:#ffffff"></span><span class="tok">#ffffff</span></td><td class="arrow">→</td><td><span class="sw" style="background:#ffffff"></span><span class="tok">#ffffff</span></td><td class="num">—</td></tr>
+        <tr><td><code>--border</code></td><td>静态描边</td><td><span class="sw" style="background:#d6d7d1"></span><span class="tok">#d6d7d1</span></td><td class="arrow">→</td><td><span class="sw" style="background:#D5D4CC"></span><span class="tok">#D5D4CC</span></td><td class="num">1.41:1</td></tr>
+        <tr><td><code>—</code></td><td>控件边界（新增）</td><td class="tok" style="color:var(--ink-3)">无</td><td class="arrow">→</td><td><span class="sw" style="background:#85847B"></span><span class="tok">#85847B</span></td><td class="num">3.18:1</td></tr>
+        <tr><td><code>--text</code></td><td>正文</td><td><span class="sw" style="background:#292b29"></span><span class="tok">#292b29</span></td><td class="arrow">→</td><td><span class="sw" style="background:#171917"></span><span class="tok">#171917</span></td><td class="num">16.8:1</td></tr>
+        <tr><td><code>--muted</code></td><td>次级文字</td><td><span class="sw" style="background:#5e625c"></span><span class="tok">#5e625c</span></td><td class="arrow">→</td><td><span class="sw" style="background:#4B4E47"></span><span class="tok">#4B4E47</span></td><td class="num">8.0:1</td></tr>
+        <tr><td><code>--faint</code></td><td>三级 / 占位符</td><td><span class="sw" style="background:#666a63"></span><span class="tok">#666a63</span></td><td class="arrow">→</td><td><span class="sw" style="background:#63665E"></span><span class="tok">#63665E</span></td><td class="num">5.6:1</td></tr>
+        <tr><td><code>--ghost</code></td><td>装饰 / 禁用</td><td><span class="sw" style="background:#666a63"></span><span class="tok">#666a63</span></td><td class="arrow">→</td><td><span class="sw" style="background:#8A8C84"></span><span class="tok">#8A8C84</span></td><td class="num">3.4:1</td></tr>
+        <tr><td><code>--accent</code></td><td>主动作</td><td><span class="sw" style="background:#252725"></span><span class="tok">#252725</span></td><td class="arrow">→</td><td><span class="sw" style="background:#20231F"></span><span class="tok">#20231F</span></td><td class="num">14.4:1</td></tr>
+        <tr><td><code>--net</code></td><td>运行中</td><td><span class="sw" style="background:#566aa9"></span><span class="tok">#566aa9</span></td><td class="arrow">→</td><td><span class="sw" style="background:#3F63A2"></span><span class="tok">#3F63A2</span></td><td class="num">5.7:1</td></tr>
+        <tr><td><code>--focus</code></td><td>键盘焦点</td><td><span class="sw" style="background:#68736d"></span><span class="tok">#68736d</span></td><td class="arrow">→</td><td><span class="sw" style="background:#2F6FE0"></span><span class="tok">#2F6FE0</span></td><td class="num">4.5:1</td></tr>
+        <tr><td><code>--cat-1..5</code></td><td>图表系列</td><td><span class="tok">#2a78d6 #eb6834 #1baf7a #eda100 #e87ba4</span></td><td class="arrow">→</td><td><span class="tok">#1F6FD0 #C4562A #158062 #A06A00 #B94A78</span></td><td class="num">≥4.2:1</td></tr>
+      </tbody>
+    </table>
+    <p class="note">
+      提案分类色两两最小 ΔE 29.1（地板 15），相邻可辨度全部通过；当前最差的一对（工具输出灰 vs 模型回复绿，ΔE 12.0）本就在地板之下。
+      提案的三档对比度（soft / normal / strong）只调整墨色明度，不改变色相，因此切换档位时界面不换皮。
+    </p>
+  </section>
+
+  <section>
+    <h2><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>落地顺序</h2>
+    <p class="sub">先解决所有权，再解决数值——否则每次调色板都会重新长出同样的裂缝。</p>
+    <ol class="steps">
+      <li>
+        <h3>把墨色阶梯的所有权收到一处，档位改为调制明度</h3>
+        <p>
+          让 <code>tokens.css</code> 只声明一次各方案的墨色阶梯，对比度档位改为调制明度（例如 <code>--ink-l</code>），
+          而不是各写一套绝对值。这样 <code>:root[data-theme="light"][data-contrast="…]</code> 不再压过外壳层，
+          studio.css 也不必再声明一份只在一个状态下生效的墨色。<b>这是唯一必须先做的结构改动。</b>
+        </p>
+      </li>
+      <li>
+        <h3>划出「控件边界」这一职责</h3>
+        <p>新增 <code>--control-edge</code>，把输入框、选择器、纯描边按钮的边界从 <code>--border</code> 里分出来；
+          静态卡片继续用 <code>--border</code>。这一步单独就能修掉 1.39:1 那一类问题。</p>
+      </li>
+      <li>
+        <h3>撤掉被语义劫持的霓虹层</h3>
+        <p>
+          <code>design/neon.css</code> 的浅色分支是按 <code>--accent</code> 为蓝（<code>#1D6FF2</code>）写的，
+          现在 <code>--accent</code> 已近黑，所以「网格与蓝晕加浓」实际画出来的是灰网格与灰晕。
+          网格应改为自有令牌 <code>--grid-ink</code>（浅色 4–5%），并只在 chrome 区域绘制，不要压在转录正文底下。
+        </p>
+      </li>
+      <li>
+        <h3>同步 TOKENS.md，并给对比度加一道闸</h3>
+        <p>
+          TOKENS.md 的「Surfaces」一节仍在描述旧的蓝色 <code>--accent</code>（白字 5.0:1），
+          与实际生效的近黑主色不符。改文档之外，更值得做的是把这次的量测固化成
+          <code>src/styles/</code> 下的一个测试，让新的对比度回归无法再静默通过——就像
+          <code>ink-text.test.ts</code> 已经守住「裸色值不得用作文字」那样。
+        </p>
+      </li>
+    </ol>
+  </section>
+
+  <p class="foot">
+    数据来源：以仓库真实导入顺序（<code>legacy.css → design/design.css</code>）在 headless Chromium 中加载样式表，
+    分别在 <code>data-contrast</code> 缺失 / <code>normal</code> / <code>strong</code> 三态下读取 <code>:root[data-theme="light"]</code> 的计算值；
+    对比度按 WCAG 2.x 相对亮度公式计算，oklch 色值先转换为 sRGB。提案的 38 组配对与 10 组分类色 ΔE 均已复核通过。
+    本文仅为设计提案，尚未改动仓库任何样式文件。
+  </p>
+
+</div>
+</body>
+</html>

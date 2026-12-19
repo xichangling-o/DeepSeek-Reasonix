@@ -340,3 +340,20 @@ Run it from a clone with the `studio-v*` tags, with the mirror's AWS credentials
 - A tag without a notes file leaves its entry bare.
 - The catalog is read again and written last.
 - `--apply` refuses while any `release-studio.yml` run is queued or in progress, because that run's catalog write would race this one.
+
+## 10. Fork 发布路径（WS6-S）
+
+上游自 2026-11-12 停维（`README.md:6`），本仓库以 `studio` 分支为 fork 基线维护。
+fork 之后的发布沿用本文件第 2–9 节的全部门禁，另有三处差异：
+
+| 项 | 原路径 | fork 路径 |
+| --- | --- | --- |
+| 基线 | `origin/studio`（上游） | `studio` 分支本地头（fork 容器见 `docs/FORK_MAINTENANCE.md`） |
+| 节奏 | 随上游发布 | 月度发版，标签仍为 `studio-v2.*`（R1 规则不变） |
+| 签名与更新源 | 工作流常量 | 参数化（`release-studio.yml` 的签名身份与更新源输入），构建步骤不变 |
+
+前置检查 P1 在 fork 模式下改为「发布提交是本地 `studio` 分支头且已推送到镜像远端 `xichangling-o`」。
+其余门禁（P2–P6、Linux 验收、notes 回填）不变。
+
+回滚：tag 回退加检查点（`internal/state/checkpoint`）；先回退标签再回退代码，
+`CHANGES_*.md` 记录每次月度发布的实际范围与裁决。

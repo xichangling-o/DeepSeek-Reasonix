@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasonix Studio · 现行样式高保真 Mockup</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --page: #F5F6F8;
+    --surface: #FCFCFD;
+    --raised: #FFFFFF;
+    --overlay: #EFF1F4;
+    --border: #E5E8EC;
+    --hair: #EEF0F3;
+    --text: #20242B;
+    --muted: #646C78;
+    --faint: #9BA1AB;
+    --ghost: #C2C7CE;
+    --brand: #3A69D8;
+    --brand-strong: #2F5BD4;
+    --brand-wash: #EDF2FD;
+    --ok: #22A06B;
+    --warn: #C98A1B;
+    --err: #DB5A4E;
+    --seg-on: #3E6FE4;
+    --seg-on-fg: #FFFFFF;
+    --shadow: 0 22px 60px -24px rgb(20 24 40 / .35);
+    --r-xs: 5px; --r-sm: 8px; --r-md: 10px; --r-lg: 14px; --r-xl: 18px; --r-pill: 999px;
+    --ui: "Inter var", "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    --mono: "IBM Plex Mono var", ui-monospace, "Cascadia Code", Consolas, "Noto Sans SC", monospace;
+    --fs-micro: 11px; --fs-meta: 12px; --fs-ui: 13px; --fs-lead: 14px; --fs-title: 17px; --fs-display: 23px;
+  }
+  html[data-theme="dark"] {
+    --page: #15171C;
+    --surface: #1A1D23;
+    --raised: #20242B;
+    --overlay: #262B34;
+    --border: #313741;
+    --hair: #262B33;
+    --text: #E7E9EC;
+    --muted: #A7ADB6;
+    --faint: #7C828B;
+    --ghost: #5E646D;
+    --brand: #7C9BFF;
+    --brand-strong: #93AEFF;
+    --brand-wash: #1C2337;
+    --ok: #5CC489;
+    --warn: #E0B34E;
+    --err: #E8736A;
+    --seg-on: #7C9BFF;
+    --seg-on-fg: #101320;
+    --shadow: 0 24px 60px -24px rgb(0 0 0 / .75);
+  }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #0E1013; color: var(--text); font: 400 14px/1.6 var(--ui);
+    -webkit-font-smoothing: antialiased; overflow: auto; padding: 20px;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  svg { display: block; flex: none; }
+
+  .window {
+    width: 1440px; height: 940px; margin: 0 auto; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  @media (max-width: 1480px) { body { padding: 0; } .window { border-radius: 0; border-left: 0; border-right: 0; } }
+
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .view[hidden] { display: none; }
+
+  /* ============ workspace ============ */
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); }
+
+  .side { background: var(--page); border-right: 1px solid var(--hair); display: flex; flex-direction: column; min-height: 0; }
+  .brand { height: 56px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+  .brand .mark { width: 26px; height: 26px; border-radius: 8px; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .brand .name { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .brand .tag { font-size: 10px; font-weight: 600; letter-spacing: .14em; color: var(--muted); border: 1px solid var(--border); border-radius: var(--r-pill); padding: 2px 7px 1px; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 12px 8px; }
+  .newtask {
+    width: 100%; height: 32px; margin-top: 6px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); color: var(--text); font-size: var(--fs-ui);
+  }
+  .newtask:hover { background: var(--overlay); }
+  .newtask .grow { flex: 1; text-align: left; }
+  .kbd { margin-left: auto; color: var(--faint); font: 11px var(--ui); }
+  .searchpill {
+    width: 100%; height: 30px; margin: 8px 0 4px; display: flex; align-items: center; gap: 8px; padding: 0 10px;
+    border: 1px solid var(--hair); border-radius: var(--r-sm); background: var(--surface); color: var(--faint); font-size: var(--fs-ui);
+  }
+  .searchpill:hover { border-color: var(--border); }
+  .projects-h { height: 30px; display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .vtabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--overlay); }
+  .vtab { height: 22px; padding: 0 9px; border-radius: var(--r-xs); color: var(--muted); font-size: var(--fs-meta); }
+  .vtab.on { background: var(--raised); color: var(--text); font-weight: 600; }
+  .projects-h .sp { flex: 1; }
+  .iconbtn { width: 26px; height: 26px; display: inline-grid; place-items: center; border-radius: var(--r-sm); color: var(--muted); }
+  .iconbtn:hover { background: var(--overlay); color: var(--text); }
+  .iconbtn svg { width: 15px; height: 15px; }
+  .filter-btn { height: 24px; padding: 0 8px; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-meta); display: inline-flex; align-items: center; gap: 4px; }
+  .filter-btn:hover { background: var(--overlay); color: var(--text); }
+  .tree { margin-top: 2px; }
+  .tnode { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px; border-radius: 7px; color: var(--muted); font-size: var(--fs-ui); }
+  .tnode:hover { background: var(--overlay); }
+  .tnode .caret { width: 11px; height: 11px; color: var(--faint); transition: transform .15s; }
+  .tnode.open .caret { transform: rotate(90deg); }
+  .tnode svg.f { width: 14px; height: 14px; }
+  .tnode .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tnode .acts { margin-left: auto; display: none; gap: 2px; }
+  .tnode:hover .acts { display: inline-flex; }
+  .tnode .child { padding-left: 22px; }
+  .railfoot { flex: none; border-top: 1px solid var(--hair); padding: 6px 8px; }
+  .setrow { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-ui); }
+  .setrow:hover { background: var(--overlay); color: var(--text); }
+  .setrow .cv { margin-left: auto; color: var(--faint); font-size: var(--fs-micro); }
+
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .chrome { flex: none; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--hair); background: var(--surface); }
+  .crumb { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--muted); font-size: var(--fs-ui); }
+  .crumb .f { width: 14px; height: 14px; color: var(--muted); }
+  .crumb b { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crumb .sep { color: var(--faint); }
+  .chrome .r { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+  .winctl { width: 34px; height: 30px; display: grid; place-items: center; color: var(--muted); }
+  .winctl:hover { background: var(--overlay); color: var(--text); }
+  .winctl.close:hover { background: var(--err); color: #fff; }
+  .winctl svg { width: 13px; height: 13px; }
+
+  .content { flex: 1; min-height: 0; overflow-y: auto; }
+  .hero { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  .hero .sym { width: 46px; height: 46px; border-radius: 12px; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 19px; font-weight: 700; }
+  .hero .t { margin: 18px 0 0; font-size: var(--fs-display); font-weight: 700; letter-spacing: -.015em; }
+  .hero .s { margin: 10px 0 0; max-width: 420px; color: var(--muted); font-size: var(--fs-lead); line-height: 1.7; }
+  .hero .herostart { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }
+  .hero .herostart button { height: 30px; padding: 0 14px; border: 1px solid var(--hair); border-radius: var(--r-pill); background: var(--raised); color: var(--muted); font-size: var(--fs-ui); }
+  .hero .herostart button:hover { border-color: var(--border); color: var(--text); background: var(--overlay); }
+
+  .composer { flex: none; padding: 10px 26px 0; }
+  .compose { background: var(--raised); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: 0 8px 24px -16px rgb(25 30 45 / .25); padding: 10px 10px 8px 12px; }
+  .compose textarea { display: block; width: 100%; min-height: 44px; max-height: 150px; padding: 4px 2px 6px; resize: none; border: 0; outline: 0; background: transparent; color: var(--text); font: 400 14px/1.6 var(--ui); }
+  .compose textarea::placeholder { color: var(--faint); }
+  .tools { display: flex; align-items: center; gap: 2px; }
+  .tool { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-meta); white-space: nowrap; }
+  .tool:hover { background: var(--overlay); color: var(--text); }
+  .tool svg { width: 14px; height: 14px; }
+  .tool .caret { width: 10px; height: 10px; }
+  .tool.warn { color: var(--warn); }
+  .modelgrp { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border-radius: var(--r-sm); color: var(--text); font-size: var(--fs-meta); font-weight: 500; }
+  .modelgrp:hover { background: var(--overlay); }
+  .modelgrp .bolt { width: 12px; height: 12px; color: var(--warn); }
+  .send { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--overlay); color: var(--text); }
+  .send:hover { background: var(--border); }
+  .send svg { width: 15px; height: 15px; }
+
+  .status { flex: none; height: 28px; display: flex; align-items: center; gap: 14px; padding: 0 26px; color: var(--muted); font-size: var(--fs-meta); }
+  .status .it { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .status .it svg { width: 12px; height: 12px; }
+  .status .mono { font-family: var(--mono); font-size: 11px; }
+  .status .right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+
+  /* ============ settings ============ */
+  .prefs-top { flex: none; height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid var(--hair); }
+  .backbtn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-ui); }
+  .backbtn:hover { background: var(--overlay); color: var(--text); }
+  .backbtn svg { width: 14px; height: 14px; }
+  .prefs { flex: 1; min-height: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+  .prefs-nav { border-right: 1px solid var(--hair); padding: 10px 8px; overflow-y: auto; }
+  .pnav-h { padding: 4px 10px 6px; color: var(--faint); font-size: var(--fs-micro); letter-spacing: .04em; }
+  .pnav { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: var(--r-sm); color: var(--muted); font-size: var(--fs-ui); }
+  .pnav:hover { background: var(--overlay); }
+  .pnav.on { background: var(--overlay); color: var(--text); font-weight: 600; }
+  .pnav svg { width: 14px; height: 14px; }
+  .pnav .n { margin-left: auto; color: var(--faint); font-size: var(--fs-meta); font-weight: 400; }
+  .prefs-main { overflow-y: auto; padding: 22px 32px 40px; }
+  .phead h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .phead .sub { margin: 6px 0 0; color: var(--muted); font-size: var(--fs-lead); }
+  .phead .note { margin: 2px 0 0; color: var(--faint); font-size: var(--fs-meta); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; align-items: center; }
+  .chips .lbl { color: var(--faint); font-size: var(--fs-meta); }
+  .chip { height: 24px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--raised); color: var(--muted); font-size: var(--fs-meta); }
+  .chip:hover { color: var(--text); border-color: var(--muted); }
+  .pcard { margin-top: 16px; padding: 18px 20px 8px; border: 1px solid var(--hair); border-radius: var(--r-xl); background: var(--raised); }
+  .pcard > header { margin-bottom: 6px; }
+  .pcard h3 { margin: 0; font-size: var(--fs-title); font-weight: 700; }
+  .pcard .grp { padding: 6px 0; }
+  .srow { display: flex; align-items: center; gap: 16px; padding: 11px 0; border-top: 1px solid var(--hair); }
+  .srow-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .srow-name { color: var(--text); font-size: var(--fs-ui); font-weight: 600; }
+  .srow-desc { color: var(--faint); font-size: var(--fs-meta); line-height: 1.5; }
+  .srow-ctl { flex: none; display: flex; align-items: center; gap: 8px; }
+
+  .sw { position: relative; width: 34px; height: 20px; border-radius: var(--r-pill); background: var(--overlay); border: 1px solid var(--border); transition: background .15s; }
+  .sw i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--raised); border: 1px solid var(--border); transition: transform .15s; }
+  .sw[aria-checked="true"] { background: var(--brand); border-color: var(--brand); }
+  .sw[aria-checked="true"] i { transform: translateX(14px); background: #fff; border-color: #fff; }
+
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--overlay); }
+  .seg button { height: 26px; padding: 0 11px; border-radius: var(--r-xs); color: var(--muted); font-size: var(--fs-meta); }
+  .seg button[aria-checked="true"] { background: var(--seg-on); color: var(--seg-on-fg); font-weight: 600; }
+
+  .stepper { display: inline-flex; align-items: center; height: 28px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--raised); overflow: hidden; }
+  .stepper button { width: 28px; height: 100%; color: var(--muted); font-size: 14px; }
+  .stepper button:hover { background: var(--overlay); color: var(--text); }
+  .stepper .val { min-width: 44px; text-align: center; font-size: var(--fs-ui); font-weight: 500; }
+  .stepper .unit { padding: 0 10px 0 6px; border-left: 1px solid var(--hair); color: var(--faint); font-size: var(--fs-meta); align-self: stretch; display: inline-flex; align-items: center; }
+
+  .spill { height: 24px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-pill); background: var(--raised); color: var(--text); font-size: var(--fs-meta); }
+  .spill:hover { background: var(--overlay); }
+  .loading-line { margin: 6px 0 0; color: var(--faint); font-size: var(--fs-meta); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.2" cy="7.2" r="4.2"/><path d="m10.4 10.4 3 3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.6v8.8M3.6 8h8.8"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6 3.5 3.5L11.5 6"/></symbol>
+  <symbol id="i-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4.5 4 3.5-4 3.5z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 4.4h3.2l1.4 1.8h6.2v5.8H2.6z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12.4V3.6M4.8 6.8 8 3.6l3.2 3.2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.8 3.4a5.2 5.2 0 1 0 0 9.2 5.6 5.6 0 0 1 0-9.2z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3"/><path d="M8 2.4v1.4M8 12.2v1.4M2.4 8h1.4M12.2 8h1.4M4.2 4.2l1 1M10.8 10.8l1 1M11.8 4.2l-1 1M5.2 10.8l-1 1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="3.4" width="10.8" height="9.2" rx="1.6"/><circle cx="6" cy="6.4" r="1.1"/><path d="m3.6 11 3-3 2 2 2.4-2.4 2.4 2.4"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="4.6" cy="4" r="1.7"/><circle cx="4.6" cy="12" r="1.7"/><circle cx="11.4" cy="5.4" r="1.7"/><path d="M4.6 5.7v4.6M11.4 7.1c0 2.6-3 3.2-4.8 3.6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 14 13H2z"/><path d="M8 6.8v3.2M8 11.6v.6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.8 2 4 9h3l-.8 5L12 7H9z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.6 5.6 8l4.4 4.4"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 8h9"/></symbol>
+  <symbol id="i-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4.6l6.8 6.8M11.4 4.6l-6.8 6.8"/></symbol>
+  <symbol id="i-square" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3.6" y="3.6" width="8.8" height="8.8" rx="1.2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 3.4h10.4a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H8.4L5.4 13v-2.6H2.8a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.8 9.2 6.4 12.8 7.6 9.2 8.8 8 12.4 6.8 8.8 3.2 7.6 6.8 6.4z"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 5h10.4M2.8 11h10.4"/><circle cx="7" cy="5" r="1.7"/><circle cx="10.4" cy="11" r="1.7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.4 12.8 4.3v3.6c0 3-2 5-4.8 6.1-2.8-1.1-4.8-3.1-4.8-6.1V4.3z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.8 13 5.4 8 8 3 5.4z"/><path d="M3.4 8.2 8 10.6l4.6-2.4M3.4 11.2 8 13.6l4.6-2.4"/></symbol>
+  <symbol id="i-bubble" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.8c3.4 0 6 2 6 4.6S11.4 12 8 12c-.9 0-1.8-.1-2.6-.4L3 13l.7-2.1C3 9.9 2 8.8 2 7.4 2 4.8 4.6 2.8 8 2.8z"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.4a6 6 0 1 1 10 0"/><path d="M8 12.4 10.6 8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4z"/><circle cx="8" cy="8" r="1.6"/></symbol>
+  <symbol id="i-db" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8" cy="4.2" rx="5" ry="1.9"/><path d="M3 4.2v7.6c0 1 2.2 1.9 5 1.9s5-.9 5-1.9V4.2M3 8c0 1 2.2 1.9 5 1.9s5-.9 5-1.9"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 2.8v3.4M10.4 2.8v3.4M3.6 5.6h8.8v2.2a4.4 4.4 0 0 1-8.8 0zM8 12.2v1.6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="5.4" r="2.6"/><path d="M3 13.2c.6-2.6 2.6-4 5-4s4.4 1.4 5 4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 5.2V8l2 1.4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.2"/><circle cx="8" cy="8" r="1.8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4 4h8M5.4 8h8M5.4 12h8M2.8 4h.01M2.8 8h.01M2.8 12h.01"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h8M4 8.5h6M4 11.5h4"/></symbol>
+</svg>
+
+<div class="window">
+
+  <!-- ================= WORKSPACE ================= -->
+  <div class="view" id="view-workspace">
+    <div class="cols">
+      <aside class="side">
+        <div class="brand">
+          <span class="mark">R</span><span class="name">Reasonix</span><span class="tag">STUDIO</span>
+        </div>
+        <div class="side-body">
+          <button class="newtask"><svg width="14" height="14"><use href="#i-plus"/></svg><span class="grow">新建会话</span><span class="kbd">Alt N</span></button>
+          <button class="searchpill"><svg width="13" height="13"><use href="#i-search"/></svg><span class="grow" style="text-align:left">搜索会话与操作</span><span class="kbd">Ctrl K</span></button>
+          <div class="projects-h">
+            <div class="vtabs"><button class="vtab on">项目</button><button class="vtab">最近</button></div>
+            <span class="sp"></span>
+            <button class="filter-btn">全部<svg width="10" height="10"><use href="#i-chev"/></svg></button>
+            <button class="iconbtn"><svg><use href="#i-plus"/></svg></button>
+            <button class="iconbtn"><svg><use href="#i-sort"/></svg></button>
+          </div>
+          <div class="tree" id="tree"></div>
+        </div>
+        <div class="railfoot">
+          <button class="setrow" id="gotoSettings"><svg width="15" height="15"><use href="#i-sliders"/></svg>设置</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="chrome">
+          <div class="crumb">
+            <svg class="f"><use href="#i-folder"/></svg><span>AI_Skill</span><span class="sep">/</span><b>新会话</b>
+          </div>
+          <div class="r">
+            <button class="iconbtn" title="查找"><svg><use href="#i-search"/></svg></button>
+            <button class="iconbtn" title="设备"><svg><use href="#i-user"/></svg></button>
+            <button class="iconbtn" id="themeBtn" title="主题"><svg><use href="#i-moon"/></svg></button>
+            <button class="iconbtn" title="视图"><svg><use href="#i-layers"/></svg></button>
+            <span style="width:6px"></span>
+            <button class="winctl"><svg><use href="#i-minus"/></svg></button>
+            <button class="winctl"><svg><use href="#i-square"/></svg></button>
+            <button class="winctl close"><svg><use href="#i-close"/></svg></button>
+          </div>
+        </header>
+
+        <section class="content">
+          <div class="hero">
+            <span class="sym">R</span>
+            <h1 class="t">描述任务，其余交给 Reasonix</h1>
+            <p class="s">可读取代码、查找资料、运行工具并修改文件；每一步都能在执行过程里展开查看。</p>
+            <div class="herostart">
+              <button>解释这个项目的结构</button>
+              <button>找出最近的回归</button>
+              <button>给改动写测试</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="composer">
+          <div class="compose">
+            <textarea placeholder="描述任务、问题或要改的内容…"></textarea>
+            <div class="tools">
+              <button class="tool"><svg><use href="#i-plus"/></svg></button>
+              <button class="tool"><svg><use href="#i-image"/></svg></button>
+              <button class="tool"><svg><use href="#i-spark"/></svg>Agent<svg class="caret"><use href="#i-chev"/></svg></button>
+              <button class="tool"><svg><use href="#i-branch"/></svg>main<svg class="caret"><use href="#i-chev"/></svg></button>
+              <button class="tool warn"><svg><use href="#i-warn"/></svg>全部放行<svg class="caret"><use href="#i-chev"/></svg></button>
+              <button class="modelgrp"><svg class="bolt"><use href="#i-bolt"/></svg>deepseek-flash<span style="color:var(--faint);font-weight:400">极致</span><svg class="caret" width="10" height="10"><use href="#i-chev"/></svg></button>
+              <button class="send"><svg><use href="#i-send"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="status">
+          <span class="it mono">− tok/s</span>
+          <span class="it">缓存 —</span>
+          <span class="it"><svg><use href="#i-target"/></svg>上下文 1%</span>
+          <span class="it"><svg style="color:var(--warn)"><use href="#i-bolt"/></svg>高峰 10 分钟</span>
+          <span class="right">
+            <span class="it"><svg><use href="#i-square"/></svg></span>
+            <span class="it mono">¥33.84</span>
+          </span>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div class="view" id="view-settings" hidden>
+    <header class="prefs-top">
+      <button class="backbtn" id="backWorkspace"><svg><use href="#i-back"/></svg>返回工作区</button>
+      <span style="flex:1"></span>
+      <button class="iconbtn" id="themeBtn2" title="主题"><svg><use href="#i-moon"/></svg></button>
+      <span style="width:6px"></span>
+      <button class="winctl"><svg><use href="#i-minus"/></svg></button>
+      <button class="winctl"><svg><use href="#i-square"/></svg></button>
+      <button class="winctl close"><svg><use href="#i-close"/></svg></button>
+    </header>
+    <div class="prefs">
+      <nav class="prefs-nav">
+        <div class="pnav-h">设置</div>
+        <button class="pnav"><svg><use href="#i-sliders"/></svg>常用<span class="n">6</span></button>
+        <button class="pnav"><svg><use href="#i-spark"/></svg>模型<span class="n">4</span></button>
+        <button class="pnav on"><svg><use href="#i-chat"/></svg>Agent 行为<span class="n">10</span></button>
+        <button class="pnav"><svg><use href="#i-shield"/></svg>权限与安全<span class="n">9</span></button>
+        <button class="pnav"><svg><use href="#i-layers"/></svg>扩展<span class="n">4</span></button>
+        <button class="pnav"><svg><use href="#i-bubble"/></svg>对话显示<span class="n">7</span></button>
+        <button class="pnav"><svg><use href="#i-gauge"/></svg>操作与性能<span class="n">13</span></button>
+        <button class="pnav"><svg><use href="#i-eye"/></svg>外观<span class="n">9</span></button>
+        <button class="pnav"><svg><use href="#i-db"/></svg>数据<span class="n">10</span></button>
+        <button class="pnav"><svg><use href="#i-plug"/></svg>连接<span class="n">3</span></button>
+        <button class="pnav"><svg><use href="#i-user"/></svg>账号与关于<span class="n">6</span></button>
+      </nav>
+
+      <main class="prefs-main">
+        <div class="phead">
+          <h1>Agent 行为</h1>
+          <p class="sub">它怎么想、怎么问你、怎么协作 · 10 项</p>
+          <p class="note">本页设置默认：本机，立即生效；例外的在名字旁标出</p>
+        </div>
+        <div class="chips">
+          <span class="lbl">本页包含</span>
+          <span class="chip">提问等待超时</span><span class="chip">引用历史会话的长度</span><span class="chip">长时间无进展</span>
+          <span class="chip">回合间叙述</span><span class="chip">Agent 预设</span><span class="chip">计划批准</span>
+          <span class="chip">会话间消息（实验）</span><span class="chip">子代理的写入范围</span><span class="chip">定时运行</span><span class="chip">钩子</span>
+        </div>
+
+        <section class="pcard">
+          <header><h3>人设与预设</h3></header>
+          <div class="grp">
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">系统人设</span><span class="srow-desc">写在每个会话开头的身份说明</span></div>
+              <div class="srow-ctl"><button class="spill">编辑人设</button></div>
+            </div>
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">显示模式选择器</span><span class="srow-desc">默认关闭。开启后在聊天输入框顶部显示模式选择器；关闭只隐藏入口，不改变会话模式。</span></div>
+              <div class="srow-ctl"><button class="sw" data-sw aria-checked="false"><i></i></button></div>
+            </div>
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">读取预设中…</span></div>
+              <div class="srow-ctl"><button class="spill">重新加载</button></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="pcard">
+          <header><h3>计划与提问</h3></header>
+          <div class="grp">
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">计划批准</span><span class="srow-desc">计划做好后要不要先给你看</span></div>
+              <div class="srow-ctl"><div class="seg" data-seg="plan"><button role="radio" data-val="ask">每次</button><button role="radio" data-val="off" aria-checked="true">不需要</button></div></div>
+            </div>
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">提问等待超时</span><span class="srow-desc">它问你问题时，多久没人回答就自动跳过</span></div>
+              <div class="srow-ctl"><button class="sw" data-sw aria-checked="false"><i></i></button></div>
+            </div>
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">回合间叙述</span><span class="srow-desc">每做完一步要不要说一句在干什么</span></div>
+              <div class="srow-ctl"><div class="seg" data-seg="narr"><button role="radio" data-val="short" aria-checked="true">简短</button><button role="radio" data-val="long">详细</button></div></div>
+            </div>
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">长时间无进展</span><span class="srow-desc">连续多轮没有进展时暂停并提醒你</span></div>
+              <div class="srow-ctl"><button class="sw" data-sw aria-checked="false"><i></i></button></div>
+            </div>
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">连续无进展轮数</span><span class="srow-desc">没有改动文件、没有检查或任务步骤变化、没有读到新内容、也没有子代理返回的工具轮次。默认 20。</span></div>
+              <div class="srow-ctl"><div class="stepper"><button data-step="-1">−</button><span class="val">28</span><button data-step="1">＋</button><span class="unit">轮</span></div></div>
+            </div>
+            <div class="srow">
+              <div class="srow-meta"><span class="srow-name">输入 token 上限</span><span class="srow-desc">与模型无关的后备：自上次有进展以来的累计输入达到上下文窗口的这个倍数时同样提示。默认 8 倍。</span></div>
+              <div class="srow-ctl"><div class="stepper"><button data-step="-1">−</button><span class="val">8</span><button data-step="1">＋</button><span class="unit">倍窗口</span></div></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const root = document.documentElement;
+
+  function setTheme(next) {
+    root.dataset.theme = next;
+    const icon = '<svg><use href="#i-' + (next === 'dark' ? 'sun' : 'moon') + '"/></svg>';
+    document.getElementById('themeBtn').innerHTML = icon;
+    document.getElementById('themeBtn2').innerHTML = icon;
+  }
+  document.getElementById('themeBtn').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+  document.getElementById('themeBtn2').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+  const ws = document.getElementById('view-workspace');
+  const st = document.getElementById('view-settings');
+  document.getElementById('gotoSettings').addEventListener('click', () => { ws.hidden = true; st.hidden = false; });
+  document.getElementById('backWorkspace').addEventListener('click', () => { st.hidden = true; ws.hidden = false; });
+
+  const projects = [
+    ['PAY_CONFIG_SERVER_GIT', 0], ['MONITOR_DTJK_SERVER_GIT', 0], ['PAY_INC_GIT', 0],
+    ['一体化系统-达梦数据库文档', 0], ['SQL 优化', 0], ['PT_CODE_GRP_OMP', 0],
+    ['LN_QUOTA', 0], ['LN_ADJUST', 0], ['LN_BUDGET', 0], ['LN_PM', 0], ['LN_BASIC', 0],
+    ['PAY_VOUCHER_MASTER_GIT', 0], ['PAY_OPERLOG_SERVER_LN_GIT', 0], ['PAY_PLAN_GIT', 0],
+    ['MONITORE_SERVER_GIT', 1], ['dbx', 0], ['PAY_GIT', 0], ['PT_CODE_3.6.1', 0],
+    ['SALARY_CODE_SVN', 0], ['GOV_PLAN', 0], ['PT_CODE_3.6.0', 0],
+    ['PAY_VOUCHER_MASTER_LN_GIT', 0], ['PAY_COMMON_MASTER_GIT', 0]
+  ];
+  const tree = document.getElementById('tree');
+  projects.forEach(([name, open], i) => {
+    const row = document.createElement('div');
+    row.className = 'tnode' + (open ? ' open' : '');
+    row.innerHTML = '<svg class="caret"><use href="#i-caret"/></svg><svg class="f"><use href="#i-folder"/></svg><span class="nm">' + name + '</span>' +
+      (i === 14 ? '<span class="acts"><button class="iconbtn" style="width:20px;height:20px"><svg style="width:12px;height:12px"><use href="#i-plus"/></svg></button><button class="iconbtn" style="width:20px;height:20px"><svg style="width:12px;height:12px"><use href="#i-list"/></svg></button></span>' : '');
+    tree.appendChild(row);
+    if (open) {
+      const child = document.createElement('div');
+      child.className = 'tnode child';
+      child.innerHTML = '<svg class="f"><use href="#i-folder"/></svg><span class="nm">PAY_CONFIG_WEB_GIT</span>';
+      tree.appendChild(child);
+    }
+  });
+
+  document.querySelectorAll('[data-sw]').forEach(sw => {
+    sw.addEventListener('click', () => sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')));
+  });
+  document.querySelectorAll('.seg').forEach(seg => {
+    seg.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+      seg.querySelectorAll('button').forEach(b => b.removeAttribute('aria-checked'));
+      btn.setAttribute('aria-checked', 'true');
+    }));
+  });
+  document.querySelectorAll('.stepper').forEach(sp => {
+    const val = sp.querySelector('.val');
+    let n = parseInt(val.textContent, 10);
+    sp.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+      n = Math.max(1, n + parseInt(btn.dataset.step, 10));
+      val.textContent = String(n);
+    }));
+  });
+</script>
+</body>
+</html>

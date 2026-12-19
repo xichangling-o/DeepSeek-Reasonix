@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasonix Studio · 蓝系重制原型（按当前版本真实结构）</title>
+<style>
+  /* ============ 提案 token：沿用真实 token 名，值换成 v3 蓝色系 ============ */
+  :root {
+    --page: #F5F6F8;
+    --surface: #FCFCFD;
+    --raised: #FFFFFF;
+    --overlay: #EFF1F4;
+    --border: #E3E6EB;
+    --hair: #ECEDEF;
+    --float: #FFFFFF;
+    --float-hi: #F1F3F7;
+    --text: #20242B;
+    --muted: #646C78;
+    --faint: #9BA1AB;
+    --ghost: #C2C7CE;
+    --accent: #3A69D8;
+    --accent-fg: #FFFFFF;
+    --accent-ink: #2F5BD4;
+    --accent-wash: #EDF2FD;
+    --net: #3A69D8;
+    --net-wash: #EDF2FD;
+    --net-ink: #2F5BD4;
+    --brand: #3A69D8;
+    --brand-wash: #EDF2FD;
+    --label-agent: #7A57D8;
+    --ok: #22A06B; --ok-ink: #1B6B47; --ok-wash: #E7F4EC;
+    --warn: #C98A1B; --warn-ink: #8A5A08; --warn-wash: #FAF0DC;
+    --err: #DB5A4E; --err-ink: #A8402F; --err-wash: #FBEAE7;
+    --face-sunk: #F0F1F4; --face-code: #F4F5F7;
+    --focus: #3A69D8;
+    --shadow-float: 0 1px 2px rgb(20 24 40 / .05), 0 18px 44px -20px rgb(20 24 40 / .22);
+    --r-xs: 5px; --r-sm: 7px; --r-md: 10px; --r-lg: 15px; --r-pill: 999px;
+    --ui: "Inter var", "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+    --mono: "IBM Plex Mono var", ui-monospace, "Cascadia Code", Consolas, "Noto Sans SC", monospace;
+    --fs-micro: 11px; --fs-meta: 12px; --fs-ui: 13px; --fs-lead: 14px; --fs-title: 17px;
+    --w-reg: 500; --w-med: 600; --w-semi: 700;
+    --t-line: .12s; --t-card: .18s; --t-panel: .26s;
+    --ease: cubic-bezier(.22, .68, .26, 1);
+    --ease-out: cubic-bezier(.16, 1, .3, 1);
+    --chrome-h: 48px;
+  }
+  html[data-theme="dark"] {
+    --page: #15171C;
+    --surface: #1A1D23;
+    --raised: #20242B;
+    --overlay: #262B34;
+    --border: #313741;
+    --hair: #2A2F38;
+    --float: #20242B;
+    --float-hi: #2C3240;
+    --text: #E7E9EC;
+    --muted: #A7ADB6;
+    --faint: #7C828B;
+    --ghost: #5E646D;
+    --accent: #7C9BFF;
+    --accent-fg: #101320;
+    --accent-ink: #7C9BFF;
+    --accent-wash: #1C2337;
+    --net: #7C9BFF;
+    --net-wash: #1C2337;
+    --net-ink: #7C9BFF;
+    --brand: #7C9BFF;
+    --brand-wash: #1C2337;
+    --label-agent: #B39BF2;
+    --ok: #5CC489; --ok-ink: #5CC489; --ok-wash: #16281E;
+    --warn: #E0B34E; --warn-ink: #E0B34E; --warn-wash: #292212;
+    --err: #E8736A; --err-ink: #E8736A; --err-wash: #2E1B17;
+    --face-sunk: #14171C; --face-code: #161920;
+    --focus: #93AEFF;
+    --shadow-float: 0 0 0 1px rgb(0 0 0 / .45), 0 20px 48px -18px rgb(0 0 0 / .75);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #0E1013; color: var(--text);
+    font: var(--w-reg) var(--fs-lead)/1.6 var(--ui);
+    -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px 20px 40px;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  svg { display: block; flex: none; }
+  :where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .toolbar { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; color: #9BA1AB; font: var(--w-med) var(--fs-meta) var(--ui); flex-wrap: wrap; }
+  .toolbar b { color: #E7E9EC; font-weight: 600; }
+  .tg {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px;
+    border: 1px solid #313741; border-radius: var(--r-sm); background: #1A1D23; color: #E7E9EC;
+  }
+  .tg:hover { border-color: #4a5360; }
+
+  /* ============ 窗口 ============ */
+  .window {
+    width: 1500px; max-width: 100%; height: 920px; max-height: calc(100dvh - 90px);
+    background: var(--page); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: 0 24px 60px -24px rgb(0 0 0 / .55); overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: background var(--t-card) var(--ease-out), border-color var(--t-card) var(--ease-out);
+  }
+  .app { display: flex; flex-direction: column; flex: 1; min-height: 0; background: var(--page); }
+
+  /* ---- 真实 Chrome：margin-left = nav-w + rail-w ---- */
+  .chrome {
+    position: relative; flex: none; display: flex; align-items: center; gap: 8px;
+    height: var(--chrome-h); box-sizing: border-box;
+    margin-left: 48px;
+    padding: 0 12px 0 20px;
+    background: var(--surface); color: var(--text); border-bottom: 1px solid var(--hair);
+  }
+  .chrome .crumb { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; color: var(--faint); font: var(--w-reg) var(--fs-ui) var(--ui); }
+  .chrome .crumb-folder { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--muted); }
+  .chrome .crumb-folder svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+  .chrome .crumb-proj { color: var(--muted); font-weight: var(--w-reg); }
+  .chrome .isolab { padding: 1.5px 6px; border-radius: var(--r-pill); background: var(--overlay); color: var(--muted); font: var(--w-med) var(--fs-micro) var(--ui); white-space: nowrap; }
+  .chrome .hostlab { color: var(--net-ink); background: color-mix(in srgb, var(--net) 13%, transparent); }
+  .chrome .crumbsep { color: var(--ghost); flex: none; }
+  .chrome .crumb-sub { padding: 0 6px; border-radius: var(--r-xs); color: var(--ok-ink); background: color-mix(in srgb, var(--ok) 12%, transparent); font: var(--w-reg) var(--fs-micro) var(--ui); white-space: nowrap; }
+  .chrome .badge { flex: none; padding: 0 8px; height: 22px; display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-pill); background: var(--overlay); color: var(--muted); font: var(--w-reg) var(--fs-meta) var(--ui); white-space: nowrap; }
+  .chrome .r { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .chrome .thbtn {
+    position: relative; width: 28px; min-width: 28px; height: 28px; padding: 0; flex: none;
+    display: inline-grid; place-items: center; border-radius: var(--r-sm);
+    background: transparent; color: var(--muted); cursor: pointer;
+    transition: background var(--t-line) var(--ease-out), color var(--t-line) var(--ease-out);
+  }
+  .chrome .thbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+  .chrome .thbtn:hover, .chrome .thbtn[aria-pressed="true"] { background: var(--overlay); color: var(--text); }
+  .chrome .upd-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .chrome .account-presence { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-left: 2px; }
+
+  /* ---- cols：nav(48) | rail(264) | main(1fr) | side(316) ---- */
+  .cols { flex: 1; display: grid; grid-template-columns: 48px 264px minmax(0, 1fr) 316px; min-height: 0; }
+
+  /* ---- Nav 图标轨（真实 navgrp + navbtn） ---- */
+  .nav { background: var(--page); border-right: 1px solid var(--hair); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: calc(var(--chrome-h) + 8px) 0 10px; }
+  .navgrp { display: flex; flex-direction: column; gap: 3px; }
+  .navgrp + .navgrp { margin-top: auto; }
+  .navbtn {
+    position: relative; width: 36px; height: 36px; border-radius: var(--r-sm);
+    display: grid; place-items: center; background: transparent; color: var(--faint);
+    transition: background var(--t-line) var(--ease-out), color var(--t-line) var(--ease-out);
+  }
+  .navbtn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .navbtn:hover { background: var(--overlay); color: var(--text); }
+  .navbtn[aria-current="page"] { color: var(--accent-ink); background: var(--accent-wash); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, var(--border)); }
+  .navbtn[aria-current="page"]::before { content: ""; position: absolute; left: -5px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent-ink); }
+  .navbtn .upd-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .navbtn .fbk-badge { position: absolute; top: 3px; right: 2px; min-width: 14px; height: 14px; padding: 0 4px; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-fg); font: var(--w-med) var(--fs-micro) var(--ui); }
+
+  /* ---- rail 会话列表（真实 studio-rail-head + Workspaces/ds 行 + railfoot） ---- */
+  .rail { background: var(--page); border-right: 1px solid var(--hair); display: flex; flex-direction: column; min-height: 0; }
+  .railscroll { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .studio-rail-head { flex: none; padding: 12px 10px 8px; }
+  .studio-brand { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 4px 0 8px; color: var(--text); }
+  .studio-brand-lockup { display: flex; align-items: baseline; gap: 8px; }
+  .studio-brand-logo { font: var(--w-semi) 15px var(--ui); letter-spacing: -.01em; color: var(--text); }
+  .studio-brand-sub { color: var(--ghost); font: var(--w-med) var(--fs-micro) var(--ui); letter-spacing: .21em; text-transform: uppercase; }
+  .studio-collapse { margin-left: auto; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: var(--r-sm); background: transparent; color: var(--muted); flex: none; }
+  .studio-collapse:hover { background: var(--overlay); color: var(--text); }
+  .studio-collapse svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .studio-new-task {
+    display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; margin-top: 8px; padding: 0 12px;
+    border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); color: var(--text);
+    font: var(--w-reg) var(--fs-ui) var(--ui); box-shadow: 0 1px 2px rgb(20 24 40 / .04);
+    transition: border-color var(--t-line) var(--ease-out), background var(--t-line) var(--ease-out);
+  }
+  .studio-new-task:hover { background: var(--overlay); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+  .studio-new-task svg { width: 15px; height: 15px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
+  .studio-new-task kbd { margin-left: auto; color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--ui); }
+  .studio-search {
+    display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; margin: 6px 0 8px; padding: 0 10px;
+    border: 1px solid var(--hair); border-radius: var(--r-sm); background: var(--surface); color: var(--faint);
+    font: var(--w-reg) var(--fs-ui) var(--ui);
+  }
+  .studio-search svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+  .studio-search kbd { margin-left: auto; color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--ui); }
+
+  .rail .scroll { flex: 1; overflow: auto; padding: 0 10px 8px; }
+  .session-filter { display: flex; align-items: center; gap: 4px; margin: 2px 0 6px; }
+  .session-filter .vtabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--overlay); flex: 1; }
+  .session-filter .vtab { height: 22px; flex: 1; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-meta) var(--ui); }
+  .session-filter .vtab[aria-pressed="true"] { background: var(--raised); color: var(--text); font-weight: var(--w-med); box-shadow: 0 1px 2px rgb(20 24 40 / .06); }
+  .session-filter .more { width: 22px; height: 22px; display: grid; place-items: center; border-radius: var(--r-xs); background: transparent; color: var(--muted); flex: none; }
+  .session-filter .more:hover { background: var(--overlay); color: var(--text); }
+  .session-filter .more svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+  .lbl { display: flex; align-items: baseline; gap: 9px; padding: 8px 8px 4px; font: var(--w-med) var(--fs-micro) var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ghost); }
+  .lbl .c { margin-left: auto; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+
+  /* 真实 ds-proj 工作区行 */
+  .ds-proj { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 4px 0 6px; border-radius: var(--r-sm); background: transparent; color: var(--text); font: var(--w-med) var(--fs-ui) var(--ui); margin: 1px 0; position: relative; cursor: pointer; }
+  .ds-proj:hover { background: color-mix(in srgb, var(--overlay) 60%, transparent); }
+  .ds-proj .ds-chev { width: 12px; height: 12px; flex: none; color: var(--faint); transform: rotate(-90deg); }
+  .ds-proj .ds-chev svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .ds-proj .ds-chev[data-open] { transform: none; }
+  .ds-proj .ds-folder { width: 14px; height: 14px; flex: none; color: var(--muted); }
+  .ds-proj .ds-folder svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+  .ds-proj .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-proj .wsmeta { flex: none; color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--ui); }
+  .ds-proj .wsacts { flex: none; display: flex; align-items: center; margin-left: auto; }
+  .ds-proj .wsadd, .ds-proj .wsmore { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); flex: none; }
+  .ds-proj .wsadd:hover, .ds-proj .wsmore:hover { background: var(--overlay); color: var(--text); }
+  .ds-proj .wsadd svg, .ds-proj .wsmore svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+
+  /* 真实 ds-row 会话行 */
+  .ds-row { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 14px; border-radius: var(--r-sm); background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-ui) var(--ui); min-width: 0; box-sizing: border-box; margin: 1px 0; position: relative; cursor: pointer; }
+  .ds-row[data-on] { background: var(--overlay); color: var(--text); font-weight: var(--w-med); }
+  .ds-row:hover { background: color-mix(in srgb, var(--overlay) 60%, transparent); }
+  .ds-row[data-on]:hover { background: var(--overlay); }
+  .ds-row .ds-lead { width: 14px; display: flex; justify-content: center; flex: none; }
+  .ds-row .ds-dot { width: 7px; height: 7px; border-radius: 50%; display: none; }
+  .ds-row[data-run] .ds-dot, .ds-row[data-unread] .ds-dot { display: block; }
+  .ds-row[data-run="running"] .ds-dot { background: var(--net); animation: pippulse 1.4s var(--ease) infinite; }
+  @keyframes pippulse { 50% { opacity: .35; } }
+  .ds-row[data-run="halt"] .ds-dot { background: var(--warn); }
+  .ds-row[data-unread] .ds-dot { background: var(--text); }
+  .ds-row .ds-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-row .ds-meta { font: var(--w-reg) var(--fs-micro) var(--ui); font-variant-numeric: tabular-nums; color: var(--faint); white-space: nowrap; }
+  .ds-row[data-run="running"] .ds-meta { color: var(--net-ink); }
+  .ds-row .ds-tree { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border-radius: var(--r-pill); border: 1px solid var(--border); font: var(--w-reg) var(--fs-micro) var(--mono); color: var(--faint); flex: none; }
+  .ds-row .ds-acts { display: flex; margin-right: -6px; }
+  .ds-row .ds-more { display: none; width: 28px; height: 28px; margin-right: -6px; display: grid; place-items: center; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); flex: none; }
+  .ds-row .ds-more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+  .ds-row:is(:hover, :focus-within) .ds-more { display: grid; }
+  .ds-row .wsdel { position: static; flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--faint); opacity: 0; }
+  .ds-row:is(:hover, :focus-within) .wsdel { opacity: 1; }
+  .ds-row .wsdel:hover { background: var(--overlay); color: var(--err-ink); }
+  .ds-row .wsdel svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+
+  /* railfoot（真实 UpdateNotice + SidebarTools + feedback） */
+  .railfoot { flex: none; padding: 0 10px 10px; }
+  .railfoot::before { content: ""; display: block; height: 1px; margin: 6px 4px; background: var(--hair); }
+  .studio-update {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; margin-bottom: 4px; padding: 0 10px;
+    border: 0; border-radius: var(--r-sm); background: var(--overlay); color: var(--text);
+    font: var(--w-med) var(--fs-ui) var(--ui); text-align: left;
+  }
+  .studio-update > span:first-child { display: flex; flex: none; color: var(--accent); }
+  .studio-update > span:first-child svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .studio-update b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; }
+  .studio-tools-row { display: flex; align-items: center; min-height: 32px; gap: 2px; }
+  .studio-tools-row > button { display: inline-flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-ui)/1.4 var(--ui); }
+  .studio-tools-row > button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .studio-tools-row > button:hover { background: var(--overlay); color: var(--text); }
+  .studio-feedback {
+    display: flex; align-items: center; gap: 10px; width: 100%; height: 30px; margin-top: 2px; padding: 0 10px;
+    border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted);
+    font: var(--w-reg) var(--fs-ui) var(--ui); text-align: left;
+  }
+  .studio-feedback:hover { background: var(--overlay); color: var(--text); }
+  .studio-feedback > span:first-child { display: flex; flex: none; }
+  .studio-feedback > span:first-child svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .studio-feedback .fbk-badge { position: static; flex: none; min-width: 16px; height: 16px; padding: 0 5px; border-radius: var(--r-pill); background: var(--text); color: var(--page); font: var(--w-med) var(--fs-micro) var(--ui); text-align: center; }
+
+  /* ---- main pane ---- */
+  .main { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+  .pane { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--surface); }
+  .pbody { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .pviews { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  .panebar { flex: none; height: 41px; display: flex; align-items: center; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--hair); background: var(--surface); }
+  .panebar .vtabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--overlay); }
+  .panebar .vtab { height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-ui) var(--ui); }
+  .panebar .vtab[aria-pressed="true"] { background: var(--raised); color: var(--text); font-weight: var(--w-med); box-shadow: 0 1px 2px rgb(20 24 40 / .06); }
+  .panebar .meter { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--faint); font: var(--w-reg) var(--fs-meta) var(--ui); }
+  .panebar .meter .bar { width: 84px; height: 6px; border-radius: 3px; background: var(--hair); overflow: hidden; }
+  .panebar .meter .bar b { display: block; height: 100%; width: 42%; border-radius: 3px; background: var(--accent); }
+
+  .flow-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+  .flow { width: min(840px, calc(100% - 28px)); margin: 0 auto; padding: 20px 24px 8px; display: flex; flex-direction: column; gap: 4px; }
+
+  .turn-rule { border: 0; border-top: 1px solid var(--hair); margin: 16px 0 10px; }
+
+  /* 真实 .call 结构 */
+  .call[data-k="me"] { margin-bottom: 8px; }
+  .call[data-k="me"] > .c > .out > .txt {
+    padding: 10px 14px; border-radius: var(--r-lg); background: var(--overlay);
+    color: var(--text); font: var(--w-reg) var(--fs-lead)/1.6 var(--ui); max-width: 78%;
+  }
+  .call[data-k="host"][data-light] { margin: 10px 0; }
+  .call[data-k="host"][data-light] > .c { border: 0; border-left: 2px solid var(--hair); border-radius: 0; background: transparent; padding: 2px 0 2px 14px; }
+  .call[data-k="host"][data-light] > .c > .hl { display: flex; align-items: center; gap: 9px; min-height: 28px; }
+  .call[data-k="host"][data-light] > .c > .hl .nm { color: var(--text); font: var(--w-med) var(--fs-ui)/1.4 var(--ui); }
+  .call[data-k="host"][data-light] > .c > .hl .tag { color: var(--faint); font: var(--w-med) var(--fs-micro) var(--ui); }
+  .call[data-k="host"][data-light] .md { color: var(--text); font: var(--w-reg) var(--fs-lead)/1.72 var(--ui); }
+  .call[data-k="host"][data-light] .md p { margin: 0 0 9px; }
+  .call[data-k="host"][data-light] .md code { font-family: var(--mono); font-size: 12.5px; background: var(--overlay); padding: 1px 5px; border-radius: var(--r-xs); }
+  .caret { display: inline-block; width: 6px; height: 13px; margin-left: 2px; vertical-align: -2px; background: var(--net); animation: caret-blink 1s steps(1, end) infinite; }
+  @keyframes caret-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+
+  .think { margin-top: 6px; }
+  .think > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 6px; color: var(--muted); font: var(--w-med) var(--fs-ui)/1.4 var(--ui); }
+  .think > summary::-webkit-details-marker { display: none; }
+  .think > summary::before { content: ""; width: 10px; height: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239BA1AB' stroke-width='2'%3E%3Cpath d='M6 3.5 10.5 8 6 12.5'/%3E%3C/svg%3E") center/contain no-repeat; flex: none; }
+  .think > summary:hover { color: var(--text); }
+  .think .tk { margin-top: 8px; padding-left: 18px; color: var(--muted); font: var(--w-reg) var(--fs-ui)/1.75 var(--ui); }
+
+  .activity-group { margin: 10px 0 0; }
+  .activity-group > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px; height: 26px;
+    padding: 0 6px; margin: 0 -6px; border-radius: var(--r-xs); color: var(--muted); font: var(--w-reg) var(--fs-ui)/1 var(--ui);
+  }
+  .activity-group > summary::-webkit-details-marker { display: none; }
+  .activity-group > summary svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); }
+  .activity-group[open] > summary svg { transform: none; }
+  .activity-group .activity-count { color: var(--faint); font: var(--w-reg) var(--fs-meta) var(--ui); }
+  .activity-body { margin: 2px 0 4px 5px; padding: 0 0 0 13px; border-left: 1px solid var(--hair); display: flex; flex-direction: column; gap: 2px; }
+
+  /* 真实 .call[data-call] 工具行 */
+  .call[data-call] { margin-bottom: 6px; }
+  .call[data-call] > .c { padding: 7px 9px 8px; border: 1px solid var(--hair); border-radius: var(--r-md); background: var(--surface); }
+  .call[data-call] > .c .hl { display: flex; align-items: center; gap: 9px; }
+  .call[data-call] > .c .hl .kind { color: var(--faint); display: flex; flex: none; }
+  .call[data-call] > .c .hl .kind svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+  .call[data-call] > .c .hl .nm { flex: none; min-width: 0; color: var(--muted); font: var(--w-reg) var(--fs-ui)/1.3 var(--ui); white-space: nowrap; }
+  .call[data-call] > .c .hl .arg { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); font: var(--w-reg) var(--fs-meta) var(--mono); }
+  .call[data-call] > .c .hl .tag { padding: 0 5px; border-radius: var(--r-xs); background: var(--overlay); color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--mono); }
+  .call[data-call] > .c .hl .cost { margin-left: auto; color: var(--faint); font: var(--w-reg) var(--fs-meta) var(--ui); white-space: nowrap; }
+  .call[data-call] > .c .hl .st { flex: none; width: 14px; height: 14px; display: grid; place-items: center; color: var(--ok-ink); }
+  .call[data-call] > .c .hl .st svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .call[data-call][data-run] .st { color: var(--net); }
+  .call[data-call][data-run] .st .step-spin { display: block; width: 11px; height: 11px; box-sizing: border-box; border: 1.5px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mspin .6s linear infinite; }
+  @keyframes mspin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .call[data-call][data-run] .st .step-spin { animation: none; } }
+  .call[data-call] > .c .hl .tool-fold { display: none; }
+
+  .note { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; padding: 2px 0 2px 14px; border-left: 2px solid var(--warn); }
+  .note-hd { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+  .note-hd .sym { color: var(--warn-ink); display: grid; place-items: center; }
+  .note-hd .sym svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .note-nm { color: var(--text); font: var(--w-med) var(--fs-ui)/1.5 var(--ui); }
+  .note-strong { color: var(--text); font: var(--w-med) var(--fs-ui)/1.5 var(--ui); }
+  .note-meta { color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+
+  /* ---- Composer（真实结构：RunLine / composeaux / fmain / row / send） ---- */
+  .compose { position: relative; margin: 0 auto 14px; padding: 12px 15px 11px; border-radius: var(--r-lg); background: var(--raised); border: 1px solid var(--hair); box-shadow: 0 1px 2px rgb(20 24 40 / .06), 0 10px 30px -24px rgb(20 24 40 / .32); transition: border-color var(--t-card) var(--ease-out), box-shadow var(--t-card) var(--ease-out); width: min(760px, calc(100% - 28px)); }
+  .compose::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; border: 1px solid var(--border); }
+  .compose:hover::after { border-color: color-mix(in srgb, var(--faint) 52%, var(--border)); }
+  .compose:focus-within { border-color: color-mix(in srgb, var(--focus) 55%, var(--border)); box-shadow: 0 1px 2px rgb(20 24 40 / .06), 0 0 0 3px color-mix(in srgb, var(--focus) 12%, transparent), 0 14px 34px -24px rgb(20 24 40 / .4); }
+  .runline { display: flex; align-items: center; gap: 8px; padding: 0 2px 8px; color: var(--muted); font: var(--w-reg) var(--fs-micro)/1.2 var(--ui); }
+  .runline .lab { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: var(--r-sm); background: var(--net-wash); color: var(--net-ink); font: var(--w-med) var(--fs-meta)/1 var(--ui); }
+  .runline .lab .spin { width: 11px; height: 11px; border: 1.5px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mspin .6s linear infinite; }
+  .runline .sep { color: var(--faint); }
+  .runline .st { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .composeaux { display: flex; flex-direction: column; gap: 6px; }
+  .posturenote { display: flex; align-items: center; gap: 8px; margin: 0 2px; padding: 7px 10px; border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn-ink); font: var(--w-reg) var(--fs-meta)/1.2 var(--ui); }
+  .posturenote svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .compose .fmain { padding: 10px 0 4px; }
+  .compose .fmain > textarea { width: 100%; min-height: 60px; resize: none; border: 0; outline: none; padding: 0; background: none; color: var(--text); font: var(--w-reg) var(--fs-lead)/1.65 var(--ui); }
+  .compose .fmain > textarea::placeholder { color: var(--faint); }
+  .compose .chipmirror { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 0; }
+  .compose .chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--overlay); color: var(--muted); font: var(--w-reg) var(--fs-micro)/1 var(--ui); }
+  .compose .chip svg { width: 12px; height: 12px; fill: none; stroke: var(--brand); stroke-width: 1.7; }
+  .compose .chip.chg { color: var(--text); }
+  .compose .chip.chg i { font-style: normal; font-weight: var(--w-med); }
+  .compose .chip.chg i[data-io="up"] { color: var(--ok-ink); }
+  .compose .chip.chg i[data-io="down"] { color: var(--err-ink); }
+  .compose .row { display: flex; align-items: center; gap: 2px; padding: 6px 0 0; border-top: 1px solid var(--hair); margin-top: 6px; }
+  .compose .turntools { display: flex; align-items: center; gap: 2px; }
+  .compose .mode {
+    display: inline-flex; align-items: center; gap: 4px; height: 28px; min-height: 28px; padding: 0 8px;
+    border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--muted);
+    font: var(--w-reg) var(--fs-meta)/1 var(--ui); white-space: nowrap;
+  }
+  .compose .mode:hover { background: var(--overlay); color: var(--text); }
+  .compose .mode svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .compose .studio-attach { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-sm); background: transparent; color: var(--faint); flex: none; }
+  .compose .studio-attach:hover { background: var(--overlay); color: var(--text); }
+  .compose .studio-attach svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .compose .branchchip { display: inline-flex; align-items: center; gap: 5px; height: 28px; min-height: 28px; padding: 0 10px; border-radius: var(--r-pill); background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1 var(--ui); }
+  .compose .branchchip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+  .compose .branchchip .ch { font-family: var(--mono); font-size: var(--fs-micro); color: var(--faint); }
+  .compose .policy { display: inline-flex; align-items: center; gap: 5px; height: 28px; min-height: 28px; padding: 0 8px; border-radius: var(--r-pill); background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1 var(--ui); }
+  .compose .policy svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+  .compose .model-picker { display: inline-flex; align-items: center; gap: 4px; height: 28px; min-height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--r-pill); background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1 var(--ui); }
+  .compose .model-picker:hover { background: var(--overlay); color: var(--text); }
+  .compose .model-picker svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .compose .go { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+  .btn.send { width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: 50%; background: var(--accent); color: var(--accent-fg); display: grid; place-items: center; transition: background var(--t-line) var(--ease-out), transform var(--t-line) var(--ease-out); }
+  .btn.send:hover { background: var(--accent-ink); transform: translateY(-1px); }
+  .btn.send svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* MeterRail（pane 底部真实指标行） */
+  .meterrail { flex: none; display: flex; align-items: center; gap: 14px; height: 34px; padding: 0 16px; border-top: 1px solid var(--hair); background: var(--surface); color: var(--faint); font: var(--w-reg) var(--fs-meta) var(--ui); }
+  .meterrail .seg { display: inline-flex; align-items: center; gap: 5px; }
+  .meterrail .seg svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .meterrail b { color: var(--text); font-weight: var(--w-med); font-variant-numeric: tabular-nums; }
+  .meterrail .right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+
+  /* ---- side Metrics 面板（真实各 block） ---- */
+  .side { background: var(--page); border-left: 1px solid var(--hair); display: flex; flex-direction: column; min-height: 0; }
+  .side .scroll { flex: 1; overflow: auto; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .side .block { padding: 0 3px; display: flex; flex-direction: column; gap: 9px; }
+  .side .lbl { font: var(--w-med) var(--fs-micro) var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ghost); }
+  .side .lbl .c { margin-left: auto; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .ctxbar { height: 10px; margin-top: 2px; display: flex; gap: 1px; overflow: hidden; border-radius: var(--r-xs); background: var(--hair); }
+  .ctxbar > i { min-width: 2px; height: 100%; }
+  .ctxbar i:nth-child(1) { background: #68a7b7; width: 14%; }
+  .ctxbar i:nth-child(2) { background: var(--brand); width: 30%; }
+  .ctxbar i:nth-child(3) { background: #d0d2cc; width: 16%; }
+  .ctxbar i:nth-child(4) { background: #79a78a; width: 12%; }
+  html[data-theme="dark"] .ctxbar i:nth-child(1) { background: #4f8fa8; }
+  html[data-theme="dark"] .ctxbar i:nth-child(3) { background: #5e625c; }
+  html[data-theme="dark"] .ctxbar i:nth-child(4) { background: #55917a; }
+  .drow { display: flex; align-items: center; gap: 8px; font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--muted); }
+  .drow .k { color: var(--faint); }
+  .drow .v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wallet { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--hair); border-radius: var(--r-sm); background: var(--raised); }
+  .wallet svg { width: 15px; height: 15px; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .wallet .lb { color: var(--muted); font: var(--w-reg) var(--fs-meta) var(--ui); }
+  .wallet .amt { margin-left: auto; color: var(--text); font: var(--w-semi) var(--fs-ui) var(--ui); font-variant-numeric: tabular-nums; }
+  .agents .arow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--r-sm); font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--muted); }
+  .agents .arow:hover { background: var(--overlay); }
+  .agents .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--label-agent); flex: none; }
+  .agents .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agents .ti { width: 14px; height: 14px; color: var(--ok-ink); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .agents .mn { color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--mono); }
+  .frow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--r-sm); font: var(--w-reg) var(--fs-ui) var(--ui); }
+  .frow:hover { background: var(--overlay); }
+  .frow .mk { width: 13px; text-align: center; font: var(--w-semi) var(--fs-micro) var(--mono); flex: none; }
+  .frow .mk.up { color: var(--ok-ink); }
+  .frow .mk.dn { color: var(--err-ink); }
+  .frow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: var(--fs-meta); }
+  .frow .md { color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--mono); }
+  .jobrow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--r-sm); font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--muted); }
+  .jobrow .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jobrow .st { color: var(--net); flex: none; }
+  .jobrow .st svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; animation: mspin .6s linear infinite; }
+  .jobrow .mn { color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--mono); }
+  .mcprow { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: var(--r-sm); font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--muted); }
+  .mcprow:hover { background: var(--overlay); }
+  .mcprow .lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mcprow .ti { width: 12px; height: 12px; }
+  .mcprow .ti.ok { color: var(--ok-ink); }
+  .mcprow .ti.err { color: var(--err-ink); }
+  .mcprow .ti svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--faint); background-clip: content-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  @media (max-width: 1560px) { .window { border-left: 0; border-right: 0; border-radius: 0; } }
+
+  .legend { width: 1500px; max-width: 100%; margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+  .legend .card { background: #1A1D23; border: 1px solid #313741; border-radius: 10px; padding: 12px 14px; }
+  .legend .card h3 { margin: 0 0 6px; color: #E7E9EC; font: var(--w-semi) var(--fs-ui) var(--ui); }
+  .legend .card ul { margin: 0; padding-left: 18px; color: #9BA1AB; font: var(--w-reg) var(--fs-meta)/1.7 var(--ui); }
+  .legend .card li b { color: #E7E9EC; font-weight: var(--w-med); }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <b>Reasonix Studio · 蓝系重制原型</b>
+  <span>· 按当前 Studio 真实 DOM 重建：chrome 偏移 / Nav 图标轨 / rail 会话列表（ds-proj·ds-row）/ pane 会话流 / Composer / MeterRail / side Metrics</span>
+  <button class="tg" id="tg" type="button">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M13 10a5 5 0 0 1-6.6-6.4A5.5 5.5 0 1 0 13 10Z"/></svg>
+    切换深色
+  </button>
+</div>
+
+<div class="window">
+  <div class="app">
+
+    <!-- 真实 Chrome：偏移在 rail 右侧（margin-left = nav-w + rail-w） -->
+    <header class="chrome">
+      <nav class="crumb">
+        <span class="crumb-folder"><svg viewBox="0 0 16 16"><path d="M2.5 4.5 8 2l5.5 2.5v9L8 14l-5.5-2.5z"/><path d="M2.5 4.5 8 7l5.5-2.5M8 7v7"/></svg></span>
+        <span class="crumb-proj">DeepSeek-Reasonix</span>
+        <span class="isolab">隔离</span>
+        <span class="hostlab">本机</span>
+        <span class="crumbsep">/</span>
+        <span class="crumb-sub" data-state="run">运行中</span>
+        <b>studio 配色统一 · 蓝系重制</b>
+      </nav>
+      <span class="badge">win32 · 已连接</span>
+      <div class="r">
+        <button class="thbtn" type="button" aria-label="查找"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg></button>
+        <button class="thbtn theme-toggle" type="button" aria-label="主题"><svg viewBox="0 0 16 16"><path d="M13 10a5 5 0 0 1-6.6-6.4A5.5 5.5 0 1 0 13 10Z"/></svg></button>
+        <button class="thbtn" type="button" aria-label="更多"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="13" cy="8" r="1.2"/></svg><i class="upd-dot"></i></button>
+        <span class="account-presence"></span>
+      </div>
+    </header>
+
+    <div class="cols">
+
+      <!-- Nav 图标轨（真实 navgrp + navbtn） -->
+      <nav class="nav" aria-label="主导航">
+        <div class="navgrp">
+          <button class="navbtn" type="button" aria-label="新建会话"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+          <button class="navbtn" type="button" aria-current="page" aria-label="会话"><svg viewBox="0 0 16 16"><path d="M2.5 4.5h11a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-6l-3 2.5v-2.5h-2a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z"/></svg></button>
+          <button class="navbtn" type="button" aria-label="文件"><svg viewBox="0 0 16 16"><path d="M3 2.5h6l3 3v8H3z"/><path d="M9 2.5v3h3"/></svg></button>
+          <button class="navbtn" type="button" aria-label="用量"><svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1"/><path d="M5 6.5h4M5 9h6"/></svg></button>
+        </div>
+        <div class="navgrp foot">
+          <button class="navbtn" type="button" aria-label="反馈"><svg viewBox="0 0 16 16"><path d="M2.5 4.5h11a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-6l-3 2.5v-2.5h-2a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z"/></svg><span class="fbk-badge">2</span></button>
+          <button class="navbtn" type="button" aria-label="账户"><svg viewBox="0 0 16 16"><circle cx="8" cy="6" r="3"/><path d="M2.5 14.5a5.5 5.5 0 0 1 11 0"/></svg></button>
+          <button class="navbtn" type="button" aria-label="设置"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8"/></svg><i class="upd-dot"></i></button>
+        </div>
+      </nav>
+
+      <!-- rail 会话列表（真实 Sidebar：rail-head / filter / Workspaces / railfoot） -->
+      <aside class="rail">
+        <div class="railscroll">
+          <div class="studio-rail-head">
+            <div class="studio-brand">
+              <span class="studio-brand-lockup">
+                <span class="studio-brand-logo">Reasonix Studio</span>
+                <small class="studio-brand-sub">studio</small>
+              </span>
+              <button class="studio-collapse" type="button" aria-label="收起"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+            </div>
+            <button class="studio-new-task" type="button">
+              <svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>
+              <b>新建会话</b>
+              <kbd>Alt N</kbd>
+            </button>
+            <button class="studio-search" type="button">
+              <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+              <b>搜索会话与操作</b>
+              <kbd>Ctrl K</kbd>
+            </button>
+          </div>
+
+          <div class="session-filter">
+            <div class="vtabs">
+              <button class="vtab" type="button" aria-pressed="true">全部 <span style="color:var(--faint)">5</span></button>
+              <button class="vtab" type="button">进行中 <span style="color:var(--faint)">1</span></button>
+              <button class="vtab" type="button">等待</button>
+            </div>
+            <button class="more" type="button"><svg viewBox="0 0 16 16"><path d="M12 8l-4 4 1 1 3-3-3-3-1 1zM3.5 8l4-4 1 1-3 3 3 3-1 1z"/></svg></button>
+          </div>
+
+          <div class="scroll">
+            <div class="lbl">工作区</div>
+            <div class="ds-proj">
+              <span class="ds-chev" data-open><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span>
+              <span class="ds-folder"><svg viewBox="0 0 16 16"><path d="M2.5 4.5 8 2l5.5 2.5v9L8 14l-5.5-2.5z"/><path d="M2.5 4.5 8 7l5.5-2.5M8 7v7"/></svg></span>
+              <span class="nm">DeepSeek-Reasonix</span>
+              <span class="wsmeta">3 会话</span>
+              <span class="wsacts"><button class="wsadd" type="button" aria-label="添加"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button></span>
+            </div>
+
+            <button class="ds-row" type="button" data-on data-run="running">
+              <span class="ds-lead"><i class="ds-dot"></i></span>
+              <span class="ds-title">studio 配色统一 · 蓝系重制</span>
+              <span class="ds-tree">studio</span>
+              <span class="ds-meta">3 步</span>
+              <span class="ds-acts">
+                <span class="ds-more"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="13" cy="8" r="1.2"/></svg></span>
+                <span class="wsdel"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+              </span>
+            </button>
+            <button class="ds-row" type="button">
+              <span class="ds-lead"><i class="ds-dot"></i></span>
+              <span class="ds-title">design-qa 验收推进</span>
+              <span class="ds-tree">main</span>
+              <span class="ds-meta">12 步</span>
+              <span class="ds-acts"><span class="ds-more"><svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="13" cy="8" r="1.2"/></svg></span></span>
+            </button>
+            <button class="ds-row" type="button" data-unread>
+              <span class="ds-lead"><i class="ds-dot"></i></span>
+              <span class="ds-title">examples 文档校对</span>
+              <span class="ds-tree">main</span>
+              <span class="ds-meta">5 步</span>
+            </button>
+
+            <div class="lbl">远程</div>
+            <div class="ds-proj">
+              <span class="ds-chev"><svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></span>
+              <span class="ds-folder"><svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1"/><path d="M5 6.5h4M5 9h6"/></svg></span>
+              <span class="nm">build-server</span>
+              <span class="wsmeta">1 会话</span>
+            </div>
+            <button class="ds-row" type="button">
+              <span class="ds-lead"></span>
+              <span class="ds-title">打包校验 · 1.4.2</span>
+              <span class="ds-tree">main</span>
+              <span class="ds-meta">2 步</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="railfoot">
+          <button class="studio-update" type="button">
+            <span><svg viewBox="0 0 16 16"><path d="M8 2.5 13.5 11H2.5z"/></svg></span>
+            <b>Studio 更新可用 · 1.4.2</b>
+          </button>
+          <div class="studio-tools-row">
+            <button type="button"><svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1"/><path d="M5 6.5h4M5 9h6"/></svg>文件</button>
+            <button type="button"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8"/></svg>设置</button>
+          </div>
+          <button class="studio-feedback" type="button">
+            <span><svg viewBox="0 0 16 16"><path d="M2.5 4.5h11a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-6l-3 2.5v-2.5h-2a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z"/></svg></span>
+            <b>发送反馈</b>
+            <span class="fbk-badge">2</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- main pane（真实 Pane：panebar / flow / compose / meterrail） -->
+      <main class="main">
+        <section class="pane" data-run="running">
+          <div class="pbody">
+            <div class="pviews">
+
+              <!-- panebar：会话/分析/工作台 + 上下文计量 -->
+              <div class="panebar">
+                <div class="vtabs">
+                  <button class="vtab" type="button" aria-pressed="true">会话</button>
+                  <button class="vtab" type="button">分析</button>
+                  <button class="vtab" type="button">工作台</button>
+                </div>
+                <div class="meter"><i class="bar"><b></b></i><span>42% 上下文</span></div>
+              </div>
+
+              <div class="flow-scroll">
+                <div class="flow">
+
+                  <!-- 用户消息（真实 .call[data-k="me"]） -->
+                  <div class="call" data-k="me">
+                    <div class="c"><div class="out"><div class="txt">帮我把 Studio 的配色统一成蓝色系：先收敛 token，再删覆盖层，最后在设计层内打磨组件，顺序别搞反。</div></div></div>
+                  </div>
+
+                  <!-- 思考块 -->
+                  <details class="think" open>
+                    <summary>思考</summary>
+                    <div class="tk">三套配色并存是病灶：tokens.css 的琥珀金、studio.css 的灰绿覆盖、v3 mockup 的蓝。方向已定，主色用品牌蓝，状态色保留语义，只动 token 不动组件。</div>
+                  </details>
+
+                  <!-- 助手回复（真实 .call[data-k="host"][data-light]） -->
+                  <div class="call" data-k="host" data-light>
+                    <div class="c">
+                      <div class="hl"><span class="nm">Studio</span><span class="tag">计划模式</span></div>
+                      <div class="md">
+                        <p>好，按你说的顺序分三步走：</p>
+                        <p>① 只重写 <code>tokens.css</code> 的四处 <code>:root</code> 块——页面、表面、分隔线拉开明度阶梯，品牌蓝归位到 <code>--accent</code>；② 删掉 <code>studio.css</code> 头部与中段的灰绿覆盖，旧组件直接继承新 token；③ 在 <code>design/</code> 层内打磨 composer、会话流和按钮层级<span class="caret"></span></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 活动组（真实 activity-group + call[data-call]） -->
+                  <details class="activity-group" open>
+                    <summary>
+                      <svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+                      本轮工具调用
+                      <span class="activity-count">3</span>
+                    </summary>
+                    <div class="activity-body">
+                      <div class="call" data-call>
+                        <div class="c">
+                          <div class="hl">
+                            <span class="kind"><svg viewBox="0 0 16 16"><path d="M3 2.5h6l3 3v8H3z"/><path d="M9 2.5v3h3"/></svg></span>
+                            <span class="nm">Read</span>
+                            <span class="arg">src/styles/tokens.css</span>
+                            <span class="tag">plan</span>
+                            <span class="cost">12ms</span>
+                            <span class="st"><svg viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="call" data-call data-run>
+                        <div class="c">
+                          <div class="hl">
+                            <span class="kind"><svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1"/><path d="M5 6.5h4M5 9h6"/></svg></span>
+                            <span class="nm">Bash</span>
+                            <span class="arg">pnpm vitest run styles</span>
+                            <span class="tag">run</span>
+                            <span class="cost"></span>
+                            <span class="st"><i class="step-spin"></i></span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="call" data-call>
+                        <div class="c">
+                          <div class="hl">
+                            <span class="kind"><svg viewBox="0 0 16 16"><path d="M3 2.5h6l3 3v8H3z"/><path d="M9 2.5v3h3"/></svg></span>
+                            <span class="nm">Edit</span>
+                            <span class="arg">src/styles/studio.css</span>
+                            <span class="tag">plan</span>
+                            <span class="cost">8ms</span>
+                            <span class="st"><svg viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+
+                  <!-- 提醒块（真实 .note） -->
+                  <div class="note" data-lvl="warn">
+                    <div class="note-hd">
+                      <span class="sym"><svg viewBox="0 0 16 16"><path d="M8 2.5 14.5 13.5H1.5z"/><path d="M8 6.5v3M8 11.3v.1" stroke-linecap="round"/></svg></span>
+                      <span class="note-nm">提醒</span>
+                    </div>
+                    <div class="note-strong">删除 studio.css 覆盖层后，需同步更新 TOKENS.md 并跑 decorative-tokens 测试。</div>
+                    <div class="note-meta">gate · decorative-tokens.test.ts</div>
+                  </div>
+
+                  <div class="call" data-call>
+                    <div class="c">
+                      <div class="hl">
+                        <span class="kind"><svg viewBox="0 0 16 16"><path d="M3 2.5h6l3 3v8H3z"/><path d="M9 2.5v3h3"/></svg></span>
+                        <span class="nm">Write</span>
+                        <span class="arg">src/design/composer.css</span>
+                        <span class="st"><svg viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 真实 Composer -->
+          <div class="compose">
+            <div class="runline">
+              <span class="lab"><i class="spin"></i>运行中 · GLM-5.3</span>
+              <span class="sep">·</span>
+              <span>3 步 · 已等待 12s</span>
+              <span class="st">42% · $0.012</span>
+            </div>
+            <div class="composeaux">
+              <div class="posturenote">
+                <svg viewBox="0 0 16 16"><path d="M8 2.5 14.5 13.5H1.5z"/><path d="M8 6.5v3M8 11.3v.1" stroke-linecap="round"/></svg>
+                文件将按所选策略写入，全部改动可一键回退
+              </div>
+            </div>
+            <div class="fmain">
+              <textarea placeholder="下一步想调整什么…（⌘↵ 发送）"></textarea>
+            </div>
+            <div class="chipmirror">
+              <span class="chip"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2" stroke-linecap="round"/></svg>@ DeepSeek-Reasonix</span>
+              <span class="chip chg">2 个变更文件 <i data-io="up">+12</i><i data-io="down">−20</i></span>
+            </div>
+            <div class="row">
+              <div class="turntools">
+                <button class="mode plain studio-attach" type="button" aria-label="附件"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+              </div>
+              <button class="mode studio-mode-picker" type="button"><svg viewBox="0 0 16 16"><path d="M2.5 12.5h11M5 12.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6.5"/></svg>Agent<svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+              <span class="branchchip"><i class="dot"></i>studio<span class="ch">·2</span></span>
+              <span class="policy"><svg viewBox="0 0 16 16"><path d="M8 2.5 13.5 6v4L8 13.5 2.5 10V6z"/></svg>询问</span>
+              <button class="model-picker" type="button">GLM-5.3 · 高<svg viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></svg></button>
+              <span class="go"><button class="btn send" type="button" aria-label="发送"><svg viewBox="0 0 16 16"><path d="M8 13V3M4.5 6.5 8 3l3.5 3.5"/></svg></button></span>
+            </div>
+          </div>
+
+          <!-- MeterRail -->
+          <div class="meterrail">
+            <span class="seg"><svg viewBox="0 0 16 16"><path d="M2 10l3-6 3 4 3-6 3 8"/></svg> 42 t/s</span>
+            <span class="seg"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 5v3l2 2" stroke-linecap="round"/></svg> 42% 上下文</span>
+            <span class="seg"><svg viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1"/></svg> 3 文件</span>
+            <span class="seg"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M10.5 5.5 13 8l-2.5 2.5" stroke-linecap="round"/></svg> 1 任务</span>
+            <span class="right"><b>$0.012</b><span>本轮</span></span>
+          </div>
+        </section>
+      </main>
+
+      <!-- side Metrics 面板（真实各 block） -->
+      <aside class="side">
+        <div class="scroll">
+
+          <section class="block">
+            <div class="lbl">钱包<span class="c">已登录</span></div>
+            <div class="wallet">
+              <svg viewBox="0 0 16 16"><rect x="2.5" y="4.5" width="11" height="7" rx="1.5"/><path d="M2.5 7.5h11"/></svg>
+              <span class="lb">余额</span>
+              <span class="amt">¥ 48.20</span>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="lbl">上下文<span class="c">42%</span></div>
+            <div class="ctxbar"><i></i><i></i><i></i><i></i></div>
+            <div class="drow"><span class="k">窗口</span><span class="v">200K · GLM-5.3</span></div>
+            <div class="drow"><span class="k">本轮</span><span class="v">12.4K · 3 轮</span></div>
+          </section>
+
+          <section class="block">
+            <div class="lbl">子代理<span class="c">1</span></div>
+            <div class="agents">
+              <div class="arow"><i class="dot"></i><span class="lb">studio-reviewer</span><svg class="ti" viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 5"/></svg><span class="mn">2 步</span></div>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="lbl">文件<span class="c">2</span></div>
+            <div class="frow"><span class="mk up">+</span><span class="nm">src/styles/tokens.css</span><span class="md">+12</span></div>
+            <div class="frow"><span class="mk dn">−</span><span class="nm">src/styles/studio.css</span><span class="md">−20</span></div>
+          </section>
+
+          <section class="block">
+            <div class="lbl">任务<span class="c">1</span></div>
+            <div class="jobrow"><span class="st"><svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.46-3.54"/><path d="M13 2v3h-3" stroke-linecap="round"/></svg></span><span class="lb">vitest run styles</span><span class="mn">运行中</span></div>
+          </section>
+
+          <section class="block">
+            <div class="lbl">MCP<span class="c">3</span></div>
+            <div class="mcprow"><svg class="ti ok" viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 5"/></svg><span class="lb">filesystem</span><span class="mn" style="color:var(--faint)">ok</span></div>
+            <div class="mcprow"><svg class="ti ok" viewBox="0 0 16 16"><path d="m3 8.5 3.2 3.2L13 5"/></svg><span class="lb">git</span><span class="mn" style="color:var(--faint)">ok</span></div>
+            <div class="mcprow"><svg class="ti err" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5v3.5M8 10.7v.1" stroke-linecap="round"/></svg><span class="lb">browser</span><span class="mn" style="color:var(--err-ink)">重连</span></div>
+          </section>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="card">
+    <h3>结构如何对齐当前 Studio</h3>
+    <ul>
+      <li><b>chrome 偏移</b>：margin-left = nav(48) + rail(264)，crumb / badge / 右侧 thbtn 与真实一致</li>
+      <li><b>Nav 图标轨</b>：navgrp 分组（新建·会话·文件·用量 / 反馈·账户·设置），aria-current 选中态</li>
+      <li><b>rail 会话列表</b>：studio-rail-head（品牌+收起、新建会话 Alt N、搜索 Ctrl K）→ 分段过滤 → ds-proj 工作区 → ds-row 会话行（dot/标题/分支胶囊/元数据/hover 操作）→ railfoot（更新、工具行、反馈）</li>
+      <li><b>pane</b>：panebar（会话/分析/工作台 + 上下文条）→ 840px 会话流（me 气泡、host 左侧导引回复、think、activity-group、note）→ Composer（RunLine、composeaux、chipmirror、mode/branch/policy/model/send）→ MeterRail</li>
+      <li><b>side</b>：Metrics 各 block（钱包、上下文、子代理、文件、任务、MCP）</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>这一版改了什么（配色）</h3>
+    <ul>
+      <li><b>品牌蓝归位</b>：--accent 从灰 <b>#d8d9d4</b> 换成 <b>#3A69D8</b>（dark #7C9BFF），选中态、发送、运行 pip、更新点全部归蓝</li>
+      <li><b>明度阶梯拉开</b>：--border/--hair 与页面差 6–8%，分隔线真正可读</li>
+      <li><b>状态语义保留</b>：ok/warn/err 不动；--net 并入品牌蓝，运行态与主操作同源</li>
+      <li><b>结构零改动</b>：类名与尺寸均照真实代码，Phase 1 只需替换 tokens.css 的 token 值</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  // 原型内明暗切换，仅用于预览
+  const btn = document.getElementById("tg");
+  btn.addEventListener("click", () => {
+    const html = document.documentElement;
+    const dark = html.dataset.theme === "dark";
+    html.dataset.theme = dark ? "light" : "dark";
+    btn.lastChild.textContent = dark ? " 切换深色" : " 切换浅色";
+  });
+</script>
+</body>
+</html>
