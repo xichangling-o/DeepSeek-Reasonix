@@ -97,3 +97,7 @@ scripts/official-theme-art/__pycache__/
 *.exe
 *.exe~
 /relayfake
+
+# Local scratch: Trae share packages and a stray electron package.json copy
+/.trae-html-share-packages/
+/package.json
