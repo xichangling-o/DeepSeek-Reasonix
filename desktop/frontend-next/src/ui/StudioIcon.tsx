@@ -10,7 +10,7 @@ import {
   Palette, PanelLeft, PanelLeftClose, PanelLeftOpen, PanelRight, Pause, Pencil, Pin, Play, Plug,
   Plus, QrCode, Quote, Regex, Repeat, RotateCcw, RotateCw, Search, Send, Server, Settings, Shield,
   ShieldCheck, SlidersHorizontal, Smartphone, Sparkle, Sparkles, Square, SquareCheck, Star, Sun,
-  Target, Terminal, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Type, Upload, UserRound,
+  Target, Terminal, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Type, Upload, UserRound, Users,
   Volume2, VolumeX, Wallet, Wrench, X, ZoomIn, ZoomOut, Zap,
 } from "lucide-react";
 
@@ -38,7 +38,7 @@ const ICONS = {
   palette: Palette, repeat: Repeat, galaxy: Galaxy, phone: Smartphone, qr: QrCode, user: UserRound,
   tasks: ListChecks, tools: Wrench, magic: Sparkles, comment: MessageCircle, matchCase: Type,
   regex: Regex, thumbsUp: ThumbsUp, thumbsDown: ThumbsDown, volume: Volume2, muted: VolumeX,
-  zoomIn: ZoomIn, zoomOut: ZoomOut, disabled: Ban,
+  zoomIn: ZoomIn, zoomOut: ZoomOut, disabled: Ban, team: Users,
 } as const;
 
 export type StudioIconName = keyof typeof ICONS;

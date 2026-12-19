@@ -279,6 +279,7 @@ export function Usage({ port }: { port: AgentPort }) {
       <div className="uhead">
         <div className="utitle">
           <h2>{t("usage.title")}</h2>
+          <span className="usub">{t("usage.subtitle")}</span>
           {balance?.available && balance.display
             ? <span className="ubalance" title={t("usage.wallet_balance")}>{balance.display}</span>
             : null}
@@ -374,7 +375,7 @@ export function Usage({ port }: { port: AgentPort }) {
         <div className="utile"><div className="k">{t("usage.sessions_tile")}</div><div className="v">{sessionCount ?? "—"}</div>
           <div className="m">{t("usage.sessions_current_workspace")}</div></div>
         <div className="utile"><div className="k">{t("usage.cache_hit_tile")}</div><div className="v">{hitRate.toFixed(1)}%</div>
-          <div className="m">{t("usage.cache_priced_note")}</div></div>
+          <div className="m">{t("usage.cache_priced_note")} · {t("usage.cache_hit_rate_note", { rate: hitRate.toFixed(1) })}</div></div>
       </div>
       <section className="ucard ustack-card">
         <div className="ucard-h"><h3>{hourView ? t("usage.hourly_usage") : t("usage.daily_usage")}</h3><span className="hint">{hourView ? t("usage.hover_for_an_hour") : t("usage.hover_for_a_day")}</span></div>

@@ -8,7 +8,9 @@ import { ErrorBar } from "./ErrorBar";
 import { t } from "../i18n";
 import { hasPendingDecision, posture, runState } from "./decisions";
 import { createPortal } from "react-dom";
-import type { Checkpoint, ContextBreakdown, JobEntry, McpEntry, SessionStatus, WorkspaceChanges, WorkspaceGit } from "../port/port";
+import type { Checkpoint, ContextBreakdown, JobEntry, McpEntry, SessionStatus, TeamBoard, WorkspaceChanges, WorkspaceGit } from "../port/port";
+import { HttpError } from "../port/port";
+import type { ChipCall } from "../port/port";
 import type { TrajectoryRead } from "../port/wire";
 import { chipLabel, initialState, quoteAmount, reduce } from "../state/session";
 import type { CurrencyAmount } from "../state/session";
@@ -34,7 +36,7 @@ import { railOf } from "./panels/derive";
 import { accountOf, useHidesAmounts, useWallet } from "./wallet";
 import { useOnBump } from "./useOnBump";
 import { useShowView } from "./showview";
-import { useSubmit } from "./usesubmit";
+import { useSubmit, type Submitted } from "./usesubmit";
 import { useSurfaceSlots } from "./usesurfaceslots";
 import { useSurfaceReplay } from "./surface-replay";
 import { MeterRail } from "./MeterRail";
@@ -54,6 +56,7 @@ import { DOCK, Gutter } from "./Gutter";
 import { Find } from "./Find";
 import { useFind } from "./usefind";
 import { RunAnalysis } from "./RunAnalysis";
+import { TeamView } from "./team/TeamView";
 import { useBrowserTabs } from "./BrowserPanel";
 import { useWorkspaceInfo } from "./useWorkspaceInfo";
 import { useRevealAgentPages, useRevealBrowserOpen } from "./browserreveal";
@@ -121,6 +124,17 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
   const [git, setGit] = useState<WorkspaceGit | null>(null);
   const [ctx, setCtx] = useState<ContextBreakdown | null>(null);
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
+  // The Team workbench reads the task board when its view opens; the read is
+  // one folded port call (POST /team/fold), refreshed by the view's own button.
+  const [teamBoard, setTeamBoard] = useState<TeamBoard | null>(null);
+  const refreshTeamBoard = useCallback(() => {
+    port.teamBoard().then(setTeamBoard).catch(() => {});
+  }, [port]);
+  useEffect(() => {
+    if (tab === "team") {
+      refreshTeamBoard();
+    }
+  }, [tab, refreshTeamBoard]);
   const pages = useBrowserTabs(port, s.browserTabsMoved);
   const revealBrowser = useCallback(() => onManualBrowser?.(true), [onManualBrowser]);
   useRevealAgentPages(pages, active && !rt.host, revealBrowser);
@@ -446,6 +460,23 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
 
   const submit = useSubmit({ port, running, dispatch, trajDispatch, refreshStatus, fail });
 
+  // Team mode send: start the run (goal + board), then submit the text as the
+  // turn that works the goal. The form is invalidated once a run starts; the
+  // board is read again as soon as the view opens.
+  const submitTeam = useCallback(async (text: string, chips?: ChipCall): Promise<Submitted> => {
+    try {
+      await port.startTeamRun({ goal: text, templateId: "default" });
+    } catch (e) {
+      // 400 is the registry refusing the template; anything else falls through
+      // to the normal error path.
+      fail(e instanceof HttpError && e.status === 400 ? t("team.error.template_unknown") : e);
+      return false;
+    }
+    refreshTeamBoard();
+    showView("team");
+    return submit(text, chips);
+  }, [port, fail, refreshTeamBoard, showView, submit]);
+
   const [inserted, setInserted] = useState<{ n: number; text: string; session?: { id: string; title: string } }>({ n: 0, text: "" });
   // Guidance said from this window stands in the transcript as its own bubble
   // until the turn reads it, so the strip leaves it out.
@@ -614,6 +645,24 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
           />
         )}
       </div>
+      <div className="scroll" data-pane="team" hidden={tab !== "team"}>
+        {tab === "team" && (
+          <TeamView
+            goal={status?.goal ?? ""}
+            goalStatus={status?.goalStatus ?? ""}
+            board={teamBoard}
+            canAct={ready && !running && !rt.readOnly}
+            onRefresh={refreshTeamBoard}
+            onRetry={(taskId) => {
+              void port.retryTeamTask(taskId).then(refreshTeamBoard).catch((e: unknown) => {
+                // 409 is the kernel saying this session never bound a template.
+                notify(e instanceof HttpError && e.status === 409 ? t("team.error.not_bound") : e);
+              });
+            }}
+            onBack={() => showView("flow")}
+          />
+        )}
+      </div>
       </div>
       </div>
       {/* The workbench keeps pages and open files mounted across view changes;
@@ -622,7 +671,7 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
         <Gutter edge="r" span={DOCK} width={dockW} max={dockMax} label={t("app.resize_the_browser")} open={docked}
           onWidth={onDockW} onOpen={(on) => onManualBrowser?.(on)} />
       )}
-      <div className="scroll" data-pane="browser" hidden={tab === "analysis"} inert={!workbench}>
+      <div className="scroll" data-pane="browser" hidden={tab === "analysis" || tab === "team"} inert={!workbench}>
           <JobsLiveContext.Provider value={jobsLive}>
           <TerminalHostContext.Provider value={rt.host ?? ""}>
           <WorkbenchPanel
@@ -694,7 +743,7 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
         {alert && <div className="cmpalert">{alert}</div>}
         <RootMissingBanner items={s.items} onPick={onOpenProject} />
         {pill && <ChangedFilesPill changes={tree?.changes ?? []} onOpen={openChanges} />}
-        <Composer queueStrip={<Queue queue={queue} running={running} shown={steerShown} onSendNow={onQueueSendNow} onToSteer={onQueueToSteer} onCancel={onQueueCancel} onRetry={onQueueRetry} onPause={onQueuePause} />} queued={waiting(queue).length > 0} worktreeTarget={worktreeTarget} onWorktreePhase={setWorktreePhase} port={port} workspace={workspace} fresh={ready && !historyPaging.hasMore && !historyPaging.busy && !historyPaging.failed && !rt.host && s.items.length === 0} status={status} running={running} quote={quote} restore={restored} inject={inserted} focus={askFocus} onSubmit={submit} onChanged={refreshStatus} onError={notify} onSettings={onSettings} side={sideAsk} onSide={() => setSideAsk((on) => !on)} sidePanel={sideAsk ? <SidePanel port={port} onClose={() => setSideAsk(false)} onQuote={(text) => setInserted((was) => ({ n: was.n + 1, text }))} /> : null} changeCount={changeCount} countElsewhere={pill} git={git} onTreeChanged={refreshTree} pulse={pulse} draftKey={draftKey(rt.host ?? "", rt.root, rt.sessionPath || status?.sessionPath || "")} />
+        <Composer queueStrip={<Queue queue={queue} running={running} shown={steerShown} onSendNow={onQueueSendNow} onToSteer={onQueueToSteer} onCancel={onQueueCancel} onRetry={onQueueRetry} onPause={onQueuePause} />} queued={waiting(queue).length > 0} worktreeTarget={worktreeTarget} onWorktreePhase={setWorktreePhase} port={port} workspace={workspace} fresh={ready && !historyPaging.hasMore && !historyPaging.busy && !historyPaging.failed && !rt.host && s.items.length === 0} status={status} running={running} quote={quote} restore={restored} inject={inserted} focus={askFocus} onSubmit={submit} onTeamSubmit={submitTeam} onChanged={refreshStatus} onError={notify} onSettings={onSettings} side={sideAsk} onSide={() => setSideAsk((on) => !on)} sidePanel={sideAsk ? <SidePanel port={port} onClose={() => setSideAsk(false)} onQuote={(text) => setInserted((was) => ({ n: was.n + 1, text }))} /> : null} changeCount={changeCount} countElsewhere={pill} git={git} onTreeChanged={refreshTree} pulse={pulse} draftKey={draftKey(rt.host ?? "", rt.root, rt.sessionPath || status?.sessionPath || "")} />
         <MeterRail
           tps={tps} trail={trail} running={running} speed={speed} metrics={s.metrics} ctx={ctx} mcp={mcp} compact={compact} cost={cost} turnCost={s.metrics.coverage === "none" ? NO_COST : s.metrics.turn}
           wallet={wallet} hideAmounts={hideAmounts} tasks={rail.tasks} jobs={jobs} onSettings={onSettings}

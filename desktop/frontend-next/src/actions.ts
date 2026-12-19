@@ -44,6 +44,7 @@ export interface UIAction {
 }
 
 export const ACTIONS: UIAction[] = [
+  {id:"composer.team-mode",kind:"view",target:"none",proof:"interaction"},{id:"team.refresh",kind:"view",target:"none",proof:"interaction"},{id:"team.retry",kind:"kernel-mutation",target:"entity",proof:"interaction"},
   {id:"agent-composition.select",kind:"kernel-mutation",target:"none",proof:"authority-effect"},
   {id:"agent-composition.manage",kind:"view",target:"none",proof:"interaction"},
   {id:"agent-preset.show-picker",kind:"view",target:"none",proof:"interaction"},

@@ -421,6 +421,7 @@ export function App({ hub }: { hub: HubPort }) {
       { chord: "1", fields: true, action: "pane.view", run: () => showView("flow") },
       { chord: "2", fields: true, action: "pane.view", run: () => showView("analysis") },
       { chord: "3", fields: true, action: "pane.view", run: () => showView("browser") },
+      { chord: "4", fields: true, action: "pane.view", run: () => showView("team") },
       { chord: "`", fields: true, action: "workbench.launch-terminal", run: openTerminal },
       ...zoomKeys,
     ],

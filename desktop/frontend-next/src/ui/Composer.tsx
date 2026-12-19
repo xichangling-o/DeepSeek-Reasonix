@@ -68,6 +68,9 @@ interface Props {
   // with "revise" is a request to say what to change, and the saying happens here.
   focus?: number;
   onSubmit: (text: string, chips?: ChipCall) => Promise<Submitted>;
+  // Team mode send: the kernel stamps a team board and swaps to the team view
+  // instead of an ordinary turn. Absent when the surface has no team support.
+  onTeamSubmit?: (text: string, chips?: ChipCall) => Promise<Submitted>;
   onChanged: () => void;
   onError: (e: unknown) => void;
   onSettings?: (section?: string) => void;
@@ -88,11 +91,15 @@ interface Props {
   draftKey?: string;
 }
 
-export function Composer({ port, status, running, queued = false, quote, restore, inject, focus, onSubmit, onChanged, onError, onSettings = () => {}, side = false, onSide, sidePanel, queueStrip, changeCount = 0, countElsewhere = false, git = null, workspace = null, onTreeChanged, pulse = 0, draftKey = "", fresh = false, worktreeTarget, onWorktreePhase }: Props) {
+export function Composer({ port, status, running, queued = false, quote, restore, inject, focus, onSubmit, onTeamSubmit, onChanged, onError, onSettings = () => {}, side = false, onSide, sidePanel, queueStrip, changeCount = 0, countElsewhere = false, git = null, workspace = null, onTreeChanged, pulse = 0, draftKey = "", fresh = false, worktreeTarget, onWorktreePhase }: Props) {
   const touch = touchKeyboard();
   const providerOrder = useProviderOrder();
   const modelGroups = useModelFilter();
   const [submitting, setSubmitting] = useState(false);
+  // Team mode: sending stamps a team board (goal + queued roles) and swaps to
+  // the team view. Off by default; the toggle is the entry the prototype puts
+  // beside the Agent/Plan picker.
+  const [teamMode, setTeamMode] = useState(false);
   const worktree = useWorktreeSetup(port, fresh && !!git?.repo, status?.workspaceRoot ?? "", onChanged, onTreeChanged, status?.sessionPath ?? "");
   const [setupDraft, setSetupDraft] = useState<{ text: string; files: string[] }>({ text: "", files: [] });
   const setupPhase = worktree.stage?.phase ?? null;
@@ -260,7 +267,7 @@ export function Composer({ port, status, running, queued = false, quote, restore
   const showHint = useSyncExternalStore(onComposerHintChange, showsComposerHint, showsComposerHint);
   const fittedPlaceholder = usePlaceholderFit(box, queued ? [t("composer.keep_typing_to_queue_further"), t("composer.keep_typing"), "…"] : running ? [t("composer.you_can_keep_typing_while"), t("composer.keep_typing"), "…"] : [t("composer.describe_a_task_question_or"), t("composer.describe_a_task"), "…"]);
   const typedPlaceholder = useTypedPlaceholder(fittedPlaceholder, text.length > 0);
-  const placeholder = showHint ? typedPlaceholder : "";
+  const placeholder = teamMode ? t("team.goal_placeholder") : showHint ? typedPlaceholder : "";
 
   // Attachments ride into the turn as path references, exactly as they do from
   // the CLI — the host saved the bytes, the turn parser resolves the token. A
@@ -301,9 +308,11 @@ export function Composer({ port, status, running, queued = false, quote, restore
           const prepared = await worktree.prepare(draft.shots.flatMap((chip) => chip.k === "attachment" && chip.a ? [chip.a.path] : chip.k === "paste" && chip.saved ? [chip.saved.path] : []));
           if (!prepared) { restoreDraft(); return; }
         }
-        const sent = await (call ? onSubmit(line, call) : onSubmit(line));
+        const submitFn = teamMode && onTeamSubmit ? onTeamSubmit : onSubmit;
+        const sent = await (call ? submitFn(line, call) : submitFn(line));
         if (sent === true) {
           finishSubmit(true);
+          if (teamMode) setTeamMode(false);
           worktree.dismiss();
           draft.shots.forEach(releaseChip);
         }
@@ -425,6 +434,9 @@ export function Composer({ port, status, running, queued = false, quote, restore
   const lines = countLines(text);
   const showCount = text.length >= 240 || lines > 3;
   const sendDisabled = submitting || stopping || adding || failed || !hasDraft || !!worktree.stage;
+  const sendLabel = teamMode && !running
+    ? t("team.action.start")
+    : t(submitting ? "common.sending" : running ? runningIntent === "followup" ? "composer.queue" : "common.steer" : "common.send");
   const warnPictures = status?.vision === false && shots.some((c) => c.k === "attachment" && c.state === "ready" && isPicture(c));
 
   const setupPage = worktree.stage && <WorktreeSetupPage stage={worktree.stage} task={setupDraft.text} files={setupDraft.files} busy={submitting} onRetry={send} onCancel={() => void worktree.cancel()} onEdit={worktree.dismiss}/>;
@@ -559,6 +571,21 @@ export function Composer({ port, status, running, queued = false, quote, restore
       {/* The prompt glyph sits beside the box rather than in it, so it cannot be
           dragged into a selection of what was typed. */}
       {queueStrip}
+      {teamMode && (
+        <div className="teamstrip" data-testid="team-strip">
+          <StudioIcon name="team" />
+          <span>{t("team.mode_label")}</span>
+          <span className="tpl">{t("team.mode_template", { n: 10 })}</span>
+          <span className="hint">{t("team.mode_hint")}</span>
+          <button
+            type="button" className="x" data-action="composer.team-mode"
+            aria-label={t("team.mode_exit")} title={t("team.mode_exit")}
+            onClick={() => setTeamMode(false)}
+          >
+            <StudioIcon name="close" />
+          </button>
+        </div>
+      )}
       <div className="fmain">
         <span className="prompt" aria-hidden="true">
           <StudioIcon name="chevron" />
@@ -721,6 +748,17 @@ export function Composer({ port, status, running, queued = false, quote, restore
             label={<><StudioIcon name={status?.plan ? "tasks" : "agent"} /><span className="studio-sr-label">{t("common.plan")}</span><span>{status?.plan ? "Plan" : "Agent"}</span><StudioIcon name="down" /></>}
           />
         </div>
+        {onTeamSubmit && (
+          <button
+            type="button" className="mode team-entry" data-action="composer.team-mode"
+            aria-pressed={teamMode} aria-label={t("team.mode_label")} title={t("team.mode_hint")}
+            onClick={() => setTeamMode((on) => !on)}
+          >
+            <StudioIcon name="team" />
+            <span className="studio-sr-label">{t("team.mode_label")}</span>
+            <span>{t("team.entry_label")}</span>
+          </button>
+        )}
         {git?.repo && (worktree.sources || status?.workspaceRoot) ? <WorktreeChip port={port} workspace={workspace} onChanged={onChanged} onSwitched={onTreeChanged} onError={onError} changeCount={countElsewhere ? 0 : changeCount} sources={worktree.sources ?? { available: false, sourceRoot: status?.workspaceRoot ?? "", sources: [] }} canCreate={fresh && !!worktree.sources?.available} selection={worktree.selection} branch={git.branch} busy={submitting || running} onSelect={worktree.setSelection} refresh={worktree.refresh} /> : <BranchChip port={port} git={git} changeCount={changeCount} countElsewhere={countElsewhere} onChanged={onChanged} onSwitched={onTreeChanged} onError={onError} />}
         {/* The toggle keeps its legacy meaning: it follows `plan`, which the
             kernel turns off the moment a plan is approved. The lifecycle is a
@@ -780,7 +818,7 @@ export function Composer({ port, status, running, queued = false, quote, restore
           {running && <StopButton stopping={stopping} onStop={stop} />}
           <button
             className="btn send"
-            aria-label={t(submitting ? "common.sending" : running ? runningIntent === "followup" ? "composer.queue" : "common.steer" : "common.send")}
+            aria-label={sendLabel}
             data-primary={running ? undefined : ""}
             data-action="session.send"
             data-running={running ? "" : undefined}
@@ -791,7 +829,7 @@ export function Composer({ port, status, running, queued = false, quote, restore
             <span className="ic" aria-hidden="true">
               <ArrowUp />
             </span>
-            <span>{t(submitting ? "common.sending" : running ? runningIntent === "followup" ? "composer.queue" : "common.steer" : "common.send")}</span>
+            <span>{sendLabel}</span>
           </button>
         </span>
       </div>

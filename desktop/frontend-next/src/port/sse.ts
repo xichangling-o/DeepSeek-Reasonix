@@ -6,6 +6,7 @@ import { HttpError, type CommitProposal, type CommitRequest, type CommitResult, 
 import { SseTerminal } from "./sse_terminal";
 import type { StoragePlan, StorageQuery, StorageState } from "./storage";
 import type { ExecutionGraphRead, TrajectoryRead, WireEvent } from "./wire";
+import type { TeamBoard, TeamRunSpec } from "./team";
 import { host } from "./host";
 import { current } from "../i18n";
 import { subscribeStream } from "./sse_subscribe";
@@ -626,5 +627,16 @@ export class SsePort extends SseTerminal implements AgentPort {
   }
   setGoal(text: string) {
     return this.post("/goal", { goal: text });
+  }
+  // The fold+read answers the board as of now; the run and retry are the two
+  // writes the workbench drives.
+  teamBoard() {
+    return this.post0<TeamBoard>("/team/fold");
+  }
+  startTeamRun(spec: TeamRunSpec) {
+    return this.post("/team/run", spec);
+  }
+  retryTeamTask(taskId: string) {
+    return this.post("/team/retry", { taskId });
   }
 }

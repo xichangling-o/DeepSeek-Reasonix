@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
-export type PaneView = "flow" | "analysis" | "browser";
+export type PaneView = "flow" | "analysis" | "team" | "browser";
 
 interface Entry {
   owner: symbol;

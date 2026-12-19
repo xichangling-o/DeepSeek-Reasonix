@@ -28,6 +28,14 @@ export function ViewSwitch({ view, rows, surfaces, onView }: {
         </TooltipButton>
       )}
       <TooltipButton
+        type="button" className="thbtn view-action top-action" data-action="pane.view" data-value="team"
+        aria-pressed={view === "team"} aria-label={t("common.team_workbench")} aria-keyshortcuts={ariaChord("4")}
+        title={view === "team" ? t("app.close_team_workbench") : t("app.open_team_workbench")} shortcut={chord("4")} onClick={() => press("team")}
+      >
+        <StudioIcon name="team" />
+        <span className="view-label">{t("common.team_workbench")}</span>
+      </TooltipButton>
+      <TooltipButton
         type="button" className="thbtn view-action" data-action="pane.view" data-value="browser"
         aria-pressed={view === "browser"} aria-label={t("common.workbench")} aria-keyshortcuts={ariaChord("3")}
         title={view === "browser" ? t("app.close_workbench") : t("app.open_workbench")} shortcut={chord("3")} onClick={() => press("browser")}
