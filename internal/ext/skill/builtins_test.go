@@ -163,3 +163,70 @@ func TestReviewBodiesDeferDiscoveryToTheWorkspaceFact(t *testing.T) {
 		}
 	}
 }
+
+// TestBuiltinRoleSkillsDeclareToolBoundaries pins the contract for the team
+// role skills: plan/write-up run against the read-only registry; coder and
+// refactor get the write trio; verify can run test commands but never gets a
+// writer tool.
+func TestBuiltinRoleSkillsDeclareToolBoundaries(t *testing.T) {
+	byName := map[string]Skill{}
+	for _, sk := range builtinSkills() {
+		byName[sk.Name] = sk
+	}
+	type contract struct {
+		readOnly bool
+		runAs    RunAs
+		has      []string
+		hasNot   []string
+	}
+	cases := map[string]contract{
+		"plan":     {readOnly: true, runAs: RunSubagent, has: []string{"read_file", "grep", "code_index"}, hasNot: []string{"bash", "write_file", "edit_file"}},
+		"coder":    {readOnly: false, runAs: RunSubagent, has: []string{"read_file", "write_file", "bash"}},
+		"refactor": {readOnly: false, runAs: RunSubagent, has: []string{"read_file", "write_file", "bash"}},
+		"write-up": {readOnly: true, runAs: RunSubagent, has: []string{"read_file", "grep", "bash"}, hasNot: []string{"write_file", "edit_file"}},
+		"verify":   {readOnly: false, runAs: RunSubagent, has: []string{"read_file", "bash"}, hasNot: []string{"write_file", "edit_file", "multi_edit"}},
+	}
+	for name, want := range cases {
+		sk, ok := byName[name]
+		if !ok {
+			t.Fatalf("builtin %q missing", name)
+		}
+		if sk.Description == "" || sk.Body == "" {
+			t.Errorf("%s has an empty description or body", name)
+		}
+		if sk.Scope != ScopeBuiltin || sk.RunAs != want.runAs {
+			t.Errorf("%s scope/runAs = %q/%q, want builtin/subagent", name, sk.Scope, sk.RunAs)
+		}
+		if sk.ReadOnly != want.readOnly {
+			t.Errorf("%s ReadOnly = %v, want %v", name, sk.ReadOnly, want.readOnly)
+		}
+		for _, tool := range want.has {
+			if !slices.Contains(sk.AllowedTools, tool) {
+				t.Errorf("%s AllowedTools = %v, missing %q", name, sk.AllowedTools, tool)
+			}
+		}
+		for _, tool := range want.hasNot {
+			if slices.Contains(sk.AllowedTools, tool) {
+				t.Errorf("%s AllowedTools = %v, must not include %q", name, sk.AllowedTools, tool)
+			}
+		}
+	}
+}
+
+func TestVerifyBodyMirrorsHostChecklistDetection(t *testing.T) {
+	for _, want := range []string{
+		"go test ./...",
+		"package.json",
+		"tsconfig.json",
+		"tsc --noEmit",
+		"pyproject.toml",
+		"pytest",
+		"Cargo.toml",
+		"cargo test",
+		"declared checklist",
+	} {
+		if !strings.Contains(builtinVerifyBody, want) {
+			t.Errorf("verify body missing %q", want)
+		}
+	}
+}

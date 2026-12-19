@@ -182,7 +182,7 @@ Your final answer:
 
 The 'task' names what to review. Stay on it; don't redesign the feature.`
 
-const builtinTestBody = `This skill is INLINED — you run in the parent loop. The user asked you to run the tests and fix failures. Run the project's test suite, diagnose any failure, propose and apply fixes, then re-run. Repeat until green or you hit a wall worth escalating.
+const builtinTestBody = `Run the project's test suite, diagnose any failure, propose and apply fixes, then re-run. Repeat until green or you hit a wall worth escalating.
 
 How to operate:
 1. Detect the test command. Look at the project: go.mod → ` + "`go test ./...`" + `; package.json scripts.test → ` + "`npm test`" + ` (or pnpm/yarn); pyproject.toml/requirements.txt → ` + "`pytest`" + `; Cargo.toml → ` + "`cargo test`" + `. If you can't tell, ASK — don't guess.
@@ -414,6 +414,7 @@ func builtinSkills() []Skill {
 			AutoUse:     "suggest",
 		},
 	}
+	base = append(base, builtinRoleSkills()...)
 	// Embedded directory skills (reasonix-guide, …) append after the const
 	// playbooks so the index order stays deterministic and bodies stay on-demand.
 	return append(base, loadEmbeddedBuiltins()...)

@@ -2,7 +2,7 @@
 owner: @SivanCola
 backup: @esengine
 status: active
-reviewed: 2026-10-01
+reviewed: 2026-12-18
 ---
 
 # Skills
@@ -32,6 +32,33 @@ file also loads, but only when it carries skill frontmatter.
 
 Installers that target `.reasonix/skills` — for example
 `npx skills add <repo> -a reasonix` — land in a directory Reasonix already scans.
+
+## Built-in skills
+
+Reasonix ships the skills below. A project, custom or global skill with the same
+name overrides the built-in.
+
+| Name | Runs as | Purpose |
+| --- | --- | --- |
+| `init` | inline | Bootstrap or refresh `AGENTS.md`. |
+| `explore` | subagent, read-only tools | Wide-net codebase investigation. |
+| `locate` | subagent, read-only | Find file:line locations quickly. |
+| `research` | subagent, read-only tools + `web_fetch` | Combine code and web sources. |
+| `review` | subagent, read-only | Review pending changes. |
+| `security-review` | subagent, read-only | Security review of pending changes. |
+| `plan` | subagent, read-only | Ordered implementation plan with risks and verification. |
+| `coder` | subagent, `read_file` + `write_file` + `bash` | Implement a scoped change and run its checks. |
+| `refactor` | subagent, `read_file` + `write_file` + `bash` | Behavior-preserving refactor with tests kept green. |
+| `write-up` | subagent, read-only | Summaries, reports and docs grounded in the code. |
+| `verify` | subagent, `read_file` + `bash` | Run the verification checklist and return a pass/fail receipt. |
+| `test` | inline | Run the test suite and fix failures. |
+| `install-capability` | inline | Install or uninstall MCP servers and skills. |
+| `reasonix-guide` | inline | Reasonix usage guide. |
+
+A `spawn_agents` task that names a team role loads the role's aligned skill: its
+body becomes the worker's system prompt, `allowed-tools` scopes the worker's
+tools, and `read-only` stays enforced. A task without a role keeps the plain
+`read_file`, `write_file` and `bash` worker.
 
 ## How a skill runs
 

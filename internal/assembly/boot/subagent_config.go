@@ -113,8 +113,11 @@ func newSubagentConfig(opts Options, cfg *config.Config, entry *config.ProviderE
 			return subagentEffectiveIdentity(cfg, opts.ProviderResolver, modelName, entry, modelRef, effort)
 		},
 		profileLookup: func(name string) (delegation.ProfileDefinition, bool) {
+			if skills == nil {
+				return delegation.ProfileDefinition{}, false
+			}
 			sk, ok := skills.Read(name)
-			if !ok || sk.RunAs != skill.RunSubagent {
+			if !ok {
 				return delegation.ProfileDefinition{}, false
 			}
 			return delegation.ProfileFromSkill(skills.Prepare(sk)), true

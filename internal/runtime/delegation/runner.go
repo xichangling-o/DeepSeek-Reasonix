@@ -12,7 +12,10 @@ import (
 	"reasonix/internal/contract/provider"
 	"reasonix/internal/contract/tool"
 	"reasonix/internal/runtime/agent"
+	"reasonix/internal/runtime/team"
 	"reasonix/internal/runtime/usecap"
+	"reasonix/internal/state/execjournal"
+	"reasonix/internal/state/teamboard"
 )
 
 type RunnerOptions struct {
@@ -29,6 +32,9 @@ type RunnerOptions struct {
 	Resolve       func(modelRef, effort string) (provider.Provider, *provider.Pricing, int, error)
 	Identity      func(modelRef, effort string) (string, string)
 	RunOptions    func(ctx context.Context, steps int, price *provider.Pricing, ctxWin, childDepth int) agent.Options
+	// ProfileLookup resolves a kernel-assigned role profile (the builtin skill a
+	// team role aligns to) to its prompt, tool scope and read-only boundary.
+	ProfileLookup ProfileLookup
 }
 
 type Runner struct{ RunnerOptions }
@@ -53,6 +59,10 @@ type RunSpec struct {
 	MaxSteps     int
 	Index        int
 	ReadOnly     bool
+	// Role is the role id the model named; Profile is what the kernel resolved
+	// for it. The kernel assigns the profile, the model only names the role.
+	Role    string
+	Profile string
 }
 
 type RunOutput struct {
@@ -100,14 +110,29 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	if err != nil {
 		return RunOutput{}, fmt.Errorf("sub-agent model: %w", err)
 	}
-	readOnly := spec.ReadOnly || agent.PlanModeFromContext(ctx)
+	profile, hasProfile := r.profileFor(spec)
+	scoped := hasProfile && len(profile.AllowedTools) > 0
+	readOnly := spec.ReadOnly || agent.PlanModeFromContext(ctx) || (hasProfile && profile.ReadOnly)
+	var names []string
+	if scoped {
+		names = narrowProfileTools(profile.AllowedTools, spec.Tools)
+		// An empty intersection must never fall through to FilterRegistry's
+		// "empty list = every tool" meaning; refuse instead.
+		if len(names) == 0 {
+			return RunOutput{}, fmt.Errorf("sub-agent has no tools available")
+		}
+	}
 	var subReg *tool.Registry
 	if readOnly {
-		names := spec.Tools
-		if len(names) == 0 {
-			names = subagentBaseTools
+		if !scoped {
+			names = spec.Tools
+			if len(names) == 0 {
+				names = subagentBaseTools
+			}
 		}
 		subReg = agent.ReadOnlySubagentToolRegistryForDepthWithRuntime(r.Registry, names, childDepth, r.MaxDepth, r.CapRuntime)
+	} else if scoped {
+		subReg = agent.SubagentToolRegistryForDepthWithRuntime(r.Registry, names, childDepth, r.MaxDepth, r.CapRuntime)
 	} else {
 		subReg = agent.SubagentToolRegistryForDepthWithRuntime(r.Registry, baseTools(spec.Tools), childDepth, r.MaxDepth, r.CapRuntime)
 	}
@@ -115,6 +140,9 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 		return RunOutput{}, fmt.Errorf("sub-agent has no tools available")
 	}
 	system := firstNonEmpty(spec.SystemPrompt, r.SystemPrompt)
+	if hasProfile && strings.TrimSpace(spec.SystemPrompt) == "" && strings.TrimSpace(profile.Body) != "" {
+		system = profilePrompt(profile.Body, r.WorkspaceRoot)
+	}
 	system = agent.ChildCompositionPrompt(ctx, system)
 	run, err := r.prepare(ctx, spec, system, subReg, modelRef, effortRef)
 	if err != nil {
@@ -158,7 +186,7 @@ func (r *Runner) prepare(ctx context.Context, spec RunSpec, system string, subRe
 	if r.Identity != nil {
 		model, effort = r.Identity(modelRef, effortRef)
 	}
-	return r.Store.PrepareFresh(SubagentSpec{
+	run, err := r.Store.PrepareFresh(SubagentSpec{
 		Kind:             firstNonEmpty(spec.Kind, "task"),
 		Name:             firstNonEmpty(spec.Name, spec.Title, "task"),
 		WorkspaceRoot:    r.WorkspaceRoot,
@@ -171,7 +199,51 @@ func (r *Runner) prepare(ctx context.Context, spec RunSpec, system string, subRe
 		ToolContext:      childToolIdentityContext(ctx),
 		Model:            model,
 		Effort:           effort,
+		Profile:          spec.Profile,
+		Role:             spec.Role,
 	})
+	if err != nil {
+		return nil, err
+	}
+	// Recorded before it can run, so the graph carries this run's profile. A
+	// failed journal write does not block the run: the journal is the proof,
+	// the run is the work.
+	if sessionPath, ok := r.Store.ParentSessionPath(parentSession); ok && sessionPath != "" {
+		spec.Role = strings.TrimSpace(spec.Role)
+		_ = execjournal.Open(sessionPath, execjournal.Opening{
+			ID:     run.Meta.ExecutionID,
+			Group:  parentID,
+			Turn:   TurnIdentity(ctx),
+			Kind:   firstNonEmpty(spec.Kind, "task"),
+			Name:   firstNonEmpty(spec.Name, spec.Title, "task"),
+			Grant:  team.GrantFor(TeamTemplateID(ctx, r), spec.Role),
+			Worker: &execjournal.WorkerSpec{Model: model, Effort: effort, Profile: spec.Profile},
+		})
+	}
+	return run, nil
+}
+
+// TeamTemplateID is the template this session's team board is bound to. A
+// session with no board, or a board that never chose a template, uses the
+// registry's default template: role resolution stays total, and every role
+// still maps to a real profile rather than collapsing to the default.
+func TeamTemplateID(ctx context.Context, r *Runner) string {
+	if r == nil {
+		return ""
+	}
+	parentSession := strings.TrimSpace(agent.ParentSession(ctx))
+	if r.Store == nil || parentSession == "" {
+		return ""
+	}
+	sessionPath, ok := r.Store.ParentSessionPath(parentSession)
+	if !ok || sessionPath == "" {
+		return ""
+	}
+	board, err := teamboard.Load(sessionPath)
+	if err != nil {
+		return ""
+	}
+	return firstNonEmpty(strings.TrimSpace(board.TemplateID), "default")
 }
 
 var subagentBaseTools = []string{"read_file", "write_file", "bash"}

@@ -48,6 +48,7 @@ func (w roleWiring) delegation(in delegationInputs) (*delegation.Runner, *skillS
 		Resolve:       in.sub.resolveProvider,
 		Identity:      in.sub.identity,
 		RunOptions:    w.skillRunOptions(in),
+		ProfileLookup: in.sub.profileLookup,
 	})
 	if !in.opts.Ablation.Off(ablation.Subagent) {
 		addDelegationTools(w.reg, runner, in.store, in.root)
