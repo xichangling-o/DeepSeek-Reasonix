@@ -1,0 +1,338 @@
+/* Aurora Flux — Studio visual language (design layer).
+   Painted statically: no backdrop-filter, no idle animation loops. Motion is
+   interaction-only, transform/opacity where possible, and every effect yields
+   to theme packs and the reduced-effects / reduced-motion settings. */
+
+/* ---------- 1. Palette (mapped onto the Studio token vocabulary) ---------- */
+:root[data-theme="dark"] {
+  --page: #070B16;
+  --surface: rgba(11, 17, 34, .62);
+  --raised: rgba(19, 27, 52, .68);
+  --overlay: rgba(30, 43, 80, .72);
+  --float: #0E1528;
+  --float-hi: #16203A;
+  --face-sunk: #050810;
+  --face-code: #081020;
+  --border: rgba(140, 172, 255, .18);
+  --hair: rgba(140, 172, 255, .16);
+  --border-hi: rgba(160, 198, 255, .34);
+  --control-edge: #5D74A8;
+  --accent: #6C8CFF;
+  --accent-fg: #050A18;
+  --accent-wash: rgba(108, 140, 255, .16);
+  --net: #5EE7FF;
+  --net-wash: rgba(94, 231, 255, .12);
+  --deleg: #8B7CFF;
+  --deleg-wash: rgba(139, 124, 255, .16);
+  --ok: #5BF0B5;
+  --warn: #FFB86B;
+  --err: #FF7A8A;
+  --err-fg: #1A0604;
+  --focus: #5EE7FF;
+  --link: #8FE9FF;
+  --brand: #6C8CFF;
+  --brand-wash: rgba(108, 140, 255, .18);
+  --halo: #6C8CFF;
+  --cyan: #5EE7FF;
+  --iris: #8B7CFF;
+  --pink: #FF6AD5;
+  --mint: #5BF0B5;
+  --amber: #FFB86B;
+  --grad: linear-gradient(120deg, #5EE7FF 0%, #8B7CFF 48%, #FF6AD5 100%);
+  --grad-ink: linear-gradient(120deg, #8FE9FF 0%, #B3A8FF 48%, #FF8BE0 100%);
+  --grid-line: rgba(140, 172, 255, .07);
+  --grain-a: .03;
+  --glass-a: rgba(22, 32, 62, .88);
+  --glass-b: rgba(10, 16, 34, .82);
+  --hi: rgba(255, 255, 255, .08);
+  --lit: inset 0 1px 0 rgba(255, 255, 255, .08);
+  /* The quiet ink tier lands on glass that sits over the aurora, not on the
+     bare page: the ladder floors are held against --surface, so faint reads a
+     step up from the legacy grey. */
+  --faint: #98A2B8;
+  --ghost: #8A94AC;
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / .35), 0 16px 36px -24px rgb(0 0 0 / .75);
+  --shadow-float: 0 1px 2px rgb(0 0 0 / .4), 0 26px 60px -24px rgb(0 0 0 / .85);
+  --rail-bg: linear-gradient(180deg, rgba(12, 18, 36, .78), rgba(7, 11, 22, .68));
+  --chrome-bg: linear-gradient(180deg, rgba(16, 24, 48, .82), rgba(9, 14, 30, .68));
+  --compose-surface: linear-gradient(160deg, rgba(24, 34, 66, .92), rgba(12, 19, 38, .90));
+  --reading-surface: transparent;
+  --app-bg:
+    radial-gradient(70% 55% at 16% -6%, rgba(94, 231, 255, .16), transparent 68%),
+    radial-gradient(62% 52% at 88% 0%, rgba(139, 124, 255, .18), transparent 70%),
+    radial-gradient(70% 60% at 55% 106%, rgba(255, 106, 213, .11), transparent 72%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 56px 56px,
+    var(--page);
+}
+
+:root[data-theme="light"] {
+  --page: #EDF2FD;
+  --surface: rgba(255, 255, 255, .66);
+  --raised: rgba(255, 255, 255, .86);
+  --overlay: rgba(224, 234, 255, .86);
+  --float: #FFFFFF;
+  --float-hi: #F4F8FF;
+  --face-sunk: #E4ECFB;
+  --face-code: #F1F5FE;
+  --border: rgba(70, 102, 196, .16);
+  --hair: rgba(70, 102, 196, .11);
+  --border-hi: rgba(66, 104, 214, .34);
+  --control-edge: #5168B8;
+  --accent: #3F63F5;
+  --accent-fg: #FFFFFF;
+  --accent-wash: rgba(63, 99, 245, .10);
+  --net: #0796D1;
+  --net-wash: rgba(7, 150, 209, .10);
+  --deleg: #5A4BE0;
+  --deleg-wash: rgba(90, 75, 224, .10);
+  --ok: #0B9C74;
+  --warn: #B46800;
+  --err: #D1435B;
+  --err-fg: #FFFFFF;
+  --focus: #0796D1;
+  --link: #3352E0;
+  --brand: #3F63F5;
+  --brand-wash: rgba(63, 99, 245, .10);
+  --halo: #5A4BE0;
+  --cyan: #0796D1;
+  --iris: #5A4BE0;
+  --pink: #D23BAE;
+  --mint: #0B9C74;
+  --amber: #B46800;
+  --grad: linear-gradient(120deg, #0EA5E9 0%, #5A4BE0 48%, #D23BAE 100%);
+  --grad-ink: linear-gradient(120deg, #0B5E93 0%, #3A2FB5 48%, #9B1D7A 100%);
+  --grid-line: rgba(70, 102, 196, .08);
+  --grain-a: .02;
+  --glass-a: rgba(255, 255, 255, .86);
+  --glass-b: rgba(244, 248, 255, .74);
+  --hi: rgba(255, 255, 255, .78);
+  --lit: inset 0 1px 0 rgba(255, 255, 255, .78);
+  --shadow-raised: 0 1px 2px rgb(40 66 150 / .06), 0 14px 32px -24px rgb(40 66 150 / .28);
+  --shadow-float: 0 1px 2px rgb(40 66 150 / .08), 0 26px 56px -24px rgb(40 66 150 / .32);
+  --rail-bg: linear-gradient(180deg, rgba(255, 255, 255, .74), rgba(244, 248, 255, .58));
+  --chrome-bg: linear-gradient(180deg, rgba(255, 255, 255, .80), rgba(244, 248, 255, .64));
+  --compose-surface: linear-gradient(160deg, rgba(255, 255, 255, .92), rgba(244, 248, 255, .84));
+  --reading-surface: transparent;
+  --app-bg:
+    radial-gradient(70% 55% at 16% -8%, rgba(14, 165, 233, .16), transparent 68%),
+    radial-gradient(62% 52% at 88% 0%, rgba(90, 75, 224, .14), transparent 70%),
+    radial-gradient(72% 60% at 55% 108%, rgba(210, 59, 174, .10), transparent 72%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 56px 56px,
+    var(--page);
+}
+
+/* A theme pack owns the palette; reduced effects drop the ambient backdrop.
+   The reader's reduced-motion and contrast settings keep owning their tokens. */
+:root[data-pack] {
+  --app-bg: var(--page);
+  --rail-bg: var(--page);
+  --chrome-bg: var(--surface);
+  --compose-surface: var(--raised);
+  --reading-surface: var(--surface);
+  --iris: var(--accent);
+  --cyan: var(--net);
+  --pink: var(--accent);
+  --grad: linear-gradient(120deg, var(--net), var(--accent));
+  --grad-ink: var(--text);
+}
+:root[data-effects="reduced"] { --app-bg: var(--page); }
+:root[data-bg] { --app-bg: transparent; }
+
+/* ---------- 2. Shell surfaces ---------- */
+.pane,
+.pane > .scroll { background: var(--reading-surface, transparent); }
+.side,
+.side .scroll { background: transparent; }
+.chrome {
+  background: var(--chrome-bg, var(--surface));
+  border-bottom-color: var(--hair);
+  box-shadow: var(--lit);
+}
+.chrome::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; z-index: 1;
+  pointer-events: none; opacity: .6;
+  background: linear-gradient(90deg, transparent, var(--cyan) 30%, var(--iris) 55%, var(--pink) 75%, transparent);
+}
+
+.compose {
+  background: var(--compose-surface, var(--raised));
+  box-shadow: var(--lit), var(--shadow-raised);
+}
+:root[data-theme="light"] .compose { box-shadow: var(--lit), var(--shadow-raised); }
+
+/* ---------- 3. Sidebar accents ---------- */
+.rail .studio-new-task {
+  position: relative; overflow: hidden; border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--iris) 16%, transparent), color-mix(in srgb, var(--cyan) 7%, transparent)) padding-box,
+    var(--grad) border-box;
+  box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--iris) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .18);
+  transition: transform var(--t-press) var(--ease-spring), box-shadow var(--m-card);
+}
+.rail .studio-new-task::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+  pointer-events: none; background: linear-gradient(100deg, transparent, rgb(255 255 255 / .30), transparent);
+  transform: translateX(-160%) skewX(-16deg);
+}
+.rail .studio-new-task:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--iris) 80%, transparent), inset 0 1px 0 rgb(255 255 255 / .22);
+}
+.rail .studio-new-task:hover:not(:disabled)::after { animation: sheen .8s var(--ease-out); }
+.rail .studio-new-task:active:not(:disabled) { transform: scale(.985); }
+.rail .studio-search {
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  border-color: var(--hair);
+  transition: border-color var(--m-line), background var(--m-line);
+}
+.rail .studio-search:hover { border-color: var(--border-hi); }
+
+.sessrow.ds-row[data-on], .ds-row[data-on], .ds-row[aria-selected="true"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--iris) 22%, transparent), color-mix(in srgb, var(--cyan) 7%, transparent) 62%, transparent);
+  box-shadow: inset 2px 0 0 var(--iris);
+}
+
+/* ---------- 4. Hero and primary accents ---------- */
+.hero .sym-mark {
+  background: var(--grad); color: #fff;
+  box-shadow: 0 14px 34px -16px color-mix(in srgb, var(--iris) 80%, transparent), inset 0 1px 0 rgb(255 255 255 / .35);
+}
+.hero .t {
+  background: var(--grad-ink);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero .herostart button {
+  background: color-mix(in srgb, var(--raised) 70%, transparent);
+  box-shadow: var(--lit);
+  transition: background var(--m-line), color var(--m-line), border-color var(--m-line), transform var(--t-press) var(--ease-spring);
+}
+.hero .herostart button:hover {
+  background: color-mix(in srgb, var(--iris) 12%, var(--raised));
+  border-color: color-mix(in srgb, var(--iris) 46%, var(--control-edge));
+  transform: translateY(-1px);
+}
+
+/* ---------- 5. Tags and controls ---------- */
+.rmtrow .sub .tag,
+.prefs-card .tag {
+  border-color: transparent;
+  color: color-mix(in srgb, var(--iris) 55%, var(--text));
+  background: color-mix(in srgb, var(--iris) 10%, var(--raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iris) 30%, transparent);
+}
+.chip[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 14%, var(--raised));
+}
+.prefs-card > header h3::before,
+.prefs-card > .grp .grp-hd :is(h3, h4)::before { background: var(--grad); }
+.compose .studio-runstate:is([data-running], [data-waiting]) .studio-runlabel {
+  background: color-mix(in srgb, var(--net) 12%, transparent);
+  color: var(--net-ink);
+}
+
+/* ---------- 6. Settings ---------- */
+.prefs,
+.prefs.prefs-screen { background: var(--app-bg, var(--page)); }
+.prefs-windowbar { background: transparent; border-bottom-color: var(--hair); }
+.prefs-sheet {
+  background: linear-gradient(160deg, var(--glass-a), var(--glass-b));
+  box-shadow: var(--shadow-float);
+}
+.prefs-screen > .prefs-sheet { background: linear-gradient(160deg, var(--glass-a), var(--glass-b)); box-shadow: none; }
+.prefs-sheet::before,
+.prefs-hd h1,
+.prefs-hd,
+.prefs-body,
+.prefs-nav,
+.prefs-main { background: transparent; }
+.prefs-main { background: transparent; }
+:root[data-theme="light"] .prefs-main { background: transparent; }
+.prefs-card {
+  background: linear-gradient(160deg, var(--glass-a), var(--glass-b));
+  border-color: var(--hair);
+  box-shadow: var(--lit), var(--shadow-raised);
+}
+.prefs-found { background: linear-gradient(160deg, var(--glass-a), var(--glass-b)), var(--page); }
+.prefs-nav button[aria-selected="true"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--iris) 20%, transparent), color-mix(in srgb, var(--cyan) 7%, transparent) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iris) 26%, transparent);
+}
+.prefs-nav button[aria-selected="true"]::before { background: var(--grad); }
+.prefs-main > .page-index {
+  top: -24px; margin: 0 0 16px; padding: 6px 8px; gap: 4px;
+  border: 1px solid var(--hair); border-radius: var(--r-lg);
+  background: linear-gradient(180deg, var(--glass-a), var(--glass-b)), var(--page);
+  box-shadow: var(--lit);
+}
+.page-index .pi-label {
+  padding-inline: 6px; color: var(--faint);
+  font: var(--w-med) var(--fs-micro)/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+}
+.page-index .spill {
+  height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-pill);
+  background: transparent; color: var(--muted); box-shadow: none;
+  font: var(--w-med) var(--fs-meta)/1 var(--ui);
+  transition: background var(--m-line), color var(--m-line), border-color var(--m-line), transform var(--t-press);
+}
+.page-index .spill:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--iris) 12%, transparent);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--iris) 34%, transparent);
+  transform: translateY(-1px);
+}
+.page-index .spill[aria-current="true"],
+.page-index .spill[aria-current="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--iris) 16%, var(--raised));
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--iris) 46%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iris) 22%, transparent), var(--lit);
+}
+.page-index .spill:active:not(:disabled) { transform: scale(.97); }
+
+/* --- S1 hierarchy: card titles read a rank above row and tab labels --- */
+.prefs-card > header h3 {
+  font: var(--w-semi) var(--fs-title)/1.4 var(--ui);
+  letter-spacing: var(--track-display);
+}
+.prefs-card > header h3::before { height: 15px; }
+.prefs-card > .grp .grp-hd :is(h3, h4) { color: var(--text); font-weight: var(--w-med); }
+.prefs-card > .grp .grp-hd :is(h3, h4)::before { height: 10px; opacity: .75; }
+/* --- S6 rhythm: one row height, whatever the description wraps to --- */
+.prefs-card > .srow { min-height: 52px; padding-block: 12px; }
+.prefs-card > .srow .srow-desc { line-height: 1.45; }
+.prefs-card > .grp { padding-block: 14px; }
+/* --- S8 spacing: cards breathe apart; sections inside stay tight --- */
+.prefs-card { margin-bottom: 22px; }
+/* --- S5 anchors: a landing below the sticky tab row stops under it --- */
+.prefs-card > .grp,
+.prefs-card > .srow,
+.prefs-main [data-setting] { scroll-margin-top: calc(var(--page-index-h, 50px) + 24px); }
+/* --- S10 segmented controls: the selection reads without relying on text colour --- */
+.prefs-card .seg button[aria-pressed="true"],
+.prefs-card .seg button[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.prefs-card .seg button:not([aria-pressed="true"]):not([aria-checked="true"]) { color: var(--muted); }
+/* --- S9 switches: the resting knob separates from its track --- */
+.prefs-card .sw i { background: var(--muted); }
+.prefs-card .sw[aria-checked="true"] i { background: var(--raised); }
+/* --- S12 badges: the live state carries its wash, the ghost stays quiet --- */
+.badge[data-err] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--err) 30%, transparent); }
+.prefs-card .tag[data-state="connected"],
+.prefs-card .srow-ctl .tag { background: color-mix(in srgb, var(--ok) 12%, var(--raised)); }
+
+/* ---------- 7. Reduced motion / reduced effects ---------- */
+:root[data-effects="reduced"] .rail .studio-new-task::after { display: none; }
+:root[data-effects="reduced"] .hero .sym-mark,
+:root[data-effects="reduced"] .chrome::before { box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rail .studio-new-task:hover:not(:disabled)::after { animation: none; }
+  .rail .studio-new-task:hover:not(:disabled),
+  .hero .herostart button:hover,
+  .page-index .spill:hover:not(:disabled) { transform: none; }
+}

@@ -22,6 +22,8 @@ export function useSettingLanding(root: RefObject<HTMLDivElement | null>, anchor
       }
       const panel = col.closest<HTMLElement>(".prefs-main");
       if (panel) {
+        // The tab row is sticky and stays over the content, so the landing
+        // offset must clear the row's full height, not just count it.
         const index = panel.querySelector(".page-index")?.getBoundingClientRect().height ?? 0;
         panel.scrollTo({ top: panel.scrollTop + found.getBoundingClientRect().top - panel.getBoundingClientRect().top - index - 16, behavior });
       }

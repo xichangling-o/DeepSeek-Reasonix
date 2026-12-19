@@ -29,6 +29,18 @@ describe("the index at the top of a settings page", () => {
     expect(go).toHaveBeenCalledWith(peers);
   });
 
+  it("marks the pressed tab as selected and moves the mark with the next press", async () => {
+    const items = entries("session");
+    render(<PageIndex items={items} onGo={() => {}} />);
+    const first = document.querySelector(`[data-target="${items[0]!.anchor}"]`)!;
+    const peers = document.querySelector(`[data-target="peers"]`)!;
+    expect(first.getAttribute("aria-current")).toBe("true");
+    await userEvent.click(peers);
+    expect(peers.getAttribute("aria-current")).toBe("true");
+    expect(peers.hasAttribute("data-on")).toBe(true);
+    expect(first.getAttribute("aria-current")).toBeNull();
+  });
+
   it("says nothing on a page too small to need it", () => {
     const { container } = render(<PageIndex items={entries("session").slice(0, 2)} onGo={() => {}} />);
     expect(container.innerHTML).toBe("");

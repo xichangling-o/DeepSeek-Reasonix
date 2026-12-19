@@ -353,7 +353,7 @@ body { background: var(--page) !important; }
 .app {
   --side-open: 308px !important;
   --chrome-h: 54px;
-  background: var(--page) !important;
+  background: var(--app-bg, var(--page)) !important;
 }
 .app::after { opacity: .018; }
 .cols { grid-template-columns: var(--nav-w) var(--rail-w) minmax(0, 1fr) var(--side-w); }
@@ -368,15 +368,15 @@ body { background: var(--page) !important; }
   width: var(--rail-w);
   display: flex;
   flex-direction: column;
-  background: var(--page) !important;
+  background: var(--rail-bg, var(--page)) !important;
   border-right: 1px solid var(--hair);
   color: var(--text);
   transition: width var(--t-panel) var(--ease-out), opacity var(--m-card) !important;
 }
 .rail > * { width: var(--rail-open); }
 .railscroll { min-height: 0; }
-.main { background: var(--surface) !important; }
-.panes { background: var(--surface) !important; }
+.main { background: var(--reading-surface, var(--surface)) !important; }
+.panes { background: var(--reading-surface, var(--surface)) !important; }
 .railhost { display: block; }
 .app { --srail-w: 36px; --rail-toggle-gap: 0px; }
 [data-fold~="scene"] .app, .app[data-rail="off"] { --rail-toggle-gap: 50px; }
@@ -1285,7 +1285,7 @@ body { background: var(--page) !important; }
 
 /* The same component geometry in light mode; only the material changes. */
 .flow-edge { display: none !important; }
-:root[data-theme="light"] .rail { background: var(--page) !important; border-color: var(--border); }
+:root[data-theme="light"] .rail { background: var(--rail-bg, var(--page)) !important; border-color: var(--border); }
 :root[data-theme="light"] .main,
 :root[data-theme="light"] .panes,
 :root[data-theme="light"] .pane,
