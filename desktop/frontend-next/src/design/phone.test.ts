@@ -103,10 +103,10 @@ describe("the composer's tool row on a phone", () => {
     expect(add).toMatch(/border:\s*1px solid var\(--border\)/);
   });
 
-  it("draws the model as a 28px pill in the muted interface font", () => {
+  it("draws the model as a 28px button in the muted interface font", () => {
     const pill = rule(row + " .model-picker");
     expect(pill).toMatch(/height:\s*28px/);
-    expect(pill).toMatch(/border-radius:\s*999px/);
+    expect(pill).toMatch(/border-radius:\s*var\(--r-sm\)/);
     expect(pill).toMatch(/padding:\s*0 10px/);
     expect(pill).toMatch(/color:\s*var\(--muted\)/);
     expect(pill).toMatch(/font:\s*var\(--w-reg\) var\(--fs-meta\)/);

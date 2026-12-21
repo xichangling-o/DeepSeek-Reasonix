@@ -322,8 +322,8 @@ export function Providers({ port, onChanged, onFailed, protocol, onProtocol, act
               <span className="h">{t("common.they_will_be_lost_if")}</span>
             </div>
             <div className="wsconfirm-a">
-              <button autoFocus data-primary data-action="layer.dismiss" onClick={keepEditing}>{t("models.keep_editing")}</button>
-              <button data-action="provider.discard-edits" data-danger
+              <button className="btn sm" autoFocus data-primary="" data-action="layer.dismiss" onClick={keepEditing}>{t("models.keep_editing")}</button>
+              <button className="btn sm" data-action="provider.discard-edits" data-danger=""
                 onClick={() => { const { go } = asked; setAsked(null); setDirty(false); go(); }}>
                 {t("models.discard_changes_and_leave")}
               </button>

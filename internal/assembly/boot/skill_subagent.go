@@ -99,8 +99,8 @@ func (r *skillSubagents) run(sctx context.Context, sk skill.Skill, task string, 
 }
 
 func (r *skillSubagents) runWith(sctx context.Context, sk skill.Skill, task string, runOpts skill.SubagentRunOptions, readOnly bool) (string, error) {
-	if strings.TrimSpace(runOpts.ContinueFrom) != "" || strings.TrimSpace(runOpts.ForkFrom) != "" {
-		return "", fmt.Errorf("subagent skill %q does not support continue_from or fork_from", sk.Name)
+	if strings.TrimSpace(runOpts.ContinueFrom) != "" && strings.TrimSpace(runOpts.ForkFrom) != "" {
+		return "", fmt.Errorf("subagent skill %q: continue_from and fork_from are mutually exclusive; pass only one", sk.Name)
 	}
 	if runOpts.MaxSteps > 0 {
 		sctx = agent.WithRunStepLimit(sctx, r.stepsFor(runOpts), sk.Name+" rounds")
@@ -117,6 +117,8 @@ func (r *skillSubagents) runWith(sctx context.Context, sk skill.Skill, task stri
 		Effort:       subagentEffortRef(r.cfg, sk, r.inheritedFor),
 		MaxSteps:     r.stepsFor(runOpts),
 		ReadOnly:     readOnly || sk.ReadOnly,
+		ContinueFrom: strings.TrimSpace(runOpts.ContinueFrom),
+		ForkFrom:     strings.TrimSpace(runOpts.ForkFrom),
 	})
 	return out.Answer, err
 }

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"time"
 
+	"reasonix/internal/contract/tool"
 	"reasonix/internal/runtime/scheduler"
 	"reasonix/internal/state/schedule"
 )
@@ -326,4 +327,140 @@ func (c *Controller) ScheduleResult(ctx context.Context, triggerID string) (Sche
 		out.Pending = append(out.Pending, SchedulePendingView{Kind: string(p.Kind), Summary: p.Summary, Detail: p.Detail})
 	}
 	return out, nil
+}
+
+// The model-facing schedule tools reach the controller through
+// tool.ScheduleHost: thin projections of the frontend surface above, so
+// floors, defaults, trust and confirmation stay enforced in one place.
+
+func scheduleItemView(s ScheduleView) tool.ScheduleItemView {
+	return tool.ScheduleItemView{
+		ID: s.ID, Label: s.Label, Status: s.Status, PausedReason: s.PausedReason,
+		EverySec: s.EverySec, AtUnix: s.AtUnix, Workspace: s.Workspace, Model: s.Model, Prompt: s.Prompt,
+		PerRunTokens: s.PerRunTokens, LifetimeTokens: s.LifetimeTokens, SpentLifetimeTokens: s.SpentLifetimeTokens,
+		ConsecutiveFailures: s.ConsecutiveFailures, ExpiresAtUnix: s.ExpiresAtUnix,
+	}
+}
+
+func scheduleDraftFromView(d tool.ScheduleDraftView, workspace string) ScheduleDraft {
+	ws := d.Workspace
+	if ws == "" {
+		ws = workspace
+	}
+	return ScheduleDraft{Label: d.Label, EverySec: d.EverySec, AtUnix: d.AtUnix, Workspace: ws, Prompt: d.Prompt, Model: d.Model}
+}
+
+// ScheduleBoardView implements tool.ScheduleHost.
+func (c *Controller) ScheduleBoardView(ctx context.Context) (tool.ScheduleBoardView, error) {
+	board, err := c.Schedules(ctx)
+	if err != nil {
+		return tool.ScheduleBoardView{}, err
+	}
+	_, policy, err := c.scheduleStore()
+	if err != nil {
+		return tool.ScheduleBoardView{}, err
+	}
+	out := tool.ScheduleBoardView{
+		PausedAll: board.PausedAll, PausedReason: board.PausedReason, Schedules: make([]tool.ScheduleItemView, 0, len(board.Schedules)),
+		MinIntervalMin: board.Policy.MinIntervalMinutes, MaxSchedules: board.Policy.MaxSchedules,
+		MaxRunsPerDay: policy.MaxRunsPerScheduleDay, MaxRunsGlobalDay: policy.MaxRunsGlobalDay,
+		GlobalTokensDay: board.Policy.GlobalTokensDay, DefaultPerRunTok: policy.PerRunTokens,
+		DefaultPerRunStep: policy.PerRunSteps, DefaultExpiryDays: board.Policy.ExpiryDays,
+	}
+	for _, s := range board.Schedules {
+		out.Schedules = append(out.Schedules, scheduleItemView(s))
+	}
+	return out, nil
+}
+
+// SchedulePreviewView implements tool.ScheduleHost.
+func (c *Controller) SchedulePreviewView(ctx context.Context, d tool.ScheduleDraftView) (tool.SchedulePreviewView, error) {
+	p, err := c.PreviewSchedule(ctx, scheduleDraftFromView(d, c.WorkspaceRoot()))
+	if err != nil {
+		return tool.SchedulePreviewView{}, err
+	}
+	return tool.SchedulePreviewView{
+		FirstRunUnix: p.FirstRunUnix, Workspace: p.Workspace, Model: p.Model, Prompt: p.Prompt,
+		PerRunTokens: p.PerRunTokens, PerRunSteps: p.PerRunSteps, PerRunWallSec: p.PerRunWallSec,
+		PerDayMax: p.PerDayMax, Lifetime: p.Lifetime, ExpiresAtUnix: p.ExpiresAtUnix, Confirm: p.Confirm,
+	}, nil
+}
+
+// ScheduleCreateView implements tool.ScheduleHost.
+func (c *Controller) ScheduleCreateView(ctx context.Context, d tool.ScheduleDraftView, confirm string) (tool.ScheduleItemView, error) {
+	v, err := c.CreateSchedule(ctx, scheduleDraftFromView(d, c.WorkspaceRoot()), confirm)
+	if err != nil {
+		return tool.ScheduleItemView{}, err
+	}
+	return scheduleItemView(v), nil
+}
+
+// ScheduleUpdateView implements tool.ScheduleHost.
+func (c *Controller) ScheduleUpdateView(ctx context.Context, id string, update tool.ScheduleUpdateView, confirm string) (tool.ScheduleItemView, error) {
+	store, policy, err := c.scheduleStore()
+	if err != nil {
+		return tool.ScheduleItemView{}, err
+	}
+	current, err := store.Get(ctx, id)
+	if err != nil {
+		return tool.ScheduleItemView{}, err
+	}
+	if update.EverySec != nil && update.AtUnix != nil {
+		return tool.ScheduleItemView{}, scheduler.ErrDraftTrigger
+	}
+	draft := ScheduleDraft{
+		Label: current.Label, Workspace: current.Target.Workspace, Prompt: current.Prompt,
+		Model: current.Model.Provider + "/" + current.Model.Model,
+	}
+	if current.Trigger.Kind == schedule.TriggerEvery {
+		draft.EverySec = current.Trigger.EverySec
+	} else {
+		draft.AtUnix = current.Trigger.At.Unix()
+	}
+	if update.Label != nil {
+		draft.Label = *update.Label
+	}
+	if update.Prompt != nil {
+		draft.Prompt = *update.Prompt
+	}
+	if update.Model != nil {
+		draft.Model = *update.Model
+	}
+	if update.EverySec != nil {
+		draft.EverySec, draft.AtUnix = *update.EverySec, 0
+	}
+	if update.AtUnix != nil {
+		draft.AtUnix, draft.EverySec = *update.AtUnix, 0
+	}
+	req, err := draft.draft().Request(c.scheduleFolders())
+	if err != nil {
+		return tool.ScheduleItemView{}, err
+	}
+	if confirm == "" || confirm != confirmToken(req, scheduler.FactsFor(req, policy, time.Now()), policy.ExpiryDays) {
+		return tool.ScheduleItemView{}, ErrScheduleConfirmMismatch
+	}
+	label, prompt, model, trig := draft.Label, draft.Prompt, req.Model, req.Trigger
+	sc, err := store.Update(ctx, policy, id, schedule.UpdateRequest{
+		Label: &label, Trigger: &trig, Prompt: &prompt, Model: &model,
+		ConfirmedBy: schedule.ConfirmedByHuman, Via: "model-tool",
+	})
+	if err != nil {
+		return tool.ScheduleItemView{}, err
+	}
+	return scheduleItemView(scheduleView(sc)), nil
+}
+
+// ScheduleDeleteView implements tool.ScheduleHost.
+func (c *Controller) ScheduleDeleteView(ctx context.Context, id string) error {
+	return c.DeleteSchedule(ctx, id)
+}
+
+// SchedulePauseView implements tool.ScheduleHost.
+func (c *Controller) SchedulePauseView(ctx context.Context, id string) error {
+	return c.PauseSchedule(ctx, id)
+}
+
+// ScheduleResumeView implements tool.ScheduleHost.
+func (c *Controller) ScheduleResumeView(ctx context.Context, id string) error {
+	return c.ResumeSchedule(ctx, id)
 }

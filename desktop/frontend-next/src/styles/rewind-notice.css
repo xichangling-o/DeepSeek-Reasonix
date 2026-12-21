@@ -24,27 +24,10 @@
 .rewind-notice > .studio-icon { flex: none; color: var(--muted); }
 .rewind-notice-copy { display: flex; flex: 0 1 auto; flex-direction: column; gap: 4px; min-width: 0; }
 .rewind-notice-error { color: var(--err-ink); overflow-wrap: anywhere; }
-.rewind-notice > .btn { flex: none; padding: 5px 9px; white-space: nowrap; }
+.rewind-notice > .btn { flex: none; white-space: nowrap; }
 @container conversation (max-width: 460px) {
   .rewind-notice { max-width: calc(100% - 20px); flex-wrap: wrap; }
 }
-.rewind-notice-close {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.rewind-notice-close:hover:not(:disabled) { color: var(--text); }
-.rewind-notice-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.rewind-notice-close:disabled { opacity: .45; cursor: default; }
+.rewind-notice-close { position: absolute; top: 4px; right: 4px; }
 
 .rewind-notice-count { color: var(--muted); }

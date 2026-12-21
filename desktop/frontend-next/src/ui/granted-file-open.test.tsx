@@ -8,6 +8,7 @@ import { Markdown } from "./Markdown";
 import { WorkbenchPanel } from "./WorkbenchPanel";
 import { useConversationFiles } from "./useConversationFiles";
 import { grantedFilePath, parseGrantedFile } from "./grantedfiles";
+import { externalRefPath } from "./refkeys";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
@@ -76,4 +77,45 @@ it("opens the granted file a clicked path names, spaces and all", async () => {
   const { container } = render(<Markdown text={"[the plan](/my%20library/a%20b/plan.md)"} local={hook.result.current.refs} />);
   fireEvent.click(container.querySelector("a")!);
   expect(hook.result.current.request?.path).toBe(grantedFilePath("/my library", "a b/plan.md"));
+});
+
+it("opens a message's external @reference by its token, and a workspace one by its path", async () => {
+  const reveal = vi.fn();
+  const { result } = await conversation(reveal);
+  const token = "__reasonix_external_folder/abc/2026-12/plan.md";
+  act(() => result.current.refs.reference?.(token)?.());
+  expect(reveal).toHaveBeenCalled();
+  expect(result.current.request?.path).toBe(externalRefPath(token));
+  act(() => result.current.refs.reference?.("docs/own.md")?.());
+  expect(result.current.request?.path).toBe("docs/own.md");
+  expect(result.current.refs.reference?.("../outside.md")).toBeNull();
+});
+
+it("opens an external @reference in the workbench read-only through its token", async () => {
+  const token = "__reasonix_external_folder/abc/2026-12/plan.md";
+  const mock = new MockPort();
+  const read = vi.spyOn(mock, "workspaceFile").mockResolvedValue({ path: "plan.md", content: "# plan\n", revision: "r1", readOnly: true });
+  const diff = vi.spyOn(mock, "changeDiff");
+  const save = vi.spyOn(mock, "saveWorkspaceFile");
+  const props = { scheme: "dark" as const, shown: true, changes: [], onSurfaces: vi.fn(), onCloseManual: vi.fn(), onExternal: vi.fn(), manual: true, tabs: [] };
+  render(<WorkbenchPanel {...props} port={mock} fileRequest={{ path: externalRefPath(token) }} />);
+  await waitFor(() => expect(read).toHaveBeenCalledWith("", undefined, token));
+  await waitFor(() => expect(document.querySelector(".workbench-read")?.textContent).toContain("plan"));
+  expect(diff).not.toHaveBeenCalled();
+  expect(document.querySelector(".workbench-filebar strong")?.textContent).toBe("2026-12/plan.md");
+  expect(document.querySelector('[data-action="workbench.save"]')).toBeNull();
+  expect(document.querySelector('[data-action="workbench.mode"][data-value="diff"]')).toBeNull();
+  expect(screen.getByText(/只读|Read-only/)).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
+});
+
+it("previews an external PDF by the same token and reads it from the kernel", async () => {
+  const token = "__reasonix_external_folder/abc/2026-12/spec.pdf";
+  const mock = new MockPort();
+  const info = vi.spyOn(mock, "workspacePreviewInfo").mockResolvedValue({ ref: { path: "", token }, kind: "pdf", size: 8, version: "v1", limit: 32 << 20, readOnly: true });
+  const content = vi.spyOn(mock, "workspacePreviewContent").mockResolvedValue({ data: new TextEncoder().encode("%PDF-1.7").buffer, version: "v1" });
+  const props = { scheme: "dark" as const, shown: true, changes: [], onSurfaces: vi.fn(), onCloseManual: vi.fn(), onExternal: vi.fn(), manual: true, tabs: [] };
+  render(<WorkbenchPanel {...props} port={mock} fileRequest={{ path: externalRefPath(token) }} />);
+  await waitFor(() => expect(info).toHaveBeenCalledWith({ path: "", token }, expect.anything()));
+  await waitFor(() => expect(content).toHaveBeenCalledWith({ path: "", token }, expect.anything()));
 });

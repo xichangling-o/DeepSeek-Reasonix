@@ -441,19 +441,22 @@ export class SsePort extends SseTerminal implements AgentPort {
     return this.get<WorkspaceFiles>(`/workspace/files${params.size ? `?${params}` : ""}`);
   }
 
-  workspaceFile(path: string, root?: string) {
-    return this.get<WorkspaceFile>(`/workspace/file?path=${encodeURIComponent(path)}${root ? `&root=${encodeURIComponent(root)}` : ""}`);
+  workspaceFile(path: string, root?: string, token?: string) {
+    const query = new URLSearchParams({ path });
+    if (root) query.set("root", root);
+    if (token) query.set("token", token);
+    return this.get<WorkspaceFile>(`/workspace/file?${query}`);
   }
 
   async workspacePreviewInfo(ref: import("./workspace").FileRef, signal?: AbortSignal) {
-    const query = new URLSearchParams({ path: ref.path, ...(ref.root ? { root: ref.root } : {}) });
+    const query = new URLSearchParams({ path: ref.path, ...(ref.root ? { root: ref.root } : {}), ...(ref.token ? { token: ref.token } : {}) });
     const res = await fetch(`${this.base}/workspace/preview/info?${query}`, { credentials: "same-origin", signal });
     if (!res.ok) await SsePort.fail("/workspace/preview/info", res);
     return await res.json() as import("./workspace").PreviewInfo;
   }
 
   async workspacePreviewContent(ref: import("./workspace").FileRef, signal?: AbortSignal) {
-    const query = new URLSearchParams({ path: ref.path, ...(ref.root ? { root: ref.root } : {}) });
+    const query = new URLSearchParams({ path: ref.path, ...(ref.root ? { root: ref.root } : {}), ...(ref.token ? { token: ref.token } : {}) });
     const res = await fetch(`${this.base}/workspace/preview/content?${query}`, { credentials: "same-origin", signal });
     if (!res.ok) await SsePort.fail("/workspace/preview/content", res);
     return { data: await res.arrayBuffer(), version: res.headers.get("X-Preview-Version") ?? "" };

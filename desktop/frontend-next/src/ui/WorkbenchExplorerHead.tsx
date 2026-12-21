@@ -38,7 +38,7 @@ export function WorkbenchExplorerHead({
       <span>{t("workbench.explorer")}</span>
       <small>{count}</small>
       <button
-        className="workbench-open-editor"
+        className="iconbtn workbench-open-editor"
         data-action="workbench.hidden"
         aria-pressed={hidden}
         title={t("workbench.show_hidden_files")}
@@ -48,7 +48,7 @@ export function WorkbenchExplorerHead({
         <StudioIcon name={hidden ? "eye" : "eyeoff"} />
       </button>
       <button
-        className="workbench-open-editor"
+        className="iconbtn workbench-open-editor"
         data-action="workspace.editor"
         title={editorNote || t("workbench.open_the_workspace_in_a")}
         aria-label={t("workbench.open_the_workspace_in_a")}
@@ -58,7 +58,7 @@ export function WorkbenchExplorerHead({
       </button>
       {revealable && (
         <button
-          className="workbench-open-editor"
+          className="iconbtn workbench-open-editor"
           data-action="workbench.reveal"
           title={t("workbench.show_the_workspace_in_the")}
           aria-label={t("workbench.show_the_workspace_in_the")}

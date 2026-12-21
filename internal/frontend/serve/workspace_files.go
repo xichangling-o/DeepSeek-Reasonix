@@ -94,6 +94,10 @@ func (s *Server) workspaceFiles(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) workspaceFileRead(w http.ResponseWriter, r *http.Request) {
+	if token := strings.TrimSpace(r.URL.Query().Get("token")); token != "" {
+		s.workspaceFileReadToken(w, r, token)
+		return
+	}
 	path, err := workspacePath(r.URL.Query().Get("path"))
 	if err != nil {
 		refuse(w, http.StatusBadRequest, "workspace.path_outside_tree", err.Error(), nil)
@@ -117,6 +121,32 @@ func (s *Server) workspaceFileRead(w http.ResponseWriter, r *http.Request) {
 	out := workspaceFile{Path: filepath.ToSlash(path), Content: string(data), Revision: fileRevision(data), ObservedVersion: info.Version}
 	if base != s.ctl().WorkspaceRoot() {
 		out.Root, out.ReadOnly = base, true
+	}
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+// workspaceFileReadToken reads a file the conversation referenced outside the
+// workspace. The kernel resolves the token to its authorized root and relative
+// path, so the client never names a path of its own; the result is read-only.
+func (s *Server) workspaceFileReadToken(w http.ResponseWriter, r *http.Request, token string) {
+	root, rel, display, ok := s.ctl().ExternalFolderRefLocation(token)
+	if !ok || rel == "." {
+		refuse(w, http.StatusForbidden, "workspace.preview_denied", workspacefile.ErrDenied.Error(), nil)
+		return
+	}
+	data, info, err := (workspacefile.Service{Primary: root}).Text(r.Context(), workspacefile.Ref{Path: filepath.ToSlash(rel)})
+	if err != nil {
+		if errors.Is(err, workspacefile.ErrTooLarge) || errors.Is(err, workspacefile.ErrNotFile) || errors.Is(err, workspacefile.ErrNotText) {
+			refuse(w, http.StatusBadRequest, "workspace.file_unreadable", err.Error(), nil)
+		} else {
+			refuseOpen(w, err)
+		}
+		return
+	}
+	w.Header().Set("content-type", "application/json")
+	out := workspaceFile{
+		Path: filepath.ToSlash(rel), Content: string(data), Revision: fileRevision(data),
+		ObservedVersion: info.Version, Root: display, ReadOnly: true,
 	}
 	_ = json.NewEncoder(w).Encode(out)
 }

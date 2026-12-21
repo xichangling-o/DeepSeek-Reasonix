@@ -201,7 +201,7 @@ export function AddProvider({
           <strong>{t("models.add_a_model_source")}</strong>
           <p>{t("models.use_the_service_documentation_connection")}</p>
         </div>
-        <button className="addp-close" onClick={onCancel} disabled={busy || testing} aria-label={t("common.cancel")}><StudioIcon name="close" /></button>
+        <button className="iconbtn addp-close" onClick={onCancel} disabled={busy || testing} aria-label={t("common.cancel")}><StudioIcon name="close" /></button>
       </div>
       {baseUrl.trim() === "" && <PresetGallery load={loadPresets} onPick={setPreset} disabled={busy || checkingModel !== ""} />}
       <div className="fields">
@@ -307,14 +307,14 @@ export function AddProvider({
             </span>
             <button
               type="button"
-              className="switch-control"
+              className="sw"
               data-action="provider.draft" data-value="thinking"
               role="switch"
               aria-label={t("models.send_thinking_controls")}
               aria-checked={protocolCanThink && thinkingOn}
               disabled={!protocolCanThink || busy || testing}
               onClick={() => setThinkingOn((v) => !v)}
-            ><span /></button>
+            ><i /></button>
           </div>
           {protocolCanThink && thinkingOn && (
             <label className="advanced-field">
@@ -333,11 +333,11 @@ export function AddProvider({
               <strong>{t("models.bypass_system_proxy")}</strong>
               <small>{t("models.enable_only_when_the_endpoint")}</small>
             </span>
-            <button type="button" className="switch-control" data-action="provider.draft" data-value="no-proxy" role="switch" aria-label={t("models.bypass_system_proxy")} aria-checked={noProxy || (probe?.noProxy ?? false)}
+            <button type="button" className="sw" data-action="provider.draft" data-value="no-proxy" role="switch" aria-label={t("models.bypass_system_proxy")} aria-checked={noProxy || (probe?.noProxy ?? false)}
               disabled={busy || testing || probe?.noProxy === true} onClick={() => {
                 setNoProxy((v) => !v);
                 setFacts(clearModelCheckFacts);
-              }}><span /></button>
+              }}><i /></button>
           </div>
           <label className="advanced-field">
             <span>{t("models.extra_request_headers")}</span>

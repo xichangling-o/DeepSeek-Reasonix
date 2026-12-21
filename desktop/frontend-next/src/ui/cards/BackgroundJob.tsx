@@ -30,7 +30,7 @@ export function BackgroundNote({ id }: { id: string }) {
   return (
     <p className="tool-bg-note">
       {t("chat.background_note")}
-      {open && <button type="button" data-action="job.view" data-target={id} onClick={() => open(job)}>{t("panels.view_output")}</button>}
+      {open && <button type="button" className="lnk" data-action="job.view" data-target={id} onClick={() => open(job)}>{t("panels.view_output")}</button>}
     </p>
   );
 }

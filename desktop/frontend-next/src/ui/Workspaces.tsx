@@ -451,7 +451,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                       <span className="rowbtns">
                       <button
                         data-action="session.new"
-                        className="wsadd"
+                        className="iconbtn wsadd"
                         data-busy={busy === "new:" + ws.root ? "" : undefined}
                         disabled={ws.missing}
                         title={t("common.start_a_new_session_in", { name: ws.name })}
@@ -464,7 +464,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                         <StudioIcon name="plus" />
                       </button>
                       <button
-                        className="wsmore"
+                        className="iconbtn wsmore"
                         data-action="workspace.menu"
                         data-target={ws.root}
                         title={t("common.more_actions")}
@@ -699,7 +699,7 @@ function WorkspacesView({ hub, tree, treeRead, answered = null, runtimes, active
                                 <span>{version ? t("session.earlier_version_n_turns", { n: copy.turns ?? 0 }) : t("session.recovery")}</span>
                               </span>
                               <button
-                                className="wsdel"
+                                className="iconbtn wsdel" data-size="sm" data-danger=""
                                 data-action="session.delete"
                                 data-target={copy.path}
                                 title={t("session.delete_this_session")}

@@ -38,6 +38,11 @@ describe("the session menu", () => {
   it("puts one export entry in the content group, with the two formats as choices", async () => {
     const p = menu();
     expect(screen.getAllByText("导出会话")).toHaveLength(1);
+    for (const name of [/Markdown/, /JSON/]) {
+      const choice = screen.getByRole("menuitem", { name });
+      expect(choice.classList.contains("act")).toBe(true);
+      expect(choice.hasAttribute("data-weak")).toBe(true);
+    }
     await userEvent.click(screen.getByRole("menuitem", { name: /Markdown/ }));
     expect(p.onExport).toHaveBeenCalledWith("md");
     await userEvent.click(screen.getByRole("menuitem", { name: /JSON/ }));

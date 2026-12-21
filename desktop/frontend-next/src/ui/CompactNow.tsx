@@ -108,10 +108,12 @@ export function CompactNow({
             )}
           </div>
           <div className="wsconfirm-a">
-            <button autoFocus data-action="layer.dismiss" onClick={cancel}>
+            <button className="btn sm" data-weak="" autoFocus data-action="layer.dismiss" onClick={cancel}>
               {t("common.cancel")}
             </button>
             <button
+              className="btn sm"
+              data-primary=""
               data-action="compaction.now"
               disabled={action.busy}
               onClick={() => {

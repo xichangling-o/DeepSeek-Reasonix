@@ -36,6 +36,23 @@ var subagentAlwaysHiddenTools = []string{
 	"install_source",
 	"apply_isolated",
 	"discard_isolated",
+	"workflow_run",
+	"workflow_save",
+	"workflow_list",
+	"list_projects",
+	"session_list",
+	"session_read",
+	"session_create",
+	"session_fork",
+	"session_send",
+	"session_wait",
+	"session_interrupt",
+	"session_rename",
+	"session_archive",
+	"session_pin",
+	"offpeak_submit",
+	"offpeak_list",
+	"offpeak_cancel",
 }
 
 var subagentJobTools = []string{

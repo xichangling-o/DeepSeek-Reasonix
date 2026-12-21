@@ -156,8 +156,10 @@ way, so it was never a 2:1 grid to break.
   `*-ink` token is the reading value on a tint of the hue; the base stays the
   fill. In dark the two coincide, because there the tint is darker than the hue.
 - The light `--accent` is an azure that carries its white `--accent-fg` at
-  5.47:1 on the fill; `--accent-ink` is the reading value on `--accent-wash`
+  5.75:1 on the fill; `--accent-ink` is the reading value on `--accent-wash`
   tints (6.87:1 on the wash).
+- The primary action's white hover highlight stays at 12% white or under, so a
+  hovered fill keeps its label at 4.5:1; a disabled primary drops its fill.
 - `--err` carries its own ink for the same reason: a danger button borrowed
   `--accent-fg`, which held only while the two hues happened to share a
   lightness.

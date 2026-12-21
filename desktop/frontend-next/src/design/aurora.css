@@ -79,9 +79,9 @@
   --hair: rgba(70, 102, 196, .11);
   --border-hi: rgba(66, 104, 214, .34);
   --control-edge: #5168B8;
-  --accent: #3F63F5;
+  --accent: #2F57E8;
   --accent-fg: #FFFFFF;
-  --accent-wash: rgba(63, 99, 245, .10);
+  --accent-wash: rgba(47, 87, 232, .10);
   --net: #0796D1;
   --net-wash: rgba(7, 150, 209, .10);
   --deleg: #5A4BE0;
@@ -92,8 +92,8 @@
   --err-fg: #FFFFFF;
   --focus: #0796D1;
   --link: #3352E0;
-  --brand: #3F63F5;
-  --brand-wash: rgba(63, 99, 245, .10);
+  --brand: #2F57E8;
+  --brand-wash: rgba(47, 87, 232, .10);
   --halo: #5A4BE0;
   --cyan: #0796D1;
   --iris: #5A4BE0;
@@ -189,11 +189,6 @@
 }
 .rail .studio-search:hover { border-color: var(--border-hi); }
 
-.sessrow.ds-row[data-on], .ds-row[data-on], .ds-row[aria-selected="true"] {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--iris) 22%, transparent), color-mix(in srgb, var(--cyan) 7%, transparent) 62%, transparent);
-  box-shadow: inset 2px 0 0 var(--iris);
-}
-
 /* ---------- 4. Hero and primary accents ---------- */
 .hero .sym-mark {
   background: var(--grad); color: #fff;
@@ -257,11 +252,6 @@
   box-shadow: var(--lit), var(--shadow-raised);
 }
 .prefs-found { background: linear-gradient(160deg, var(--glass-a), var(--glass-b)), var(--page); }
-.prefs-nav button[aria-selected="true"] {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--iris) 20%, transparent), color-mix(in srgb, var(--cyan) 7%, transparent) 70%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iris) 26%, transparent);
-}
-.prefs-nav button[aria-selected="true"]::before { background: var(--grad); }
 .prefs-main > .page-index {
   top: -24px; margin: 0 0 16px; padding: 6px 8px; gap: 4px;
   border: 1px solid var(--hair); border-radius: var(--r-lg);
@@ -273,7 +263,7 @@
   font: var(--w-med) var(--fs-micro)/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
 }
 .page-index .spill {
-  height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-pill);
+  height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-sm);
   background: transparent; color: var(--muted); box-shadow: none;
   font: var(--w-med) var(--fs-meta)/1 var(--ui);
   transition: background var(--m-line), color var(--m-line), border-color var(--m-line), transform var(--t-press);
@@ -311,15 +301,6 @@
 .prefs-card > .grp,
 .prefs-card > .srow,
 .prefs-main [data-setting] { scroll-margin-top: calc(var(--page-index-h, 50px) + 24px); }
-/* --- S10 segmented controls: the selection reads without relying on text colour --- */
-.prefs-card .seg button[aria-pressed="true"],
-.prefs-card .seg button[aria-checked="true"] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
-}
-.prefs-card .seg button:not([aria-pressed="true"]):not([aria-checked="true"]) { color: var(--muted); }
-/* --- S9 switches: the resting knob separates from its track --- */
-.prefs-card .sw i { background: var(--muted); }
-.prefs-card .sw[aria-checked="true"] i { background: var(--raised); }
 /* --- S12 badges: the live state carries its wash, the ghost stays quiet --- */
 .badge[data-err] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--err) 30%, transparent); }
 .prefs-card .tag[data-state="connected"],

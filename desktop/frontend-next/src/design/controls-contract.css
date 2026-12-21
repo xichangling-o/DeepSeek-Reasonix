@@ -1,0 +1,219 @@
+/* Unified control families: segmented/radio groups, switches, checkboxes,
+   tabs, menu items and icon buttons. Imported last in the design layer so
+   every surface picks these primitives instead of drawing its own copy. */
+
+/* ---------- Segmented controls (radio groups and tab capsules) ---------- */
+:root .seg {
+  display: inline-flex; flex: none; align-self: start; flex-wrap: wrap; align-items: center;
+  padding: 2px; gap: 2px; border-radius: var(--r-sm); background: var(--overlay);
+}
+:root .seg button {
+  flex: none; min-width: 0; height: auto; min-height: 26px; padding: 4px 10px; border: 0; border-radius: var(--r-xs);
+  background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-ui)/1.1 var(--ui);
+  white-space: nowrap; cursor: pointer;
+  transition: background var(--m-line), color var(--m-line), box-shadow var(--m-line), transform var(--t-line) var(--ease-spring);
+}
+:root .seg button:hover:not(:disabled) { background: var(--float-hi); color: var(--text); }
+:root .seg button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+  background: var(--accent-wash); color: var(--accent-ink); font-weight: var(--w-med);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:root .seg[data-danger] button[aria-checked="true"] {
+  background: var(--raised); color: var(--err-ink);
+  box-shadow: var(--lit), 0 0 0 1px color-mix(in srgb, var(--err) 42%, transparent);
+}
+:root .seg button:disabled { color: var(--ghost); cursor: default; }
+:root .seg button[data-locked] { color: var(--ghost); cursor: not-allowed; }
+:root .seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+:root .seg.scope { display: flex; }
+:root .seg.scope button { flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 7px 11px; text-align: start; }
+:root .seg.scope button i { color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.3 var(--ui); font-style: normal; }
+
+/* ---------- Option cards (radio choices outside a segmented control) ---------- */
+:root :is(.onb-service, .onb-model, .onb-protocols button) {
+  border: 1px solid var(--control-edge); border-radius: var(--r-md); background: transparent; color: var(--text); cursor: pointer;
+  transition: background var(--m-line), border-color var(--m-line), box-shadow var(--m-line);
+}
+:root :is(.onb-service, .onb-model, .onb-protocols button):hover:not(:disabled) { background: var(--float-hi); }
+:root :is(.onb-service, .onb-model, .onb-protocols button):is([aria-checked="true"]) {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--control-edge));
+  background: var(--accent-wash); color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:root :is(.onb-service, .onb-model, .onb-protocols button):disabled { opacity: .5; cursor: default; }
+:root :is(.onb-service, .onb-model, .onb-protocols button):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+:root .onb-protocols button > i { border: 1.5px solid var(--control-edge); }
+:root .onb-protocols button[aria-checked="true"] > i { border: 4px solid var(--accent); background: transparent; box-shadow: none; }
+
+/* ---------- Switch ---------- */
+:root .sw {
+  position: relative; flex: none; display: inline-flex; align-items: center; box-sizing: border-box;
+  width: 36px; height: 21px; padding: 0 0 0 3px; border: 0; border-radius: var(--r-pill);
+  background: var(--faint); box-shadow: none; cursor: pointer;
+  transition: background var(--m-line);
+}
+:root .sw i {
+  display: block; flex: none; width: 15px; height: 15px; margin: 0; border-radius: 50%;
+  background: var(--raised); box-shadow: 0 1px 2px rgb(20 24 40 / .18);
+  transition: transform var(--m-line), background var(--m-line);
+}
+:root .sw[aria-checked="true"] { background: var(--accent); box-shadow: none; }
+:root .sw[aria-checked="true"] i { transform: translateX(15px); background: var(--accent-fg); box-shadow: none; }
+:root .sw:hover:not(:disabled):not([aria-checked="true"]) { background: color-mix(in srgb, var(--muted) 62%, var(--faint)); }
+:root .sw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:root .sw:disabled { opacity: .55; cursor: default; }
+
+/* ---------- Checkbox (custom role=checkbox and native inputs) ---------- */
+:root button[role="checkbox"] {
+  flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
+  width: 16px; height: 16px; padding: 0;
+  border: 1.5px solid var(--control-edge); border-radius: var(--r-xs);
+  background: transparent; color: transparent; cursor: pointer;
+  transition: background var(--m-line), border-color var(--m-line), color var(--m-line);
+}
+:root button[role="checkbox"] svg { width: 11px; height: 11px; stroke-width: 3; }
+:root button[role="checkbox"]:hover:not(:disabled) { border-color: var(--text); }
+:root button[role="checkbox"][aria-checked="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+:root button[role="checkbox"][aria-checked="mixed"] { border-color: var(--accent); background: transparent; color: var(--accent); }
+:root button[role="checkbox"][aria-checked="mixed"] svg { display: none; }
+:root button[role="checkbox"][aria-checked="mixed"]::after { content: ""; width: 8px; height: 2px; border-radius: 1px; background: currentColor; }
+:root button[role="checkbox"]:disabled { opacity: .5; cursor: default; }
+:root button[role="checkbox"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+:root input[type="checkbox"] { accent-color: var(--accent); }
+
+/* ---------- Tabs ---------- */
+:root :is(.vtabs, .fbk-tabs, .ask-tabs, .office-sheets [role="tablist"]) {
+  display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 2px; padding: 2px;
+  border: 0; border-radius: var(--r-sm); background: var(--overlay);
+}
+:root .ask-tabs { margin: 8px 10px 0; overflow-x: auto; }
+:root .panetabs { align-items: center; padding: 6px 10px 8px; gap: 2px; }
+:root :is(.tab, .vtab, .ptab, .workbench-tab, .ask-tab, .fbk-tabs > [role="tab"], .mkt-tabs > [role="tab"], .office-sheets [role="tab"], .prefs-nav button) {
+  flex: none; box-sizing: border-box;
+  height: 28px; min-height: 28px; padding: 0 10px; margin: 0;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted);
+  font: var(--w-reg) var(--fs-ui)/1 var(--ui); white-space: nowrap; cursor: pointer; box-shadow: none;
+  transition: background var(--m-line), color var(--m-line), box-shadow var(--m-line);
+}
+:root :is(.tab, .vtab, .ptab, .ask-tab, .fbk-tabs > [role="tab"], .mkt-tabs > [role="tab"], .office-sheets [role="tab"], .prefs-nav button) {
+  display: inline-flex; align-items: center;
+}
+:root .workbench-tab { display: grid; grid-template-columns: minmax(0, 1fr) 22px; align-items: center; padding: 0 4px 0 0; }
+:root :is(.tab, .vtab, .ptab, .workbench-tab, .ask-tab, .fbk-tabs > [role="tab"], .mkt-tabs > [role="tab"], .office-sheets [role="tab"], .prefs-nav button):hover:not(:disabled) {
+  background: var(--float-hi); color: var(--text);
+}
+:root :is(.tab, .vtab, .ptab, .workbench-tab, .ask-tab, .fbk-tabs > [role="tab"], .mkt-tabs > [role="tab"], .office-sheets [role="tab"], .prefs-nav button):is([aria-selected="true"], [aria-pressed="true"], .on) {
+  background: var(--accent-wash); color: var(--accent-ink); font-weight: var(--w-med);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:root :is(.tab, .vtab, .ptab, .workbench-tab, .ask-tab, .fbk-tabs > [role="tab"], .mkt-tabs > [role="tab"], .office-sheets [role="tab"], .prefs-nav button):disabled {
+  color: var(--ghost); cursor: default;
+}
+:root :is(.tab, .vtab, .ptab, .workbench-tab, .ask-tab, .fbk-tabs > [role="tab"], .mkt-tabs > [role="tab"], .office-sheets [role="tab"], .prefs-nav button):focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 1px;
+}
+:root .prefs-nav button { width: 100%; gap: 9px; justify-content: flex-start; text-align: start; }
+:root .prefs-nav button.prefs-page { padding-left: 34px; }
+:root .prefs-nav button::before { display: none; }
+:root .fbk-tabs > [role="tab"] { gap: 4px; }
+
+/* ---------- Menu items ---------- */
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn) {
+  display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+  width: 100%; min-height: 32px; padding: 6px 10px; margin: 0;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--text);
+  font: var(--w-reg) var(--fs-ui)/1.35 var(--ui); text-align: start; white-space: normal;
+  cursor: pointer; box-shadow: none;
+  transition: background var(--m-line), color var(--m-line), box-shadow var(--m-line);
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn):hover:not(:disabled),
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn)[data-lead] {
+  background: var(--float-hi); color: var(--text);
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn):is([data-on], [data-current], [aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--accent-wash); color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn):is([data-danger], [data-tone="danger"], .danger) {
+  color: var(--err-ink);
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn):disabled {
+  opacity: .5; color: var(--ghost); cursor: default;
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn):focus-visible {
+  outline: 2px solid var(--focus); outline-offset: -2px;
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn) .lb {
+  display: block; min-width: 0; color: inherit; font: var(--w-med) var(--fs-ui)/1.35 var(--ui);
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn) .ds {
+  display: block; margin-top: 2px; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.45 var(--ui);
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn) .rt {
+  flex: none; margin-left: auto; padding-left: 10px; color: var(--faint);
+  font: var(--w-reg) var(--fs-meta) var(--mono); white-space: nowrap;
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"], .ext-add-menu > button, .sk-more-menu > button, .rmthost-menu > button, button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn) .dot {
+  flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ghost);
+}
+:root :is(button.mi, button[role="menuitem"], button[role="menuitemradio"], button[role="menuitemcheckbox"]):not(.head):not(.act):not(.btn):not(.kbtn):is([data-on], [aria-checked="true"]) .dot {
+  background: var(--accent);
+}
+/* Option rows inside the policy and branch pickers speak the same label scale. */
+:root :is(button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn) b {
+  display: block; color: inherit; font: var(--w-med) var(--fs-ui)/1.35 var(--ui);
+}
+:root :is(button.studio-permission-option, button.studio-policy-boundary, .worktree-sources button):not(.head):not(.act):not(.btn):not(.kbtn) small {
+  display: block; margin-top: 2px; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.45 var(--ui);
+}
+:root .mi.head {
+  display: flex; align-items: baseline; gap: 8px; padding: 6px 10px 4px; margin: 0;
+  border: 0; border-radius: 0; background: transparent; color: var(--faint);
+  font: var(--w-med) var(--fs-meta)/1.3 var(--ui); cursor: default;
+}
+:root .mi.head .lb { color: inherit; font: inherit; }
+:root .mi.head .rt { margin-left: auto; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.3 var(--mono); }
+/* The export row in the session menu is a group of inline format actions,
+   not stacked menu rows: the two actions carry the shared compact weak-button
+   contract (.act + data-weak) and only the row keeps the menu-row label. */
+:root .session-pop { grid-template-columns: minmax(0, 1fr); }
+:root .session-pop-export { min-width: 0; }
+:root .session-pop-export > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: var(--w-reg) var(--fs-ui)/1.35 var(--ui); }
+:root .session-pop-export > button.act { gap: 0; }
+/* A confirm that asks to delete marks its accent edge as danger too; this
+   lives in the design layer so the compact-now popover's border shorthand
+   cannot repaint it back to the neutral frame. */
+:root .wsconfirm[data-danger] { border-left-color: var(--err); }
+
+/* ---------- Icon buttons ---------- */
+:root .iconbtn {
+  flex: none; display: inline-grid; place-items: center; box-sizing: border-box;
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--muted); cursor: pointer;
+  transition: background var(--m-line), color var(--m-line), transform var(--t-press);
+}
+:root .iconbtn:hover:not(:disabled) { background: var(--overlay); color: var(--text); }
+:root .iconbtn:is([aria-expanded="true"], [aria-pressed="true"], [aria-current="page"], [aria-selected="true"]) {
+  background: var(--accent-wash); color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+:root .iconbtn:active:not(:disabled) { transform: var(--press); }
+:root .iconbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+:root .iconbtn:disabled { opacity: .45; cursor: default; }
+:root .iconbtn .studio-icon, :root .iconbtn > svg { width: 16px; height: 16px; }
+:root .iconbtn[data-danger]:hover:not(:disabled) { color: var(--err-ink); }
+:root .iconbtn[data-size="sm"] { width: 24px; height: 24px; border-radius: var(--r-xs); }
+:root .iconbtn[data-size="sm"] .studio-icon, :root .iconbtn[data-size="sm"] > svg { width: 14px; height: 14px; }
+:root .iconbtn[data-size="xs"] { width: 20px; height: 20px; border-radius: var(--r-xs); }
+:root .iconbtn[data-size="xs"] .studio-icon, :root .iconbtn[data-size="xs"] > svg { width: 13px; height: 13px; }
+
+/* ---------- Tree and list rows ---------- */
+:root :is(.ds-row, .ds-proj, .workbench-filelist button, .gh-row) {
+  transition: background var(--m-line), color var(--m-line), box-shadow var(--m-line);
+}
+:root :is(.ds-row, .ds-proj, .workbench-filelist button, .gh-row):hover {
+  background: color-mix(in srgb, var(--overlay) 60%, transparent); color: var(--text);
+}
+:root :is(.ds-row, .workbench-filelist button, .gh-row):is([data-on], [data-on]:hover, [aria-selected="true"], [aria-current="page"], [aria-expanded="true"]) {
+  background: var(--accent-wash); color: var(--text); box-shadow: inset 2px 0 0 var(--accent);
+}

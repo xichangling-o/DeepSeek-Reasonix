@@ -215,6 +215,12 @@ func (c *Controller) newInteractiveGate() *permission.Gate {
 		policy.Ask = append(policy.Ask,
 			permission.Rule{Tool: memoryRememberTool},
 			permission.Rule{Tool: memoryForgetTool},
+			permission.Rule{Tool: scheduleCreateTool},
+			permission.Rule{Tool: scheduleUpdateTool},
+			permission.Rule{Tool: scheduleDeleteTool},
+			permission.Rule{Tool: schedulePauseTool},
+			permission.Rule{Tool: scheduleResumeTool},
+			permission.Rule{Tool: offpeakSubmitTool},
 		)
 	}
 	var approver permission.Approver = gateApprover{c}

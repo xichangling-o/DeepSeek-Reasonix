@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentPort, Checkpoint, RewindPlan, RewindResult, RewindScope } from "../../port/port";
 import type { Item } from "../../state/session";
 import { RewindControl } from "./RewindControl";
@@ -17,6 +17,10 @@ import { touchKeyboard } from "../touchKeyboard";
 import { useFitHeight } from "../fitHeight";
 import { useViewer } from "../../state/viewer";
 import { ImagePreview } from "../ImagePreview";
+import { parseMessageRefs, type MessageRef, type RefSource } from "../refdisplay";
+import { fileAppearance } from "../document/FileTypeIcon";
+import { glyphTone } from "../composerChips";
+import type { LocalRefs } from "../Markdown";
 
 function SavedImage({ path, src }: { path: string; src: string }) {
   const [failed, setFailed] = useState(false);
@@ -28,10 +32,56 @@ function SavedImage({ path, src }: { path: string; src: string }) {
   </div>;
 }
 
+function sourceLabel(source: RefSource): string {
+  switch (source) {
+    case "external": return t("chat.reference_external");
+    case "workspace": return t("chat.reference_workspace");
+    case "attachment": return t("chat.reference_attachment");
+    case "session": return t("chat.reference_session");
+  }
+}
+
+// What the message referenced, drawn as the documents themselves rather than
+// the opaque @token the kernel resolved into the turn.
+function UserRefs({ refs, files }: { refs: MessageRef[]; files?: LocalRefs }) {
+  return (
+    <div className="user-refs" role="group" aria-label={t("chat.referenced_documents")}>
+      {refs.map((ref) => {
+        const session = ref.kind === "session";
+        const appearance = session || ref.kind === "folder" ? null : fileAppearance(ref.path);
+        const open = session || ref.kind === "folder" ? null : files?.reference?.(ref.token) ?? null;
+        const badge = appearance?.badge ?? (!session && ref.kind !== "folder" && ref.name.includes(".") ? ref.name.split(".").at(-1)!.toUpperCase() : "");
+        const name = session ? sourceLabel(ref.source) : ref.name;
+        const meta = session ? ref.name : [badge, sourceLabel(ref.source)].filter(Boolean).join(" · ");
+        const icon = session
+          ? <StudioIcon name="history" />
+          : ref.kind === "folder"
+            ? <StudioIcon name="folder" />
+            : createElement(appearance!.icon, { size: 15, strokeWidth: 1.8 });
+        const body = (
+          <>
+            <span className="user-ref-icon" aria-hidden="true" style={appearance ? glyphTone(appearance.tone) : undefined}>{icon}</span>
+            <span className="user-ref-info">
+              <span className="user-ref-name">{name}</span>
+              {meta && <span className="user-ref-meta">{meta}</span>}
+            </span>
+          </>
+        );
+        return open ? (
+          <button type="button" className="user-ref" key={ref.token} title={ref.path} aria-label={t("chat.open_reference", { name })} onClick={open}>{body}</button>
+        ) : (
+          <span className="user-ref" key={ref.token} title={ref.path}>{body}</span>
+        );
+      })}
+    </div>
+  );
+}
+
 export function UserCard({
   item,
   port,
   cp,
+  files,
   onResend,
   onWithdraw,
   onPrepareRewind,
@@ -40,6 +90,7 @@ export function UserCard({
   item: Extract<Item, { t: "user" }>;
   port?: Pick<AgentPort, "workspaceImageURL">;
   cp?: Checkpoint;
+  files?: LocalRefs;
   onResend?: (turn: number, text: string) => Promise<void>;
   onWithdraw?: (itemId: string) => void | Promise<void>;
   onPrepareRewind?: (turn: number, scope: RewindScope) => Promise<RewindPlan>;
@@ -59,6 +110,13 @@ export function UserCard({
   const rewind = !!(cp && onPrepareRewind && onCommitRewind);
   const pin = useMemo(() => parseSkillPin(item.text), [item.text]);
   const images = useMemo(() => [...new Set((item.attachments ?? []).map((a) => a.path))], [item.attachments]);
+  // What the person referenced is read off the same @tokens the kernel
+  // resolved, so the bubble draws the documents rather than the raw paths.
+  const parsed = useMemo(() => parseMessageRefs(item.text), [item.text]);
+  const refs = useMemo(
+    () => parsed.refs.filter((r) => !(r.kind === "image" && r.source === "attachment" && images.includes(r.path))),
+    [parsed, images],
+  );
 
   useEffect(() => {
     const el = box.current;
@@ -110,11 +168,12 @@ export function UserCard({
         <div className="out">
           {draft === null ? (
             <>
+              {refs.length > 0 && <UserRefs refs={refs} files={files} />}
               {port && images.length > 0 && <div className="user-images">{images.map((path) => {
                 const src = port.workspaceImageURL(path);
                 return <SavedImage key={src} path={path} src={src} />;
               })}</div>}
-              {pin ? <SkillPinView pin={pin} /> : <div className="txt" dir="auto">{item.text}</div>}
+              {pin ? <SkillPinView pin={pin} /> : parsed.text ? <div className="txt" dir="auto">{parsed.text}</div> : null}
             </>
           ) : (
             <div className="reask">

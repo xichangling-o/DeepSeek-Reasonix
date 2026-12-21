@@ -130,7 +130,7 @@ export function PlanFold({ plan, goal, goalStatus, goalRuntime, shown, running, 
                 {t("plan.strip.jump")}
               </button>
             )}
-            <button type="button" className="studio-todo-close" data-action="plan.collapse" aria-label={t("plan.strip.collapse")} title={t("plan.strip.collapse")}
+            <button type="button" className="iconbtn studio-todo-close" data-action="plan.collapse" aria-label={t("plan.strip.collapse")} title={t("plan.strip.collapse")}
               onClick={put}>
               <StudioIcon name="down" />
             </button>
@@ -148,9 +148,9 @@ export function PlanFold({ plan, goal, goalStatus, goalRuntime, shown, running, 
           {goalOnly && onGoal && goalStatus && goalStatus !== "complete" && (
             <div className="studio-todo-acts">
               {goalStatus === "running"
-                ? <button type="button" data-action="goal.pause" onClick={() => onGoal("pause")}>{t("plan.goal.pause")}</button>
-                : <button type="button" data-action="goal.resume" onClick={() => onGoal("resume")}>{t("plan.goal.resume")}</button>}
-              <button type="button" data-action="goal.clear" onClick={() => onGoal("clear")}>{t("plan.goal.end")}</button>
+                ? <button type="button" className="act" data-action="goal.pause" onClick={() => onGoal("pause")}>{t("plan.goal.pause")}</button>
+                : <button type="button" className="act" data-action="goal.resume" onClick={() => onGoal("resume")}>{t("plan.goal.resume")}</button>}
+              <button type="button" className="act" data-weak="" data-action="goal.clear" onClick={() => onGoal("clear")}>{t("plan.goal.end")}</button>
             </div>
           )}
           <PlanSteps steps={plan} state={moving ? "moving" : "still"} />

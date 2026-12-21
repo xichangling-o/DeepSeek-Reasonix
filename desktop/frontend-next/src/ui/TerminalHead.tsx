@@ -66,11 +66,11 @@ export function TerminalHead({ shell, dir, shells, onLoadShells, onShell, onClea
       {machine && <span className="term-host"><StudioIcon name="server" />{t("terminal.on_host", { host: machine })}</span>}
       <span className="term-dir" title={dir}>{dir}</span>
       <span className="term-grow" />
-      <button type="button" className="term-tool" data-action="terminal.clear" aria-label={t("terminal.clear")} title={t("terminal.clear")} onClick={onClear}><StudioIcon name="eraser" /></button>
-      <button type="button" className="term-tool" data-action="terminal.reconnect" aria-label={t("terminal.reconnect")} title={t("terminal.reconnect")} onClick={onReconnect}><StudioIcon name="refresh" /></button>
+      <button type="button" className="iconbtn term-tool" data-action="terminal.clear" aria-label={t("terminal.clear")} title={t("terminal.clear")} onClick={onClear}><StudioIcon name="eraser" /></button>
+      <button type="button" className="iconbtn term-tool" data-action="terminal.reconnect" aria-label={t("terminal.reconnect")} title={t("terminal.reconnect")} onClick={onReconnect}><StudioIcon name="refresh" /></button>
       <Drop label={t("terminal.more")}
         button={(toggle, open) => (
-          <button type="button" className="term-tool" data-action="terminal.more" aria-haspopup="menu" aria-expanded={open} aria-label={t("terminal.more")} title={t("terminal.more")} onClick={toggle}><StudioIcon name="more" /></button>
+          <button type="button" className="iconbtn term-tool" data-action="terminal.more" aria-haspopup="menu" aria-expanded={open} aria-label={t("terminal.more")} title={t("terminal.more")} onClick={toggle}><StudioIcon name="more" /></button>
         )}>
         {(close) => (
           <>

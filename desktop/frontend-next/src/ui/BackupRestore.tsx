@@ -37,7 +37,7 @@ function RestoreDialog({ title, onClose, footer, wide, children }: { title: stri
         onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
         <header>
           <h3>{title}</h3>
-          <button type="button" className="ns-x" data-action="layer.dismiss" aria-label={t("common.close")} title={t("common.close")} onClick={onClose}><StudioIcon name="close" /></button>
+          <button type="button" className="iconbtn ns-x" data-action="layer.dismiss" aria-label={t("common.close")} title={t("common.close")} onClick={onClose}><StudioIcon name="close" /></button>
         </header>
         <div className="bk-dlg-body">{children}</div>
         <footer>{footer}</footer>

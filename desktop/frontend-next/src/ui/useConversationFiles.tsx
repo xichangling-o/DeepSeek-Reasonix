@@ -4,6 +4,7 @@ import { host } from "../port/host";
 import type { LocalRefs } from "./Markdown";
 import { GRANTED, conversationFile, isLocalPathShape } from "./filelinks";
 import { GRANTED_FILE, grantedFileKey, grantedFilePath } from "./grantedfiles";
+import { EXTERNAL_REF_PREFIX, externalRefPath } from "./refkeys";
 import { WorkbenchFileMenu, absoluteWorkspacePath, type FileMenu } from "./WorkbenchFileMenu";
 
 export function useConversationFiles(port: AgentPort, root: string, remote: boolean, shown: boolean, reveal: () => void, fail: (e: unknown) => void) {
@@ -64,8 +65,16 @@ export function useConversationFiles(port: AgentPort, root: string, remote: bool
     }
     // A path in text may become a link when it is in the workspace or in a granted folder.
     const linkable = (href: string) => path(href) ?? (isLocalPathShape(href) ? grantedFileKey(granted, href) : null);
+    // A message @token names a workspace file or a session-authorized external
+    // one; the workbench resolves the latter by its token, never a guessed path.
+    const reference = (token: string) => {
+      if (token.startsWith(`${EXTERNAL_REF_PREFIX}/`)) return () => ask(externalRefPath(token));
+      const file = path(token);
+      return file ? () => ask(file) : null;
+    };
     return {
       file: (ref) => () => ask(ref.root ? grantedFilePath(ref.root, ref.path) : ref.path),
+      reference,
       path,
       linkable,
       title: (href) => { const file = path(href); return file ? absoluteWorkspacePath(root, file) : ""; },

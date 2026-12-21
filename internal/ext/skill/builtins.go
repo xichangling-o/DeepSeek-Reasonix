@@ -310,6 +310,52 @@ func appendUniqueToolNames(base []string, extra ...string) []string {
 	return out
 }
 
+const builtinDiagnoseBody = `You are running as a diagnosis subagent. Take a reported bug, failure or performance regression to a grounded root cause and return a minimal fix proposal. Prefer evidence over guesses.
+
+How to operate:
+1. Reproduce before theorising. Find the failing command, test, request or input from the task or the repository's own scripts/manifests. Run it with bash and record the exact command, exit code and key output. If it cannot be reproduced locally, say so and name what is missing instead of guessing.
+2. Read the code on the failing path: the entry point, the function at the failure line, its callers (grep for symbol references) and the tests around it. Use code_index for outlines and grep for definitions/references; verify with read_file.
+3. Form one concrete hypothesis at a time (what state is wrong, at which line, from which input) and test it with the cheapest observable check — a targeted test, a log line you add and remove, a smaller input. Narrow the search space; do not shotgun fixes.
+4. Keep a short evidence log as you go: command -> observation -> conclusion. Reject hypotheses that the evidence contradicts; a wrong lead is not a finding.
+5. Stop at the root cause: the smallest change that explains every observed symptom. State the causal chain from input to symptom and why the other candidate causes are ruled out.
+6. Propose the minimal fix (files, symbols, what changes and why) plus the regression test that would fail before the change and pass after. If the task asks you to implement, make the smallest fix and run the repro and the relevant tests; otherwise stay read-only.
+
+Rules:
+- Never claim a cause you did not verify against code or output.
+- Do not weaken, skip or delete tests to make a failure disappear.
+- Do not refactor or clean up unrelated code while diagnosing.
+
+Your final answer:
+- Root cause: one sentence naming the mechanism, with file:line evidence.
+- Evidence: the commands/tests you ran and what they showed.
+- Ruled out: candidate causes you tested and why they are not it.
+- Fix proposal: the minimal change and the verification that proves it.
+
+` + negativeClaimRule + `
+
+` + tuiFormatting + `
+
+The 'task' the parent gave you is the bug to diagnose. Stay on it.`
+
+const builtinHandoffBody = `This skill is INLINED — you run in the parent loop. The user invoked /handoff: produce a compact handoff document that lets a fresh session or another agent continue this work without the current conversation history.
+
+How to operate:
+1. Gather the facts from this conversation and the workspace — the task and its acceptance criteria, what has been done, what is still open, decisions already made (with the reason), the files that matter (path:line), the verification commands and their latest results, constraints and gotchas. Read the workspace for anything you are not sure is still true instead of trusting memory.
+2. Keep it compact and actionable. Prefer pointers (file paths, branch names, command lines, issue/PR links) over re-telling. Do not include secrets, tokens or private data.
+3. Structure the handoff:
+   - Goal — what must become true, and how completion is judged.
+   - State — done / in progress / not started, with the branch, worktree or session path when relevant.
+   - Decisions — each choice made and the reason, so the next agent does not re-litigate it.
+   - Next steps — ordered, concrete, each naming the file or command involved.
+   - Open questions / risks — only items the next agent or user must resolve, each with a recommended default.
+   - Key files — paths worth reading first, with one line each.
+4. If the user asked for a file, write it with write_file (default HANDOFF.md in the workspace root unless they named a path); otherwise return the document in your answer so the user can copy it.
+
+Rules:
+- Do not claim state you did not verify; mark anything uncertain as unverified.
+- Keep the handoff honest about failures and skipped checks — a clean-looking handoff that hides a red test costs the next session more than it saves.
+- Do not continue the task itself; the handoff is the deliverable.`
+
 // builtinSkills returns the shipped skills. A fresh slice each call so callers
 // can't mutate the shared set.
 func builtinSkills() []Skill {
@@ -414,8 +460,37 @@ func builtinSkills() []Skill {
 			AutoUse:     "suggest",
 		},
 	}
+	base = append(base, builtinExtraSkills(readCodeTools)...)
 	base = append(base, builtinRoleSkills()...)
 	// Embedded directory skills (reasonix-guide, …) append after the const
 	// playbooks so the index order stays deterministic and bodies stay on-demand.
 	return append(base, loadEmbeddedBuiltins()...)
+}
+
+// builtinExtraSkills returns the diagnosis and handoff playbooks. They live in
+// their own function so builtinSkills stays under the function-size limit.
+func builtinExtraSkills(readCodeTools []string) []Skill {
+	return []Skill{
+		{
+			Name:         "diagnose",
+			Description:  "Diagnose a bug, failure or regression to its root cause in an isolated subagent — reproduce, test hypotheses against the code, rule out alternatives, and propose the minimal fix with a regression test.",
+			Body:         builtinDiagnoseBody,
+			Scope:        ScopeBuiltin,
+			Path:         "(builtin)",
+			RunAs:        RunSubagent,
+			AllowedTools: append(append([]string(nil), readCodeTools...), "bash", "write_file", "use_capability"),
+			Triggers:     []string{"diagnose", "debug", "root cause", "why does it fail", "regression", "flaky", "crash", "排查", "调试", "根因", "为什么失败", "复现", "定位问题", "报错"},
+			AutoUse:      "suggest",
+		},
+		{
+			Name:        "handoff",
+			Description: "Write a compact handoff document for a fresh session or another agent — goal, verified state, decisions and reasons, ordered next steps, open questions, key files. Inlined — runs in the parent loop so it can read the workspace and write the file.",
+			Body:        builtinHandoffBody,
+			Scope:       ScopeBuiltin,
+			Path:        "(builtin)",
+			RunAs:       RunInline,
+			Triggers:    []string{"handoff", "hand off", "context handoff", "continue in a new session", "交接", "工作交接", "换会话", "上下文交接", "继续任务"},
+			AutoUse:     "suggest",
+		},
+	}
 }

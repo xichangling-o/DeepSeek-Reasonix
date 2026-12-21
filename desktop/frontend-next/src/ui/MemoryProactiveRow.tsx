@@ -30,7 +30,7 @@ export function MemoryProactiveRow({ port }: { port: AgentPort }) {
         <span>{t("memory.proactive_hint")}</span>
         {error && <span role="alert" className="memproactive-err">{error}</span>}
       </div>
-      <div className="memproactive-seg" role="radiogroup" aria-label={t("memory.proactive_title")}>
+      <div className="memproactive-seg seg" role="radiogroup" aria-label={t("memory.proactive_title")}>
         {MODES.map(([id, label]) => (
           <button key={id} type="button" role="radio" aria-checked={mode === id} data-on={mode === id ? "" : undefined} data-action="memory.proactive" data-target={id} onClick={() => pick(id)}>{t(label)}</button>
         ))}

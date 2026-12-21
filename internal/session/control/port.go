@@ -24,6 +24,7 @@ import (
 	"reasonix/internal/platform/gitstatus"
 	"reasonix/internal/runtime/agent"
 	"reasonix/internal/runtime/delegation"
+	"reasonix/internal/runtime/team"
 	"reasonix/internal/safety/evidence"
 	"reasonix/internal/state/agentpreset"
 	"reasonix/internal/state/checkpoint"
@@ -304,6 +305,7 @@ type RuntimeSettings interface {
 	ReadableExtraRoots() ([]string, error)
 	WorkspacePreviewInfo(context.Context, workspacefile.Ref) (workspacefile.Info, error)
 	WorkspacePreviewContent(context.Context, workspacefile.Ref) ([]byte, workspacefile.Info, error)
+	ExternalFolderRefLocation(tokenPath string) (root, rel, displayPath string, ok bool)
 	AddWorkspaceRoot(dir string) (string, error)
 	RemoveWorkspaceRoot(dir string) error
 	SandboxSettings() SandboxSettings
@@ -611,6 +613,7 @@ type TeamControl interface {
 	StartTeamRun(ctx context.Context, spec TeamRunSpec) error
 	RetryTeamTask(ctx context.Context, taskID string) error
 	TeamBoard() teamboard.Board
+	TeamTemplates() []team.Template
 	FoldBoardToGraph()
 }
 

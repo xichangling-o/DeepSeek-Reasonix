@@ -43,7 +43,7 @@ export function FeedbackWithdraw({ port, item, onDone, onStale }: { port: AgentP
       </p>
       <div className="fbk-withdraw-acts">
         <button type="button" className="btn sm" data-action="feedback.withdraw-cancel" data-target={item.receipt} disabled={busy} onClick={() => setAsking(false)}>{t("common.cancel")}</button>
-        <button type="button" className="btn sm danger" data-action="feedback.withdraw-confirm" data-target={item.receipt} disabled={busy} onClick={() => void withdraw()}>{t("feedback.withdraw")}</button>
+        <button type="button" className="btn sm" data-danger="" data-action="feedback.withdraw-confirm" data-target={item.receipt} disabled={busy} onClick={() => void withdraw()}>{t("feedback.withdraw")}</button>
       </div>
       {error && <p className="fbk-hint" role="alert">{error}</p>}
     </div>

@@ -12,7 +12,6 @@ package control
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"os"
@@ -48,6 +47,7 @@ import (
 	"reasonix/internal/runtime/promptrefine"
 	"reasonix/internal/runtime/recovery"
 	"reasonix/internal/runtime/taskmonitor"
+	"reasonix/internal/runtime/team"
 	"reasonix/internal/runtime/usecap"
 	"reasonix/internal/safety/evidence"
 	"reasonix/internal/safety/permission"
@@ -207,65 +207,17 @@ type Controller struct {
 	inbox inboxState
 	// peers is this controller's side of messages between sessions; nil-safe off.
 	peers *peerMail
+	// teamTemplates is the session's team template registry (built-in plus
+	// user/project templates); nil reads the built-in registry.
+	teamTemplates *team.Registry
+	// sessionHost is the optional frontend session graph (create/fork/send/
+	// wait/interrupt across panes); nil leaves the local fallbacks.
+	sessionHost tool.SessionHost
+	// offpeakDir is the user-level off-peak queue directory; empty disables
+	// the queue tools and the idle pump for this controller.
+	offpeakDir string
 	// settings counts the setting proposals of the current turn.
 	settings settingsState
-}
-
-type approvalReply struct {
-	allow   bool
-	session bool
-	persist bool // true = write "always allow" rule to config
-}
-
-type pendingApproval struct {
-	id           string
-	tool         string
-	subject      string
-	reason       string
-	rawInput     json.RawMessage
-	fresh        bool
-	requireHuman bool
-	autoDrain    bool
-	kind         string // tool | plan | recovery; empty = tool
-	recovery     *event.RecoveryApproval
-	reply        chan approvalReply
-}
-
-type plannerSessionResetter interface {
-	ResetPlannerSession()
-}
-
-// RuntimeStatus is the frontend-facing snapshot of foreground turn state. It is
-// intentionally more explicit than the legacy Running bool so UI code can
-// distinguish a cancellable foreground turn from pending prompts and background
-// jobs.
-type RuntimeStatus struct {
-	Running         bool
-	PendingPrompt   bool
-	BackgroundJobs  int
-	CancelRequested bool
-	Cancellable     bool
-}
-
-const (
-	ToolApprovalAsk     = "ask"
-	ToolApprovalAuto    = "auto"
-	ToolApprovalDontAsk = "dontAsk"
-	ToolApprovalYolo    = "yolo"
-)
-
-const (
-	memoryRememberTool = "remember"
-	memoryForgetTool   = "forget"
-)
-
-// RememberResult describes what happened when an approval rule was persisted.
-type RememberResult struct {
-	Rule      string
-	Path      string
-	Saved     bool
-	CoveredBy string
-	Err       error
 }
 
 type SessionRecoveryRequest struct {
@@ -330,7 +282,20 @@ type Options struct {
 	// Peers opens this session to messages from other sessions; zero is off.
 	Peers PeersOptions
 	// Settings, when set, is bound to this controller so the setting tool can reach it.
-	Settings      *tool.SettingsLink
+	Settings *tool.SettingsLink
+	// ScheduleLink, when set, is bound to this controller so the model-facing
+	// schedule tools reach the same schedule surface the frontends drive.
+	ScheduleLink *tool.ScheduleLink
+	// SessionLink, when set, is bound to this controller so the model-facing
+	// session tools reach the session host the frontend installs.
+	SessionLink *tool.SessionLink
+	// OffPeakLink, when set, is bound to this controller so the off-peak queue
+	// tools reach the local queue store. OffPeakDir is that store's directory.
+	OffPeakLink *tool.OffPeakLink
+	OffPeakDir  string
+	// TeamTemplates is the session's team template registry (built-in plus the
+	// user's and project's custom templates). Nil reads the built-in registry.
+	TeamTemplates *team.Registry
 	Host          *plugin.Host
 	Commands      []command.Command
 	Skills        []skill.Skill
@@ -485,6 +450,8 @@ func New(opts Options) *Controller {
 		externalFolders:    externalFolders{toolRefs: opts.ExternalFolderToolRefs},
 		providerResolver:   opts.ProviderResolver,
 		runtimeGeneration:  opts.RuntimeGeneration,
+		teamTemplates:      opts.TeamTemplates,
+		offpeakDir:         opts.OffPeakDir,
 	}
 	if c.executor != nil {
 		c.bindProjectionSeer(c.deliveredNewest, c.deliveredSees)
@@ -492,6 +459,7 @@ func New(opts Options) *Controller {
 	c.policy.RepoPrograms = c.repoPrograms
 	c.approval.onGrantChange = func() { go c.persistSessionGrants() }
 	c.restoreSessionGrants(opts.SessionPath)
+	c.restoreSessionExternalRefs(opts.SessionPath)
 	c.adoptSessionResources(opts)
 	c.publishPerProjectContext(opts)
 	if opts.Extensions != nil {
@@ -508,6 +476,15 @@ func New(opts Options) *Controller {
 	c.rebindInbox()
 	c.startPeers()
 	c.startSettings(opts.Settings)
+	if opts.ScheduleLink != nil {
+		opts.ScheduleLink.Bind(c)
+	}
+	if opts.SessionLink != nil {
+		opts.SessionLink.Bind(c)
+	}
+	if opts.OffPeakLink != nil {
+		opts.OffPeakLink.Bind(c)
+	}
 	// Observe Steer / unapplied-steer for durable inbox state transitions.
 	// Must wrap both the controller sink and the executor sink: agent.Steer
 	// emits on the executor path, TurnDone on the controller path.

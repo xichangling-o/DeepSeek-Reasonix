@@ -96,8 +96,8 @@ export const SessionMenu = forwardRef<HTMLDivElement, SessionMenuProps>(function
         </button>
         <div className="session-pop-export" role="group" aria-label={t("session.export_session")}>
           <StudioIcon name="download" /><span>{t("session.export_session")}</span>
-          <button role="menuitem" aria-label={`${t("session.export_session")} · Markdown`} data-action="session.export" data-value="md" data-target={target} disabled={exporting} onClick={() => onExport("md")}>Markdown</button>
-          <button role="menuitem" aria-label={`${t("session.export_session")} · JSON`} data-action="session.export" data-value="json" data-target={target} disabled={exporting} onClick={() => onExport("json")}>JSON</button>
+          <button className="act" data-weak="" role="menuitem" aria-label={`${t("session.export_session")} · Markdown`} data-action="session.export" data-value="md" data-target={target} disabled={exporting} onClick={() => onExport("md")}>Markdown</button>
+          <button className="act" data-weak="" role="menuitem" aria-label={`${t("session.export_session")} · JSON`} data-action="session.export" data-value="json" data-target={target} disabled={exporting} onClick={() => onExport("json")}>JSON</button>
         </div>
       </div>
       <div className="session-pop-divider" />

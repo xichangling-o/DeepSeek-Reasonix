@@ -67,11 +67,11 @@ export function JobOutputView({ job, read, onClose, onCancel }: { job: JobEntry;
           <span className="rt">{ended ? t(ended) : t("common.running")}</span>
           {out && out.text && <CopyButton text={out.text} iconOnly label={t("panels.copy_output")} />}
           {onCancel && !gone && !ended && (
-            <button type="button" className="agent-tx-x" data-action="job.cancel" data-target={job.id} aria-label={t("panels.stop_this_task")} title={t("panels.stop_this_task")} onClick={() => void onCancel(job.id)}>
+            <button type="button" className="iconbtn agent-tx-x" data-size="sm" data-action="job.cancel" data-target={job.id} aria-label={t("panels.stop_this_task")} title={t("panels.stop_this_task")} onClick={() => void onCancel(job.id)}>
               <StudioIcon name="stop" />
             </button>
           )}
-          <button type="button" className="agent-tx-x" data-action="job.close" aria-label={t("common.close")} onClick={onClose}>
+          <button type="button" className="iconbtn agent-tx-x" data-size="sm" data-action="job.close" aria-label={t("common.close")} onClick={onClose}>
             <StudioIcon name="close" />
           </button>
         </div>

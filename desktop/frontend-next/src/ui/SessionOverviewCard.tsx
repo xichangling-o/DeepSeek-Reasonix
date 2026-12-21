@@ -103,7 +103,7 @@ export function SessionOverviewCard({ usage, quote, hideAmounts, onContext, clas
           )}
           <footer className="studio-overview-foot">
             <span title={t("session.sum_of_the_turns_that")}>{t("session.work_time")} {clock(usage.workMs)}</span>
-            {onContext && <button type="button" data-action="metrics.details" data-value="context-from-overview" onClick={onContext}>{t("common.context_details")}</button>}
+            {onContext && <button type="button" className="lnk" data-action="metrics.details" data-value="context-from-overview" onClick={onContext}>{t("common.context_details")}</button>}
           </footer>
         </>
       )}

@@ -102,6 +102,8 @@ export interface WorkspaceFile {
 export interface FileRef {
   path: string;
   root?: string;
+  /** A session-authorized external @reference token; the kernel resolves it. */
+  token?: string;
 }
 
 export interface PreviewInfo {
@@ -113,7 +115,9 @@ export interface PreviewInfo {
   readOnly: boolean;
 }
 
-export interface DeliveredFile extends FileRef {
+export interface DeliveredFile {
+  path: string;
+  root?: string;
   description?: string;
 }
 

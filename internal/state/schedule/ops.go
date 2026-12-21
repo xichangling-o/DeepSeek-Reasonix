@@ -213,3 +213,93 @@ func (s *Store) SetPausedAll(ctx context.Context, paused bool) error {
 		return nil
 	})
 }
+
+// UpdateRequest changes the person-editable fields of an existing schedule.
+// Nil fields keep their current value; the trigger, prompt, label and model
+// are validated exactly as a create is, and the confirmation digest is
+// recomputed so what the person approved is what runs.
+type UpdateRequest struct {
+	Label       *string
+	Trigger     *Trigger
+	Prompt      *string
+	Model       *Model
+	ConfirmedBy string
+	Via         string
+}
+
+// Update rewrites an existing schedule's editable fields. It refuses a
+// schedule that has expired (renew or create a new one instead) and any
+// mutation that is not a human confirmation.
+func (s *Store) Update(ctx context.Context, p Policy, id string, req UpdateRequest) (Schedule, error) {
+	var out Schedule
+	err := s.update(ctx, func(m *Manifest) error {
+		i := slices.IndexFunc(m.Schedules, func(sc Schedule) bool { return sc.ID == id })
+		if i < 0 {
+			return ErrNotFound
+		}
+		if req.ConfirmedBy != ConfirmedByHuman {
+			return ErrNotHuman
+		}
+		sc := m.Schedules[i]
+		if sc.Status == StatusExpired {
+			return ErrExpired
+		}
+		now := s.clock()
+		if req.Label != nil {
+			sc.Label = strings.TrimSpace(*req.Label)
+		}
+		if req.Prompt != nil {
+			sc.Prompt = strings.TrimSpace(*req.Prompt)
+		}
+		if req.Model != nil {
+			sc.Model = *req.Model
+		}
+		if req.Trigger != nil {
+			tr := *req.Trigger
+			tr.At, tr.Anchor = tr.At.UTC().Truncate(time.Second), tr.Anchor.UTC().Truncate(time.Second)
+			if err := tr.validate(p, now); err != nil {
+				return err
+			}
+			if tr.Kind == TriggerEvery {
+				tr.Anchor = now
+			} else {
+				tr.Anchor = time.Time{}
+			}
+			sc.Trigger = tr
+		}
+		if err := checkUpdatedContent(sc); err != nil {
+			return err
+		}
+		sc.UpdatedAt = now
+		sc.Confirmed = Confirmation{At: now, By: ConfirmedByHuman, Via: req.Via, Digest: Digest(sc)}
+		m.Schedules[i] = sc
+		out = sc
+		return nil
+	})
+	return out, err
+}
+
+func checkUpdatedContent(sc Schedule) error {
+	switch {
+	case strings.TrimSpace(sc.Prompt) == "" || len(sc.Prompt) > MaxPromptBytes:
+		return fmt.Errorf("%w: prompt must be 1..%d bytes", ErrInvalid, MaxPromptBytes)
+	case utf8.RuneCountInString(sc.Label) > MaxLabelRunes:
+		return fmt.Errorf("%w: label exceeds %d runes", ErrInvalid, MaxLabelRunes)
+	case sc.Model.Provider == "" || sc.Model.Model == "":
+		return fmt.Errorf("%w: model must be pinned", ErrInvalid)
+	}
+	return nil
+}
+
+// Get returns one schedule by id.
+func (s *Store) Get(ctx context.Context, id string) (Schedule, error) {
+	m, _, err := s.Snapshot(ctx)
+	if err != nil {
+		return Schedule{}, err
+	}
+	sc := m.schedule(id)
+	if sc == nil {
+		return Schedule{}, ErrNotFound
+	}
+	return *sc, nil
+}

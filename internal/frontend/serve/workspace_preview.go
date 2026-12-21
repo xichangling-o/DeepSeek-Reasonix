@@ -8,7 +8,11 @@ import (
 )
 
 func previewRef(r *http.Request) workspacefile.Ref {
-	return workspacefile.Ref{Path: r.URL.Query().Get("path"), Root: r.URL.Query().Get("root")}
+	return workspacefile.Ref{
+		Path:  r.URL.Query().Get("path"),
+		Root:  r.URL.Query().Get("root"),
+		Token: r.URL.Query().Get("token"),
+	}
 }
 
 func (s *Server) workspacePreviewRoutes(mux *http.ServeMux) {

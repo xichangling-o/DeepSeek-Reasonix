@@ -186,7 +186,7 @@ export function PaneTabs({ tabs, active, showRoot, onFocus, onClose, onRename }:
           {rt.host && <span className="ptab-host"><StudioIcon name="server" />{rt.host}</span>}
           <PeerThreadMark path={rt.sessionPath} />
           <button
-            className="ptab-x"
+            className="iconbtn ptab-x" data-size="xs" data-danger=""
             data-action="pane.close"
             data-value="one"
             title={t("app.close_this_pane")}
@@ -236,8 +236,8 @@ export function PaneTabs({ tabs, active, showRoot, onFocus, onClose, onRename }:
                 t("app.closing_stops_it")}
           </span>
           <div className="a">
-            <button onClick={cancel}>{t("common.cancel")}</button>
-            <button data-danger="" data-action="pane.close" data-value={confirm.kind} autoFocus onClick={commit}>
+            <button className="btn sm" data-weak="" onClick={cancel}>{t("common.cancel")}</button>
+            <button className="btn sm" data-danger="" data-action="pane.close" data-value={confirm.kind} autoFocus onClick={commit}>
               {t("common.close")}
             </button>
           </div>

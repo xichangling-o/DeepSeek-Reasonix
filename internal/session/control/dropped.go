@@ -50,10 +50,12 @@ func (c *Controller) registerExternalRef(abs string) (token, displayPath string,
 	rootToken := externalFolderRefToken(root)
 	if name == "" {
 		c.externalFolders.register(rootToken, root)
+		c.persistSessionExternalRefs()
 		return rootToken, filepath.ToSlash(abs), nil
 	}
 	token = rootToken + "/" + name
 	c.externalFolders.register(token, abs)
+	c.persistSessionExternalRefs()
 	return EscapeRefPath(token), filepath.ToSlash(abs), nil
 }
 

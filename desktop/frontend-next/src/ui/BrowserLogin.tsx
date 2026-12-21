@@ -49,7 +49,7 @@ function LoginCard({ ask, onAnswer }: { ask: Ask; onAnswer: (username: string, p
       <div className="blogin">
         <div className="blogin-head">
           <b id="blogin-t">{ask.proxy ? t("workbench.the_proxy_host_asks_you", { host: where }) : t("workbench.host_asks_you_to_sign", { host: where })}</b>
-          <button type="button" className="blogin-x" data-action="browser.login" data-value="cancel" aria-label={t("common.close")} title={t("common.close")}
+          <button type="button" className="iconbtn blogin-x" data-action="browser.login" data-value="cancel" aria-label={t("common.close")} title={t("common.close")}
             onClick={() => onAnswer("", "")}>
             <StudioIcon name="close" />
           </button>

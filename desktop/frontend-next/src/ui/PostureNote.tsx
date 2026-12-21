@@ -57,8 +57,8 @@ export function PostureNote({ port, status, onChanged }: {
       <div className="rtbar posturenote" data-kind="trust" role="group" aria-label={t("composer.trust_this_folder")}>
         <StudioIcon name="shield" />
         <span className="t" title={refused || t("composer.once_trusted_edits_and_commands")}>{refused || t("composer.trust_this_folder_2")}</span>
-        <button data-action="workspace.trust" data-value="trusted" disabled={busy} onClick={() => act(() => port.decideWorkspaceTrust("trusted"))}>{t("common.trust_this_folder")}</button>
-        <button data-action="workspace.trust" data-value="declined" disabled={busy} onClick={() => act(() => port.decideWorkspaceTrust("declined"))}>{t("composer.not_now")}</button>
+        <button className="act" data-action="workspace.trust" data-value="trusted" disabled={busy} onClick={() => act(() => port.decideWorkspaceTrust("trusted"))}>{t("common.trust_this_folder")}</button>
+        <button className="act" data-weak="" data-action="workspace.trust" data-value="declined" disabled={busy} onClick={() => act(() => port.decideWorkspaceTrust("declined"))}>{t("composer.not_now")}</button>
       </div>
     );
   }
@@ -66,8 +66,8 @@ export function PostureNote({ port, status, onChanged }: {
     <div className="rtbar posturenote" data-kind="unconfined" data-lvl="warn" role="status">
       <StudioIcon name="info" />
       <span className="t" title={refused || t("composer.no_os_sandbox_is_in")}>{refused || t("composer.no_sandbox_ask_first")}</span>
-      <button data-action="tool-approval.mode" data-value="auto" disabled={busy} onClick={() => act(() => port.setApprovalMode("auto"))}>{t("composer.auto_approve")}</button>
-      <button data-action="posture-note.dismiss" onClick={() => { markUnconfinedSeen(); setHidden(true); }}>{t("common.got_it")}</button>
+      <button className="act" data-action="tool-approval.mode" data-value="auto" disabled={busy} onClick={() => act(() => port.setApprovalMode("auto"))}>{t("composer.auto_approve")}</button>
+      <button className="act" data-weak="" data-action="posture-note.dismiss" onClick={() => { markUnconfinedSeen(); setHidden(true); }}>{t("common.got_it")}</button>
     </div>
   );
 }

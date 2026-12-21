@@ -71,7 +71,7 @@ export function AgentRunView({ port, run, shown, onShowCall }: { port: AgentPort
         <span className="who">{run.name}</span>
         {info?.model && <span className="model">{info.model}</span>}
         {info?.state === "running" && call && port.stopToolCall ? (
-          <button type="button" className="agentrun-stop" data-action="agent.stop" onClick={() => void port.stopToolCall(call).catch(() => {})}>{t("subagent.tab.stop")}</button>
+          <button type="button" className="btn sm agentrun-stop" data-danger="" data-action="agent.stop" onClick={() => void port.stopToolCall(call).catch(() => {})}>{t("subagent.tab.stop")}</button>
         ) : status && <span className="rt">{status}</span>}
       </div>
       {task && (
@@ -89,7 +89,7 @@ export function AgentRunView({ port, run, shown, onShowCall }: { port: AgentPort
       {info && (
         <p className="agentrun-note">
           {t("subagent.tab.read_only")}
-          {call && onShowCall && <button type="button" data-action="agent.show-call" onClick={() => onShowCall(call)}>{t("subagent.tab.back")}</button>}
+          {call && onShowCall && <button type="button" className="lnk" data-action="agent.show-call" onClick={() => onShowCall(call)}>{t("subagent.tab.back")}</button>}
         </p>
       )}
     </div>

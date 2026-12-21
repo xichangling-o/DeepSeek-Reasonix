@@ -473,7 +473,7 @@ func (*UseCapabilityTool) Schema() json.RawMessage {
 			"action":{"type":"string","description":"search | list | inspect | call | decline"},
 			"query":{"type":"string","description":"Natural-language search goal"},
 			"limit":{"type":"integer","minimum":1,"maximum":20,"description":"Result limit; default 5"},
-			"capability_id":{"type":"string","description":"Stable ID required by inspect, call, and decline"},
+			"capability_id":{"type":"string","description":"Stable ID required by inspect, call, decline, and schema; schema returns just that capability's input JSON schema"},
 			"arguments":{"type":"object","description":"Target arguments for call"},
 			"reason":{"type":"string","description":"Non-empty decline reason"}
 		},
@@ -512,41 +512,8 @@ func (t *UseCapabilityTool) ResolveCall(ctx context.Context, args json.RawMessag
 		return resolved, nil
 	}
 	switch action {
-	case ActionSearch:
-		out, err := t.searchCapabilities(p.Query, p.Limit)
-		if err != nil {
-			if t.audit != nil {
-				t.audit.RecordMCPProxy(true, false, true)
-			}
-			return tool.ResolvedCall{}, err
-		}
-		if t.audit != nil {
-			t.audit.RecordMCPProxy(true, false, false)
-		}
-		base.SkipExecute = true
-		base.Result = out
-		base.ReadOnly = true
-		return base, nil
-	case ActionList:
-		out, err := t.listCapabilities()
-		if err != nil {
-			if t.audit != nil {
-				t.audit.RecordMCPProxy(true, false, true)
-			}
-			return tool.ResolvedCall{}, err
-		}
-		if t.audit != nil {
-			t.audit.RecordMCPProxy(true, false, false)
-		}
-		base.SkipExecute = true
-		base.Result = out
-		base.ReadOnly = true
-		return base, nil
-	case ActionInspect:
-		if id == "" {
-			return tool.ResolvedCall{}, fmt.Errorf("capability_id is required for action=inspect%s", misplacedArgumentHint(p.Arguments, "capability_id"))
-		}
-		out, err := t.inspect(ctx, id)
+	case ActionSearch, ActionList, ActionInspect, ActionSchema:
+		out, err := t.catalogRead(ctx, action, id, p.Query, p.Limit, p.Arguments)
 		if err != nil {
 			if t.audit != nil {
 				t.audit.RecordMCPProxy(true, false, true)
@@ -596,7 +563,7 @@ func (t *UseCapabilityTool) ResolveCall(ctx context.Context, args json.RawMessag
 		}
 		return t.resolveCall(ctx, id, p.Arguments, base)
 	default:
-		return tool.ResolvedCall{}, fmt.Errorf("unknown action %q; use search, list, inspect, call, or decline", p.Action)
+		return tool.ResolvedCall{}, fmt.Errorf("unknown action %q; use search, list, inspect, schema, call, or decline", p.Action)
 	}
 }
 
@@ -657,142 +624,6 @@ func (t *UseCapabilityTool) Execute(ctx context.Context, args json.RawMessage) (
 		t.ledger.MarkSucceeded(resolved.CapabilityID)
 	}
 	return out, nil
-}
-
-func (t *UseCapabilityTool) inspect(ctx context.Context, id string) (string, error) {
-	cat := t.currentCatalog()
-	if e, ok := cat.Lookup(id); ok {
-		info := map[string]any{
-			"id":          e.ID,
-			"kind":        e.Kind,
-			"name":        e.Name,
-			"description": e.Description,
-			"status":      e.Status,
-			"read_only":   e.ReadOnly,
-			"auto_use":    e.AutoUse,
-			"requires":    e.Requires,
-			"profiles":    e.Profiles,
-			"tool_name":   e.ToolName,
-			"auto_start":  e.AutoStart,
-		}
-		if len(e.Aliases) > 0 {
-			info["aliases"] = e.Aliases
-		}
-		// A registry tool answers with its own schema. Without it the model is
-		// left guessing argument names for a tool the provider schema hides.
-		if e.Kind == capability.KindTool && t.registry != nil {
-			if tl, ok := t.registry.Get(e.ToolName); ok {
-				info["input_schema"] = json.RawMessage(tl.Schema())
-			}
-		}
-		b, _ := json.MarshalIndent(info, "", "  ")
-		// For MCP entries, list tools without side effects: live tools when the
-		// server is already connected, cached schema otherwise. Inspect runs
-		// during call resolution — before permission and hook gates — so it must
-		// never start a subprocess or open a network connection.
-		if e.Kind == capability.KindMCPServer || e.Kind == capability.KindMCPTool {
-			server := e.Source
-			if server == "" {
-				server = e.ConnectName
-			}
-			toolFilter := ""
-			if e.Kind == capability.KindMCPTool {
-				parsedServer, raw, err := parseMCPCapabilityID(e.ID)
-				if err != nil {
-					return string(b), nil
-				}
-				if server == "" {
-					server = parsedServer
-				} else if parsedServer != server {
-					return string(b), nil
-				}
-				toolFilter = raw
-			}
-			if server != "" {
-				if !t.serverEnabled(server) {
-					return string(b) + "\n\nServer is disabled in this session.", nil
-				}
-				if t.host != nil && t.host.HasClient(server) {
-					// serverTools refreshes the snapshot too: inspecting a
-					// server another tab connected restores tool routing here.
-					tools, err := t.serverTools(ctx, server)
-					if err != nil {
-						return string(b) + "\n\nTool listing failed: " + err.Error(), nil
-					}
-					return string(b) + "\n\nTools:\n" + inspectToolListJSON(server, filterInspectTools(tools, toolFilter)), nil
-				}
-				if spec, ok := t.specFor(server); ok {
-					if cs, ok := plugin.LoadCachedSchemaForSpec(spec); ok && len(cs.Tools) > 0 {
-						var list []inspectToolInfo
-						for _, ct := range cs.Tools {
-							if toolFilter != "" && ct.Name != toolFilter {
-								continue
-							}
-							list = append(list, inspectToolInfo{
-								ID:          "mcp-tool:" + server + "/" + ct.Name,
-								Name:        plugin.ModelToolName(server, ct.Name),
-								Description: ct.Description,
-								ReadOnly:    ct.ReadOnly,
-								Schema:      ct.Schema,
-							})
-						}
-						extra, _ := json.MarshalIndent(list, "", "  ")
-						return string(b) + "\n\nTools (from cached schema; server not started):\n" + string(extra), nil
-					}
-					return string(b) + "\n\nServer not connected and no cached tool schema; call use_capability(action=\"call\", capability_id=\"mcp-server:" + server + "\") to connect (after approval) and list its tools.", nil
-				}
-			}
-		}
-		return string(b), nil
-	}
-	return "", fmt.Errorf("unknown capability_id %q", id)
-}
-
-// filterInspectTools narrows concrete mcp-tool inspection to that exact tool.
-// Server inspection intentionally keeps the full directory. This prevents a
-// restricted sub-agent allowed one tool from discovering sibling tool schemas
-// through action=inspect on its allowed capability ID.
-func filterInspectTools(tools []tool.Tool, raw string) []tool.Tool {
-	if raw == "" {
-		return tools
-	}
-	filtered := make([]tool.Tool, 0, 1)
-	for _, tl := range tools {
-		if m, ok := tl.(tool.MCPMetadata); ok && m.MCPRawToolName() == raw {
-			filtered = append(filtered, tl)
-			break
-		}
-	}
-	return filtered
-}
-
-type inspectToolInfo struct {
-	ID          string          `json:"id"`
-	Name        string          `json:"name"`
-	Description string          `json:"description"`
-	ReadOnly    bool            `json:"read_only"`
-	Schema      json.RawMessage `json:"input_schema,omitempty"`
-}
-
-// inspectToolListJSON renders a server's live tools as the capability-id
-// directory shared by inspect and the first-discovery connect result.
-func inspectToolListJSON(server string, tools []tool.Tool) string {
-	var list []inspectToolInfo
-	for _, tl := range tools {
-		raw := ""
-		if m, ok := tl.(tool.MCPMetadata); ok {
-			raw = m.MCPRawToolName()
-		}
-		list = append(list, inspectToolInfo{
-			ID:          "mcp-tool:" + server + "/" + raw,
-			Name:        tl.Name(),
-			Description: tl.Description(),
-			ReadOnly:    tl.ReadOnly(),
-			Schema:      tl.Schema(),
-		})
-	}
-	extra, _ := json.MarshalIndent(list, "", "  ")
-	return string(extra)
 }
 
 func (t *UseCapabilityTool) resolveCall(ctx context.Context, id string, args json.RawMessage, base tool.ResolvedCall) (tool.ResolvedCall, error) {

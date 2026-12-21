@@ -39,8 +39,6 @@
 }
 .session-rename-dialog .session-rename-auto { margin-right: auto; }
 .session-rename-dialog .session-rename-save { border-color: var(--text); background: var(--text); color: var(--surface); }
-.session-rename-dialog .session-rename-close { display: grid; place-items: center; min-height: 28px; width: 28px; padding: 0; border: 0; background: transparent; }
-.session-rename-dialog .session-rename-close svg { width: 16px; height: 16px; }
 .session-rename-dialog .session-rename-error { margin: 12px 0 0; color: var(--err); }
 .session-rename-dialog button:disabled { opacity: .5; cursor: default; }
 .session-rename-dialog :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

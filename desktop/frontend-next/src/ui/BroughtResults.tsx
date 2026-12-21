@@ -28,7 +28,7 @@ export function BroughtResults({ items, ids, onDismiss, takeovers, onExtInvoke, 
         <div className="brought-item" key={it.tool.id}>
           <div className="brought-bar">
             <span>{t("chat.brought_to_the_end")}</span>
-            <button type="button" className="brought-close" data-action="tool.unbring" aria-label={t("common.remove")} title={t("common.remove")} onClick={() => onDismiss(it.tool.id!)}>
+            <button type="button" className="iconbtn brought-close" data-size="sm" data-action="tool.unbring" aria-label={t("common.remove")} title={t("common.remove")} onClick={() => onDismiss(it.tool.id!)}>
               <StudioIcon name="close" />
             </button>
           </div>

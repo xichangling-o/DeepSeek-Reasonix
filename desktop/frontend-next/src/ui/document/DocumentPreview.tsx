@@ -65,7 +65,7 @@ export default function DocumentPreview({ port, path, shown, refresh, onOpenExte
   else if (info && info.size > info.limit) {
     body = (
       <WorkbenchState icon="layers" title={t("workbench.file_too_large_to_preview")} detail={t("workbench.size_preview_limit", { size: bytes(info.size), limit: bytes(info.limit) })} alert>
-        {onOpenExternal && <button type="button" data-action="workbench.open-file" data-target={path} onClick={onOpenExternal}>{t("chat.open_in_system_application")}</button>}
+        {onOpenExternal && <button type="button" className="act" data-action="workbench.open-file" data-target={path} onClick={onOpenExternal}>{t("chat.open_in_system_application")}</button>}
       </WorkbenchState>
     );
   }

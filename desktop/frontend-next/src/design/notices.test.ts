@@ -15,11 +15,10 @@ describe("the notice strip follows the board", () => {
     expect(strip).toMatch(/background:\s*var\(--float\)/);
   });
 
-  it("draws its actions as 24px ghost pills, not underlined text", () => {
-    const button = rule(".errbar:not([data-cause]) > button");
-    expect(button).toMatch(/height:\s*24px/);
-    expect(button).toMatch(/border-radius:\s*var\(--r-pill\)/);
-    expect(button).toMatch(/text-decoration:\s*none/);
+  it("hands every action to the shared button classes instead of drawing its own", () => {
+    expect(rule(".errbar:not([data-cause]) > :is(.act, .btn)")).toMatch(/margin:\s*-4px 0/);
+    expect(rule(".rtbar:not([data-kind]) > :is(.act, .btn)")).toMatch(/margin:\s*-4px 0/);
+    expect(css).not.toMatch(/>\s*button\b/);
   });
 
   it("stacks above the composer, right-aligned, and keeps the newest three", () => {
@@ -31,17 +30,18 @@ describe("the notice strip follows the board", () => {
     expect(rule(".compose > .composenotes > *")).toMatch(/transition:/);
   });
 
-  it("gives the toast row the board's card, its three action levels and the update's primary button", () => {
+  it("gives the toast row the board's card and leaves its actions to the shared treats", () => {
     expect(rule(".toast")).toMatch(/width:\s*380px/);
     expect(rule(".toast")).toMatch(/background:\s*var\(--float\)/);
-    expect(rule(".toast-actions .act")).toMatch(/height:\s*32px/);
-    expect(rule(".toast-actions .act.ghost")).toMatch(/height:\s*24px/);
-    expect(rule(".toast-actions .act[data-primary]")).toMatch(/background:\s*var\(--accent\)/);
+    expect(rule(".toast-actions")).toMatch(/gap:\s*6px/);
+    expect(css).not.toMatch(/\.toast-actions \.act\s*\{/);
   });
 
   it("draws the leave dialog at 380 with its footer rule, and the settings placeholder at 440", () => {
     expect(rule(".preset-confirm")).toMatch(/width:\s*380px/);
     expect(rule(".preset-confirm .preset-confirm-actions")).toMatch(/border-top:\s*1px solid var\(--hair\)/);
+    expect(css).not.toMatch(/\.preset-confirm-actions \.btn\s*\{/);
     expect(rule(".prefs-sheet.gone")).toMatch(/width:\s*440px/);
+    expect(css).not.toMatch(/\.gone-acts \.btn\s*\{/);
   });
 });

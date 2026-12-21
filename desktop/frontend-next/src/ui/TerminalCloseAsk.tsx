@@ -11,8 +11,8 @@ export function TerminalCloseAsk({ anchor, onConfirm, onCancel }: { anchor: HTML
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }}>
       <p>{t("terminal.close_a_running_one")}</p>
       <div>
-        <button type="button" autoFocus data-action="terminal.close-confirm" onClick={onConfirm}>{t("terminal.close_and_end")}</button>
-        <button type="button" data-action="terminal.close-cancel" onClick={onCancel}>{t("common.cancel")}</button>
+        <button type="button" className="btn sm" data-danger="" autoFocus data-action="terminal.close-confirm" onClick={onConfirm}>{t("terminal.close_and_end")}</button>
+        <button type="button" className="btn sm" data-weak="" data-action="terminal.close-cancel" onClick={onCancel}>{t("common.cancel")}</button>
       </div>
     </div>,
     document.body,

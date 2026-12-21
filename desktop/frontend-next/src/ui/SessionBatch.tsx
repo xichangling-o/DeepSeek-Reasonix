@@ -89,19 +89,19 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
     <div className="session-batch" aria-busy={pending}>
       <div className="session-batch-head">
         <span role="status">{t("session.n_sessions_selected", { n: selected.length })}</span>
-        <button ref={doneButton} data-action="session.selection" data-value="end" disabled={pending} onClick={() => { cancel(); onSelect(null); }}>{t("session.done_selecting")}</button>
+        <button ref={doneButton} className="act" data-weak="" data-action="session.selection" data-value="end" disabled={pending} onClick={() => { cancel(); onSelect(null); }}>{t("session.done_selecting")}</button>
       </div>
       <div className="session-batch-actions">
-        <button data-action="session.selection" data-value={all ? "clear" : "all"} disabled={phase !== "idle" || displayed.length === 0}
+        <button className="act" data-action="session.selection" data-value={all ? "clear" : "all"} disabled={phase !== "idle" || displayed.length === 0}
           aria-label={t(all ? "session.deselect_displayed_sessions" : "session.select_all_displayed_sessions")}
           onClick={() => {
             const next = new Set(selection);
             for (const row of displayed) { if (all) next.delete(row.path); else next.add(row.path); }
             onSelect(next);
           }}>{t(all ? "session.deselect_all" : "session.select_visible")}</button>
-        <button data-action="session.batch-archive" data-value={restore ? "restore" : "archive"} disabled={blocked || phase === "confirm"}
+        <button className="act" data-action="session.batch-archive" data-value={restore ? "restore" : "archive"} disabled={blocked || phase === "confirm"}
           aria-label={t(restore ? "session.unarchive_selected_sessions" : "session.archive_selected_sessions")} onClick={() => void run(restore ? "restore" : "archive")}>{t(restore ? "common.unarchive" : "common.archived_2")}</button>
-        <button ref={deleteButton} data-action="session.batch-delete" disabled={blocked || phase === "confirm"} aria-label={t("session.delete_selected_sessions")}
+        <button ref={deleteButton} className="act" data-danger="" data-action="session.batch-delete" disabled={blocked || phase === "confirm"} aria-label={t("session.delete_selected_sessions")}
           onClick={() => { setPhase("confirm"); onBusy(true); }}>{t("common.delete")}</button>
       </div>
       {running && <p>{t("session.selected_sessions_are_running_stop")}</p>}
@@ -115,8 +115,8 @@ export function SessionBatch({ hub, selection, selected, displayed, onSelect, on
             <span className="h">{t("common.deletes_it_together_with_its")}</span>
           </div>
           <div className="wsconfirm-a">
-            <button autoFocus data-action="layer.dismiss" onClick={cancel}>{t("common.cancel")}</button>
-            <button data-action="session.batch-delete" data-danger="" disabled={blocked} onClick={() => void run("delete")}>{t("common.delete")}</button>
+            <button className="btn sm" data-weak="" autoFocus data-action="layer.dismiss" onClick={cancel}>{t("common.cancel")}</button>
+            <button className="btn sm" data-action="session.batch-delete" data-danger="" disabled={blocked} onClick={() => void run("delete")}>{t("common.delete")}</button>
           </div>
         </div>
       )}

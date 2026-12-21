@@ -4,6 +4,27 @@
   color: var(--text); font: var(--w-reg) var(--fs-lead)/1.6 var(--ui);
 }
 
+/* A user turn's @references read as the documents themselves — the same file
+   card the composer shows before sending — never as the opaque kernel token. */
+.flow .user-refs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0 0 6px auto; max-width: 100%; }
+.flow .user-ref {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 40px; max-width: min(260px, 100%);
+  padding: 4px 10px 4px 5px; border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--control-edge));
+  border-radius: var(--r-sm); background: color-mix(in srgb, var(--accent) 4%, var(--raised));
+  color: var(--text); font: inherit; text-align: start;
+}
+.flow button.user-ref { cursor: pointer; }
+.flow button.user-ref:hover { border-color: color-mix(in srgb, var(--accent) 42%, var(--control-edge)); background: color-mix(in srgb, var(--accent) 9%, var(--raised)); }
+.flow button.user-ref:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.flow .user-ref .user-ref-icon {
+  width: 30px; height: 30px; flex: none; border-radius: var(--r-lg); display: grid; place-items: center;
+  background: color-mix(in srgb, var(--net) 12%, transparent); color: var(--net);
+}
+.flow .user-ref .user-ref-icon .studio-icon { width: 15px; height: 15px; }
+.flow .user-ref .user-ref-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.flow .user-ref .user-ref-name { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--w-reg) var(--fs-ui) var(--mono); color: var(--text); }
+.flow .user-ref .user-ref-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--w-med) var(--fs-micro) var(--ui); color: var(--muted); letter-spacing: var(--track-cap); }
+
 /* Atelier refinement: the user's message carries a whisper of the accent —
    tint + inset ring, no layout shift. */
 .flow .call[data-k="me"] .out .txt {
@@ -207,6 +228,38 @@
 .rc[data-worked] .rc-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
 .rc[data-worked] .rc-tick { width: 14px; height: 14px; color: var(--ok-ink); }
 .flow .call[data-approval] .apv-ft .btn[data-deny] { order: -1; margin-right: auto; }
+
+/* Approval footer: one filled CTA, the rest quiet outlines from the shared
+   modifiers; only this footer's type scale and danger tone are local. */
+.flow .call[data-approval] .apv-ft .btn[data-weak] { font-size: var(--fs-meta); }
+.flow .call[data-approval] .apv-ft .btn[data-deny] {
+  border-color: color-mix(in srgb, var(--err) 34%, transparent);
+  background: transparent;
+  box-shadow: none;
+  color: var(--err-ink);
+}
+.flow .call[data-approval] .apv-ft .btn[data-deny]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--err) 58%, transparent);
+  color: var(--err-ink);
+}
+.flow .call[data-approval] .apv-ft .btn[data-weak][data-yolo] {
+  color: #bd936f;
+  border-color: var(--border);
+}
+.flow .call[data-approval] .apv-ft .btn[data-weak][data-yolo]:hover:not(:disabled) {
+  color: #bd936f;
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+}
+:root[data-theme="light"] .flow .call[data-approval] .apv-ft .btn[data-weak][data-yolo] {
+  color: var(--warn-ink);
+  border-color: #dec4b4;
+}
+:root[data-theme="light"] .flow .call[data-approval] .apv-ft .btn[data-weak][data-yolo]:hover:not(:disabled) {
+  color: var(--warn-ink);
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
+}
+.flow .call[data-approval] .apv-ft .btn[data-weak]:disabled,
+.flow .call[data-approval] .apv-ft .btn[data-deny]:disabled { opacity: .55; }
 .md-tw { overflow-x: visible; }
 .md table { width: 100%; table-layout: auto; }
 .md th, .md td { padding-right: 16px; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }

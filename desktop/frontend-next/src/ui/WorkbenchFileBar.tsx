@@ -59,13 +59,13 @@ export function WorkbenchFileBar({
       {readOnlyIn ? (
         <span className="workbench-readonly" title={readOnlyIn}>{t("workbench.read_only_from_a_folder")}</span>
       ) : source ? (
-        <button className="workbench-save" data-action="workbench.save" data-target={path} disabled={!canSave} onClick={onSave}>
+        <button className="btn workbench-save" data-primary="" data-action="workbench.save" data-target={path} disabled={!canSave} onClick={onSave}>
           <StudioIcon name="check" />
           {t("common.save")}
         </button>
       ) : null}
       {onMore && (
-        <button className="workbench-reveal" data-action="workbench.file-more" data-target={path} aria-haspopup="menu" aria-label={t("common.more")} title={t("common.more")}
+        <button className="iconbtn workbench-reveal" data-action="workbench.file-more" data-target={path} aria-haspopup="menu" aria-label={t("common.more")} title={t("common.more")}
           onClick={(e) => { e.stopPropagation(); onMore(e.currentTarget); }}>
           <StudioIcon name="more" />
         </button>

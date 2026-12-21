@@ -30,7 +30,8 @@ import { LazyMarkdown } from "./LazyMarkdown";
 import type { LocalRefs } from "./Markdown";
 import { useGlance } from "./glance";
 import { useWorkbenchFiles } from "./useWorkbenchFiles";
-import { documentRefs, parseGrantedFile } from "./grantedfiles";
+import { documentRefs, heldFileRel, parseGrantedFile } from "./grantedfiles";
+import { parseExternalRef } from "./refkeys";
 import { keyOf, labelOf, type Surface } from "./workbench_tabs";
 import { useTabNames } from "./useTabNames";
 import { useTabClose } from "./useTabClose";
@@ -339,10 +340,12 @@ export function WorkbenchPanel({
     onQuote: onQuoteSelection, onError: setFailed,
   });
   const grantedFile = parseGrantedFile(filePath);
-  const readable = /\.(md|markdown|mdx)$/i.test(grantedFile?.rel ?? filePath);
-  const hasDocument = documentView(grantedFile?.rel ?? filePath);
-  const source = sourceView(grantedFile?.rel ?? filePath);
-  const previewable = !!filePath && !grantedFile && preview.can(filePath);
+  const externalRef = parseExternalRef(filePath);
+  const heldPath = heldFileRel(filePath);
+  const readable = /\.(md|markdown|mdx)$/i.test(heldPath);
+  const hasDocument = documentView(heldPath);
+  const source = sourceView(heldPath);
+  const previewable = !!filePath && !grantedFile && !externalRef && preview.can(filePath);
   useEffect(() => {
     setMode((m) => {
       return m === "diff" && source ? m : hasDocument ? "document" : readable ? "read" : "file";
@@ -561,7 +564,7 @@ export function WorkbenchPanel({
             </button>
             )}
             <button
-              className="workbench-tab-close"
+              className="iconbtn workbench-tab-close" data-size="xs"
               data-action="workbench.close"
               data-target={keyOf(surface)}
               aria-label={t("common.disable_name", { name: labelFor(surface) })}
@@ -644,26 +647,26 @@ export function WorkbenchPanel({
           {active?.kind === "file" && (
             <>
               <WorkbenchFileBar
-                path={grantedFile ? `${grantedFile.root.replace(/[\\/]+$/, "")}/${grantedFile.rel}` : active.path}
+                path={grantedFile ? `${grantedFile.root.replace(/[\\/]+$/, "")}/${grantedFile.rel}` : externalRef ? externalRef.display : active.path}
                 mode={mode}
                 onMode={setMode}
                 readable={readable}
                 previewable={previewable}
                 document={hasDocument}
                 source={source}
-                canSave={!busy && !file?.readOnly && file?.path === (grantedFile?.rel ?? active.path) && draft !== file.content}
-                readOnlyIn={grantedFile?.root ?? file?.root}
+                canSave={!busy && !file?.readOnly && file?.path === heldPath && draft !== file.content}
+                readOnlyIn={grantedFile?.root ?? (externalRef ? externalRef.display : file?.root)}
                 onSave={() => void save()}
                 openWith={hub && !remote ? <OpenWithMenu hub={hub} root={workspaceRoot} platform={platform} onError={(e) => setFailed(reason(e))} /> : undefined}
-                onMore={grantedFile ? undefined : (anchor) => {
+                onMore={grantedFile || externalRef ? undefined : (anchor) => {
                   const r = anchor.getBoundingClientRect();
                   setMenu({ path: active.path, folder: false, scope, id: ++menuId.current, anchor, x: r.right - 220, y: r.bottom + 4, fromBar: true });
                 }}
               />
               {missing && mode !== "document" ? (
                 <WorkbenchState icon="file" title={t("workbench.file_is_gone")} detail={t("workbench.it_may_have_been_moved")} alert>
-                  <button type="button" data-action="workbench.reread" onClick={() => setReread((n) => n + 1)}>{t("workbench.read_again")}</button>
-                  <button type="button" data-weak="" data-action="workbench.close" data-target={keyOf(active)} onClick={() => void close([active])}>{t("workbench.close_tab")}</button>
+                  <button type="button" className="act" data-action="workbench.reread" onClick={() => setReread((n) => n + 1)}>{t("workbench.read_again")}</button>
+                  <button type="button" className="act" data-weak="" data-action="workbench.close" data-target={keyOf(active)} onClick={() => void close([active])}>{t("workbench.close_tab")}</button>
                 </WorkbenchState>
               ) : (fileFailed || failed) && mode !== "document" && !unpreviewableText && !(mode === "preview" && previewTab) && (
                 <div className="workbench-error" role="alert">{fileFailed || failed}</div>
@@ -673,7 +676,7 @@ export function WorkbenchPanel({
                   <DocumentPreview key={filePath} port={port} path={filePath} shown={shown && !launcher}
                     view={documentState(documentStates, filePath)}
                     refresh={JSON.stringify([changeKey, glance, running, wrote])}
-                    onOpenExternal={!remote && port.opensFiles() && /\.(pdf|html?|svg|docx?|xlsx?|pptx?)$/i.test(filePath) ? () => {
+                    onOpenExternal={!externalRef && !remote && port.opensFiles() && /\.(pdf|html?|svg|docx?|xlsx?|pptx?)$/i.test(heldPath) ? () => {
                       const path = grantedFile ? `${grantedFile.root}/${grantedFile.rel}` : filePath;
                       void port.openDocument(path).catch((e) => setFailed(reason(e)));
                     } : undefined} onSettings={onSettings} />
@@ -691,20 +694,20 @@ export function WorkbenchPanel({
                 <div className="workbench-diff" tabIndex={0}>
                   <UnifiedDiff diff={diff} label={active.path} target={active.path} onLine={() => setMode("file")} />
                 </div>
-              ) : mode === "read" && file && file.path === (grantedFile?.rel ?? active.path) ? (
+              ) : mode === "read" && file && file.path === heldPath ? (
                 <div className="workbench-read" tabIndex={0}>
                   <LazyMarkdown text={draft} local={docRefs} />
                 </div>
-              ) : file && file.path === (grantedFile?.rel ?? active.path) ? (
+              ) : file && file.path === heldPath ? (
                 <Suspense fallback={<div className="workbench-empty">{t("common.loading")}</div>}>
                   <CodeEditor
                     key={active.path}
-                    path={grantedFile?.rel ?? active.path}
+                    path={heldPath}
                     value={draft}
                     dark={scheme === "dark"}
                     onChange={setDraft}
                     onSave={() => void save()}
-                    readOnly={!!grantedFile || !!file.readOnly}
+                    readOnly={!!grantedFile || !!externalRef || !!file.readOnly}
                     onTextContextMenu={textMenu.offer}
                     onLine={(n) => setCursor([active.path, n])}
                     onQuote={onQuoteSelection ? (text) => onQuoteSelection(text, active.path) : undefined}

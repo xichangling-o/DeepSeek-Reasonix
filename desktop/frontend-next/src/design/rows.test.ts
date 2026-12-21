@@ -30,7 +30,7 @@ describe("session and project rows follow the board", () => {
 
   it("swaps the time for the more button on hover", () => {
     expect(rule(".ds-row:is(:hover, :focus-within) > :is(.ds-meta, .ds-pin)")).toMatch(/display:\s*none/);
-    expect(rule(".ds-row:is(:hover, :focus-within) .ds-more")).toMatch(/display:\s*grid/);
+    expect(rule(".ds-row:is(:hover, :focus-within) .ds-more")).toMatch(/display:\s*(inline-)?grid/);
   });
 
   it("hides the quick buttons until the row is hovered or focused, without taking them out of the tab order", () => {

@@ -40,24 +40,16 @@
 .ds-row:has(> .session-select) > .ds-lead { display: none; }
 .ds-row > .session-select { margin: 0; flex: none; }
 .ds-row > .sessedit { flex: 1; min-width: 0; }
-.ds-row .ds-more { display: none; width: 28px; height: 28px; margin-right: -6px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); place-items: center; flex: none; cursor: pointer; }
-.ds-row .ds-more:hover { background: var(--overlay); color: var(--text); }
-.ds-row .ds-more .studio-icon { width: 16px; height: 16px; }
-.ds-row:is(:hover, :focus-within) .ds-more { display: grid; }
+.ds-row .ds-more { display: none; margin-right: -6px; }
+.ds-row:is(:hover, :focus-within) .ds-more { display: inline-grid; }
 .ds-row:is(:hover, :focus-within) > :is(.ds-meta, .ds-pin) { display: none; }
 @media (hover: none) { .ds-row .ds-more { display: grid; } }
 .ds-row .ds-pin { width: 12px; height: 12px; flex: none; }
 .ds-row .sessquick { flex: none; display: flex; }
 .ds-row .sesspin-action { flex: none; display: grid; }
 .ds-row:not(:is(:hover, :focus-within)) :is(.sessquick, .sesspin-action) { position: absolute; width: 0; height: 0; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
-.ds-row .sessquick > button, .ds-row .sesspin-action { width: 24px; height: 28px; padding: 0; place-items: center; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--faint); cursor: pointer; }
-.ds-row .sessquick > button { display: grid; }
-.ds-row .sessquick > button:hover, .ds-row .sesspin-action:hover { background: var(--raised); color: var(--text); }
-.ds-row .sessquick > button:disabled, .ds-row .sesspin-action:disabled { opacity: .35; cursor: default; }
-.ds-row .sessquick .studio-icon, .ds-row .sesspin-action .studio-icon { width: 14px; height: 14px; }
-.ds-row .wsdel { position: static; flex: none; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--r-xs); background: transparent; color: var(--faint); opacity: 0; cursor: pointer; }
+.ds-row .wsdel { position: static; flex: none; opacity: 0; }
 .ds-row:is(:hover, :focus-within) .wsdel, .ds-row .wsdel:focus-visible { opacity: 1; }
-.ds-row .wsdel:hover { background: var(--overlay); color: var(--err-ink); }
 .ds-row.sesscopy { height: 28px; font-size: var(--fs-meta); font-weight: var(--w-reg); }
 .ds-row.sesscopy .ds-title { font-style: normal; color: var(--muted); }
 .ds-title em.sessarch { margin-left: 6px; font-style: normal; font-size: var(--fs-micro); color: var(--faint); }
@@ -74,10 +66,6 @@
 .ds-proj .rowswap { display: flex; align-items: center; }
 .ds-proj .rowbtns { display: none; align-items: center; }
 .ds-proj:is(:hover, :focus-within) .rowbtns, .ds-proj:has([aria-expanded="true"]) .rowbtns { display: flex; }
-.ds-proj :is(.wsadd, .wsmore) { width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); display: grid; place-items: center; flex: none; cursor: pointer; }
-.ds-proj :is(.wsadd, .wsmore):hover { background: var(--overlay); color: var(--text); }
-.ds-proj :is(.wsadd, .wsmore) .studio-icon { width: 16px; height: 16px; }
-.ds-proj :is(.wsadd, .wsmore):disabled { opacity: .4; cursor: default; }
 .ds-proj .wsacts > .unread-count { flex: none; min-width: 16px; height: 16px; margin-inline-end: 3px; padding-inline: 4px; box-sizing: border-box; display: inline-grid; place-items: center; border: 1px solid var(--border); border-radius: var(--r-pill); color: var(--muted); font: var(--w-med) var(--fs-micro)/1 var(--ui); }
 
 /* Atelier refinement: the open session reads at a glance — accent wash plus

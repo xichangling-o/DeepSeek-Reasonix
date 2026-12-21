@@ -213,8 +213,8 @@ export function Remotes({ hub, onError }: Props) {
           {confirm === host.name && (
             <div className="rmtconfirm" role="alertdialog">
               <span>{t("remote.remove_name_from_the_list", { name: host.name })}</span>
-              <button onClick={() => setConfirm("")}>{t("common.cancel")}</button>
-              <button data-danger="" data-action="remotes.remove" data-target={host.name} autoFocus onClick={() => void drop(host.name)}>
+              <button className="btn sm" data-weak="" onClick={() => setConfirm("")}>{t("common.cancel")}</button>
+              <button className="btn sm" data-danger="" data-action="remotes.remove" data-target={host.name} autoFocus onClick={() => void drop(host.name)}>
                 {t("common.remove")}
               </button>
             </div>
@@ -271,7 +271,7 @@ export function Remotes({ hub, onError }: Props) {
           {wsl && !editing ? (
             <div className="rmtf" role="radiogroup" aria-label={t("remote.connection_type")}>
               <span>{t("remote.connection_type")}</span>
-              <div className="rmtkinds">
+              <div className="rmtkinds seg">
                 {(["", "wsl"] as const).map((k) => (
                   <button
                     key={k || "ssh"}

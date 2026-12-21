@@ -38,7 +38,7 @@ describe("the context card on a touch screen", () => {
 
   it("makes the expand control and the manage link tall enough to press", () => {
     expect(coarse()).toMatch(/\.chrome-context-more[^{]*\{[^}]*min-height:\s*(3[2-9]|4\d)px/);
-    expect(coarse()).toMatch(/\.manage[^{]*\{[^}]*min-height:\s*(3[2-9]|4\d)px/);
+    expect(coarse()).toMatch(/\.lnk[^{]*\{[^}]*min-height:\s*(3[2-9]|4\d)px/);
   });
 
   it("gives the rows the room those controls need", () => {

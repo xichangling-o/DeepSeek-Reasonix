@@ -7,13 +7,14 @@ const (
 	ActionSearch  = "search"
 	ActionList    = "list"
 	ActionInspect = "inspect"
+	ActionSchema  = "schema"
 	ActionCall    = "call"
 	ActionDecline = "decline"
 )
 
 // CatalogReadActions resolve host-side without a target and execute nothing.
 // inspect of a connected server may refresh the in-memory tool snapshot.
-var CatalogReadActions = []string{ActionSearch, ActionList, ActionInspect}
+var CatalogReadActions = []string{ActionSearch, ActionList, ActionInspect, ActionSchema}
 
 // IsCatalogReadAction reports whether action is one of CatalogReadActions.
 func IsCatalogReadAction(action string) bool {

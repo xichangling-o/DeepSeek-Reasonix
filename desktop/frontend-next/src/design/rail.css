@@ -51,7 +51,7 @@
 
 .srail-earlier {
   position: absolute; top: 8px; right: 12px; display: inline-flex; align-items: center; gap: 3px;
-  height: 22px; padding: 0 7px; border: 1px solid var(--border); border-radius: var(--r-pill);
+  height: 22px; padding: 0 7px; border: 1px solid var(--border); border-radius: var(--r-sm);
   background: var(--raised); color: var(--muted); font: var(--w-semi) var(--fs-micro)/1 var(--ui);
   cursor: pointer; pointer-events: auto;
 }

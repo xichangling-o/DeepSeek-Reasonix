@@ -63,7 +63,7 @@ export function RewindNotice({ readUndo, onUndo, refreshKey, moved = 0, busy = f
   if (!shown || running || !offer || dismissed) return null;
   return (
     <div className="rewind-notice" role="status" aria-live="polite" aria-busy={pending || busy}>
-      <button type="button" className="rewind-notice-close" data-action="rewind.notice-dismiss" data-target={offer.transactionId} aria-label={t("app.dismiss_rewind_notice")} title={t("app.dismiss_rewind_notice")} disabled={pending || busy} onClick={dismiss}>
+      <button type="button" className="iconbtn rewind-notice-close" data-action="rewind.notice-dismiss" data-target={offer.transactionId} aria-label={t("app.dismiss_rewind_notice")} title={t("app.dismiss_rewind_notice")} disabled={pending || busy} onClick={dismiss}>
         <StudioIcon name="close" />
       </button>
       <StudioIcon name="rewind" />

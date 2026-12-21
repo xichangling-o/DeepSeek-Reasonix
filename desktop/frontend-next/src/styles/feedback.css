@@ -195,8 +195,6 @@
 .fbk-filter-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .fbk-withdraw-acts { display: flex; gap: 8px; margin-top: 6px; }
-.fbk-withdraw .btn.danger { border-color: color-mix(in srgb, var(--err) 42%, transparent); color: var(--err-ink); }
-.fbk-withdraw .btn.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--err) 10%, transparent); }
 
 .fbk-board { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised); }
 .fbk-board-pick { display: flex; align-items: center; gap: 8px; }

@@ -41,6 +41,42 @@ func TestPreviewReadsBytesAndRefusesEscape(t *testing.T) {
 	}
 }
 
+func TestPreviewResolvesATokenToItsAuthorizedRootAndRelativePath(t *testing.T) {
+	root := testenv.TempDir(t)
+	if err := os.WriteFile(filepath.Join(root, "plan.md"), []byte("# plan\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := Service{
+		Primary: testenv.TempDir(t),
+		ResolveToken: func(token string) (string, string, bool) {
+			if token != "external/plan" {
+				return "", "", false
+			}
+			return root, "plan.md", true
+		},
+	}
+	info, err := s.Info(context.Background(), Ref{Token: "external/plan"})
+	if err != nil || info.Kind != "markdown" || !info.ReadOnly {
+		t.Fatalf("info = %+v, %v", info, err)
+	}
+	got, _, err := s.Content(context.Background(), Ref{Token: "external/plan"})
+	if err != nil || string(got) != "# plan\n" {
+		t.Fatalf("read = %q, %v", got, err)
+	}
+	for _, ref := range []Ref{
+		{Token: "external/missing"},
+		{Token: "external/plan", Path: "other.md"},
+		{Path: "plan.md", Token: "external/plan"},
+	} {
+		if _, err := s.Info(context.Background(), ref); !errors.Is(err, ErrDenied) {
+			t.Fatalf("ref %+v = %v, want denied", ref, err)
+		}
+	}
+	if _, err := (Service{Primary: root}).Info(context.Background(), Ref{Token: "external/plan"}); !errors.Is(err, ErrDenied) {
+		t.Fatalf("service without a token resolver = %v, want denied", err)
+	}
+}
+
 func TestPreviewLimitsAndUnknownBinary(t *testing.T) {
 	root := testenv.TempDir(t)
 	s := Service{Primary: root}

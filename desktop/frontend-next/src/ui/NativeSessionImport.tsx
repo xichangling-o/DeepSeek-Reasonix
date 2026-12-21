@@ -45,7 +45,7 @@ export function NativeSessionImport({ hub, workspace, onImported }: { hub: HubPo
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setAsking(false); } }}>
           <header>
             <h3 id="ns-title">{t("data.import_a_native_session")}</h3>
-            <button type="button" className="ns-x" data-action="layer.dismiss" aria-label={t("common.close")} title={t("common.close")} onClick={() => setAsking(false)}><StudioIcon name="close" /></button>
+            <button type="button" className="iconbtn ns-x" data-action="layer.dismiss" aria-label={t("common.close")} title={t("common.close")} onClick={() => setAsking(false)}><StudioIcon name="close" /></button>
           </header>
           <p>{t("data.keep_the_composition_version_and")}</p>
           <div className="ns-drop" data-over={over ? "" : undefined} data-action-dragover="session.import-native-choose" data-action-dragleave="session.import-native-choose" data-action-drop="session.import-native-choose"

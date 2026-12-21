@@ -13,6 +13,7 @@ import (
 	"reasonix/internal/runtime/agent"
 	"reasonix/internal/runtime/delegation"
 	"reasonix/internal/runtime/langpref"
+	"reasonix/internal/runtime/team"
 )
 
 // delegationInputs is what a sub-agent inherits from the executor: its model,
@@ -32,6 +33,9 @@ type delegationInputs struct {
 	extraRoots   []string
 	// childTools names what a child gets from its own model beyond the parent's.
 	childTools func(modelRef string) []tool.Tool
+	// teamTemplates is the session's team template registry (built-in plus
+	// user/project templates).
+	teamTemplates *team.Registry
 }
 
 func (w roleWiring) delegation(in delegationInputs) (*delegation.Runner, *skillSubagents) {
@@ -49,9 +53,10 @@ func (w roleWiring) delegation(in delegationInputs) (*delegation.Runner, *skillS
 		Identity:      in.sub.identity,
 		RunOptions:    w.skillRunOptions(in),
 		ProfileLookup: in.sub.profileLookup,
+		Templates:     in.teamTemplates,
 	})
 	if !in.opts.Ablation.Off(ablation.Subagent) {
-		addDelegationTools(w.reg, runner, in.store, in.root)
+		addDelegationTools(w.reg, runner, in.store, in.root, w.roots.Home(), w.cfg)
 	}
 	return runner, &skillSubagents{
 		root:            in.root,

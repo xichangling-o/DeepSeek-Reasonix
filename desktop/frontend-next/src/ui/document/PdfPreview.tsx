@@ -97,7 +97,7 @@ export default function PdfPreview({ data, view, onOpenExternal }: { data: Array
   }
   return <div className="document-pdf">
     <div className="pdf-bar">
-      <button type="button" className="pdf-icon" data-action="document.page" disabled={page <= 1 || !doc} aria-label={t("common.previous_page")} title={t("common.previous_page")}
+      <button type="button" className="iconbtn pdf-icon" data-action="document.page" disabled={page <= 1 || !doc} aria-label={t("common.previous_page")} title={t("common.previous_page")}
         onClick={() => setPage((n) => n - 1)}><StudioIcon name="chevron" className="pdf-back" /></button>
       <span className="pdf-count">
         <input data-action-keydown="document.page" data-action-change="document.page" data-action-blur="document.page" inputMode="numeric" aria-label={t("chat.page_number")} disabled={!doc}
@@ -106,12 +106,12 @@ export default function PdfPreview({ data, view, onOpenExternal }: { data: Array
           onBlur={(e) => go(e.currentTarget.value)} />
         / {pages || "—"}
       </span>
-      <button type="button" className="pdf-icon" data-action="document.page" disabled={!doc || page >= pages} aria-label={t("common.next_page")} title={t("common.next_page")}
+      <button type="button" className="iconbtn pdf-icon" data-action="document.page" disabled={!doc || page >= pages} aria-label={t("common.next_page")} title={t("common.next_page")}
         onClick={() => setPage((n) => n + 1)}><StudioIcon name="chevron" /></button>
       <span className="pdf-fill" />
-      <button type="button" className="pdf-icon" data-action="document.zoom" disabled={!doc} aria-label={t("chat.zoom_out")} title={t("chat.zoom_out")} onClick={() => step(-1)}><StudioIcon name="minus" /></button>
+      <button type="button" className="iconbtn pdf-icon" data-action="document.zoom" disabled={!doc} aria-label={t("chat.zoom_out")} title={t("chat.zoom_out")} onClick={() => step(-1)}><StudioIcon name="minus" /></button>
       <span className="pdf-zoom">{Math.round(drawn * 100)}%</span>
-      <button type="button" className="pdf-icon" data-action="document.zoom" disabled={!doc} aria-label={t("chat.zoom_in")} title={t("chat.zoom_in")} onClick={() => step(1)}><StudioIcon name="plus" /></button>
+      <button type="button" className="iconbtn pdf-icon" data-action="document.zoom" disabled={!doc} aria-label={t("chat.zoom_in")} title={t("chat.zoom_in")} onClick={() => step(1)}><StudioIcon name="plus" /></button>
       <button type="button" className="pdf-fit" data-action="document.zoom" aria-pressed={zoom === 0} disabled={!doc} onClick={() => setZoom(0)}>
         <StudioIcon name="expand" />{t("chat.fit_width")}
       </button>

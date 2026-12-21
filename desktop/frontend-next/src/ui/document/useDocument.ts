@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentPort } from "../../port/port";
 import type { PreviewInfo } from "../../port/workspace";
-import { parseGrantedFile } from "../grantedfiles";
+import { heldFileRef } from "../grantedfiles";
 import { reason } from "../../i18n/kernel";
 import { previewsOffice } from "../../state/prefs";
 
 type Loaded = { info: PreviewInfo; data?: ArrayBuffer; error?: string };
 
 export function useDocument(port: AgentPort, path: string, shown: boolean, refresh: string) {
-  const held = useMemo(() => parseGrantedFile(path), [path]);
-  const ref = useMemo(() => ({ path: held?.rel ?? path, ...(held ? { root: held.root } : {}) }), [held, path]);
+  const ref = useMemo(() => heldFileRef(path), [path]);
   const [state, setState] = useState<{ ref: typeof ref; port: AgentPort; value: Loaded }>();
   const [reload, setReload] = useState(0);
   const cache = useRef<Loaded | undefined>(undefined);

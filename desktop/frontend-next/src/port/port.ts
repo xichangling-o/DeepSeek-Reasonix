@@ -642,7 +642,7 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   stageChanges(req: StageRequest): Promise<void>;
   // Dot entries are left out unless hidden is set; VCS stores never appear.
   workspaceFiles(path?: string, query?: string, hidden?: boolean): Promise<WorkspaceFiles>;
-  workspaceFile(path: string, root?: string): Promise<WorkspaceFile>;
+  workspaceFile(path: string, root?: string, token?: string): Promise<WorkspaceFile>;
   saveWorkspaceFile(file: WorkspaceFile): Promise<WorkspaceFile>;
   // Where an image in the workspace is served, for a rendered document to show.
   /** root names a folder the user granted this workspace; absent means the workspace itself. */

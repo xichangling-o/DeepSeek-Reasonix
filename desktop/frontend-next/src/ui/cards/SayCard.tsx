@@ -289,11 +289,11 @@ export function SayCard({ item, afterAnswer, settled = true, reply, quiet }: { i
       </div>
       {bar.at && reply && !selection && (
         <SelectionBar at={bar.at}>
-          <button type="button" data-action-click="reply.quote" data-action-mousedown="reply.quote" data-target={item.id}
+          <button type="button" className="act ghost" data-action-click="reply.quote" data-action-mousedown="reply.quote" data-target={item.id}
             onMouseDown={(e) => e.preventDefault()} onClick={() => { reply.onQuote(bar.at!.text, item.id); bar.clear(); }}>
             <StudioIcon name="quote" /><span>{t("common.quote_selected_text")}</span>
           </button>
-          <button type="button" data-action-click="reply.selection.copy" data-action-mousedown="reply.selection.copy" data-target={item.id}
+          <button type="button" className="act ghost" data-action-click="reply.selection.copy" data-action-mousedown="reply.selection.copy" data-target={item.id}
             onMouseDown={(e) => e.preventDefault()} onClick={() => { copySelection(bar.at!.text); bar.clear(); }}>
             <StudioIcon name="copy" /><span>{t("chat.copy_selected_text")}</span>
           </button>

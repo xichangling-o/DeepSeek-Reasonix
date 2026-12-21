@@ -51,7 +51,9 @@ name overrides the built-in.
 | `refactor` | subagent, `read_file` + `write_file` + `bash` | Behavior-preserving refactor with tests kept green. |
 | `write-up` | subagent, read-only | Summaries, reports and docs grounded in the code. |
 | `verify` | subagent, `read_file` + `bash` | Run the verification checklist and return a pass/fail receipt. |
+| `diagnose` | subagent, read tools + `bash` + `write_file` + `use_capability` | Reproduce a bug or regression, test hypotheses, name the root cause and propose the minimal fix with a regression test. |
 | `test` | inline | Run the test suite and fix failures. |
+| `handoff` | inline | Write a compact handoff document (goal, verified state, decisions, next steps, open questions) for a fresh session or another agent. |
 | `install-capability` | inline | Install or uninstall MCP servers and skills. |
 | `reasonix-guide` | inline | Reasonix usage guide. |
 

@@ -352,11 +352,97 @@ func approvalDisplaySubject(tool, subject string, args json.RawMessage) string {
 		return rememberApprovalSubject(subject, args)
 	case memoryForgetTool:
 		return forgetApprovalSubject(subject, args)
+	case scheduleCreateTool, scheduleUpdateTool, scheduleDeleteTool, schedulePauseTool, scheduleResumeTool:
+		return scheduleApprovalSubject(tool, subject, args)
+	case offpeakSubmitTool:
+		return offpeakApprovalSubject(subject, args)
 	case "move_file":
 		return moveApprovalSubject(subject, args)
 	default:
 		return subject
 	}
+}
+
+// offpeakApprovalSubject renders the title and prompt excerpt of a deferred
+// task so the approval card shows what will run unattended.
+func offpeakApprovalSubject(fallback string, args json.RawMessage) string {
+	var in struct {
+		Title  string `json:"title"`
+		Prompt string `json:"prompt"`
+		Model  string `json:"model"`
+	}
+	if err := json.Unmarshal(args, &in); err != nil {
+		return fallback
+	}
+	title := approvalTruncate(approvalCompactText(firstNonEmpty(in.Title, in.Prompt)), 80)
+	prompt := approvalTruncate(approvalCompactText(in.Prompt), 200)
+	parts := []string{}
+	if title != "" {
+		parts = append(parts, title)
+	}
+	if in.Model != "" {
+		parts = append(parts, "model "+approvalCompactText(in.Model))
+	}
+	if prompt != "" {
+		parts = append(parts, "prompt: "+prompt)
+	}
+	if len(parts) == 0 {
+		return fallback
+	}
+	return strings.Join(parts, " · ")
+}
+
+// scheduleApprovalSubject renders what a person is about to authorise: the
+// schedule label, its trigger and the prompt excerpt, never just a bare tool
+// name. It reads only the tool's own arguments and falls back to the generic
+// subject when they do not parse.
+func scheduleApprovalSubject(toolName, fallback string, args json.RawMessage) string {
+	if len(args) == 0 {
+		return fallback
+	}
+	var in struct {
+		ID        string          `json:"id"`
+		Label     string          `json:"label"`
+		Prompt    string          `json:"prompt"`
+		EverySec  int64           `json:"every_seconds"`
+		At        json.RawMessage `json:"at"`
+		Workspace string          `json:"workspace"`
+		Model     string          `json:"model"`
+	}
+	if err := json.Unmarshal(args, &in); err != nil {
+		return fallback
+	}
+	var parts []string
+	if toolName == scheduleCreateTool || toolName == scheduleUpdateTool {
+		if label := approvalTruncate(approvalCompactText(in.Label), 80); label != "" {
+			parts = append(parts, label)
+		}
+		switch {
+		case in.EverySec > 0:
+			parts = append(parts, "every "+strconv.FormatInt(in.EverySec, 10)+"s")
+		case len(in.At) > 0 && string(in.At) != "null":
+			at := approvalCompactText(strings.Trim(string(in.At), `"`))
+			if at != "" {
+				parts = append(parts, "at "+approvalTruncate(at, 40))
+			}
+		}
+		if in.Workspace != "" {
+			parts = append(parts, "workspace "+approvalCompactText(in.Workspace))
+		}
+		if in.Model != "" {
+			parts = append(parts, "model "+approvalCompactText(in.Model))
+		}
+		if prompt := approvalTruncate(approvalCompactText(in.Prompt), 200); prompt != "" {
+			parts = append(parts, "prompt: "+prompt)
+		}
+	}
+	if in.ID != "" {
+		parts = append([]string{in.ID}, parts...)
+	}
+	if len(parts) == 0 {
+		return fallback
+	}
+	return strings.Join(parts, " · ")
 }
 
 func moveApprovalSubject(fallback string, args json.RawMessage) string {

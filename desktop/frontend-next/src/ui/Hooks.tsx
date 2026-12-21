@@ -144,7 +144,7 @@ export function Hooks({ port, onChanged }: Props) {
 
   return (
     <div className="hooks">
-      <div className="scope" role="radiogroup" aria-label={t("ext.where_these_rules_live")}>
+      <div className="scope seg" role="radiogroup" aria-label={t("ext.where_these_rules_live")}>
         {(["user", "project"] as const).map((s) => (
           <button
             key={s}

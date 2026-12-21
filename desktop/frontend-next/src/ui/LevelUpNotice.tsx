@@ -69,7 +69,7 @@ export function LevelUpNotice({ port, tick, fallback }: { port: AgentPort | null
         {next != null && mine?.profile?.remaining != null ? " " + t("about.r_more_shipped_to_reach", { r: mine.profile.remaining, next: levelName(next) }) : ""}
         {error ? " " + t("about.that_could_not_be_remembered") : ""}
       </span>
-      <button data-action="level-up.notice-dismiss" onClick={() => void dismiss()}>{t("common.got_it")}</button>
+      <button className="act" data-weak="" data-action="level-up.notice-dismiss" onClick={() => void dismiss()}>{t("common.got_it")}</button>
     </div>
   );
 }

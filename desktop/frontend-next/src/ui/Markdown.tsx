@@ -118,6 +118,8 @@ function textOf(node: ReactNode): string {
 /** File navigation for a workspace document or a conversation. */
 export interface LocalRefs {
   file?(ref: import("../port/workspace").FileRef): () => void;
+  /** An action that opens the file a message @token names, or null when it names none. */
+  reference?(token: string): (() => void) | null;
   /** An action for href, or null when it is not a file in the workspace. */
   link(href: string): (() => void) | null;
   /** Where to load src from, or null to leave it as written. */

@@ -132,7 +132,7 @@ export function ModelChoice({
             aria-busy={facts?.[m]?.checking || undefined}>
             <button className="tick" role="checkbox" aria-checked={on.has(m)}
               aria-label={t("composer.enable_name", { name: m })} onClick={() => onToggle(m)}>
-              <i />
+              <StudioIcon name="check" aria-hidden="true" />
             </button>
             <span className="mid">
               <span className="nm" title={labels?.[m] ? m : undefined}>{labels?.[m] ?? m}</span>

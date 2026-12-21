@@ -51,17 +51,17 @@ export function MemorySuggestRow({ port, running, onError }: { port: AgentPort; 
             <div className="msug-edit">
               <textarea data-action="memory.suggest-text" aria-label={t("chat.suggest_text")} value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} />
               <div className="msug-acts">
-                <button type="button" data-primary data-action="memory.suggest-save" disabled={busy === s.id || !draft.trim()}
+                <button type="button" className="btn" data-primary="" data-action="memory.suggest-save" disabled={busy === s.id || !draft.trim()}
                   onClick={() => void settle(s.id, () => port.acceptMemorySuggestion(s.id, { body: draft }))}>{t("chat.suggest_remember")}</button>
-                <button type="button" data-action="memory.suggest-cancel" onClick={() => setEditing("")}>{t("common.cancel")}</button>
+                <button type="button" className="btn" data-weak="" data-action="memory.suggest-cancel" onClick={() => setEditing("")}>{t("common.cancel")}</button>
               </div>
             </div>
           ) : (
             <div className="msug-acts">
-              <button type="button" data-primary data-action="memory.suggest-accept" disabled={busy === s.id}
+              <button type="button" className="btn" data-primary="" data-action="memory.suggest-accept" disabled={busy === s.id}
                 onClick={() => void settle(s.id, () => port.acceptMemorySuggestion(s.id))}>{t("chat.suggest_remember")}</button>
-              <button type="button" data-action="memory.suggest-edit" disabled={busy === s.id} onClick={() => { setDraft(s.body); setEditing(s.id); }}>{t("chat.suggest_edit")}</button>
-              <button type="button" data-action="memory.suggest-dismiss" disabled={busy === s.id}
+              <button type="button" className="btn" data-weak="" data-action="memory.suggest-edit" disabled={busy === s.id} onClick={() => { setDraft(s.body); setEditing(s.id); }}>{t("chat.suggest_edit")}</button>
+              <button type="button" className="btn" data-weak="" data-action="memory.suggest-dismiss" disabled={busy === s.id}
                 onClick={() => void settle(s.id, () => port.dismissMemorySuggestion(s.id))}>{t("chat.suggest_dismiss")}</button>
             </div>
           )}

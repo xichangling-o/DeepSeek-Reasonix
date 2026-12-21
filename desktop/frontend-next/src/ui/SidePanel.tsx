@@ -210,7 +210,7 @@ export function SidePanel({
         <div className="sideactions">
           <button
             type="button"
-            className="sidecollapse"
+            className="iconbtn sidecollapse"
             data-action="side.collapse"
             aria-expanded={!collapsed}
             aria-controls={contentId}
@@ -230,6 +230,7 @@ export function SidePanel({
           </button>
           <button
             type="button"
+            className="iconbtn"
             data-action="side.close"
             aria-label={t("composer.close_the_side_question")}
             title={t("composer.close_the_side_question")}
@@ -259,7 +260,7 @@ export function SidePanel({
               {turn.role === "side" && onQuote && (
                 <button
                   type="button"
-                  className="sidetomain"
+                  className="iconbtn sidetomain"
                   data-action="side.quote-answer"
                   onClick={() =>
                     onQuote(
@@ -309,6 +310,8 @@ export function SidePanel({
                   <span>{q}</span>
                   <button
                     type="button"
+                    className="iconbtn"
+                    data-size="xs"
                     data-action="side.unquote"
                     aria-label={t("composer.remove_quote_n", { n: i + 1 })}
                     onClick={() =>

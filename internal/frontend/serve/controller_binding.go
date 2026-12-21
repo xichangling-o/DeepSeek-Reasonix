@@ -3,17 +3,22 @@ package serve
 import (
 	"errors"
 
+	"reasonix/internal/contract/tool"
 	"reasonix/internal/session/control"
 )
 
 type projectBindings struct {
 	dispatch control.ProjectDispatcher
 	open     control.ProjectOpener
+	session  tool.SessionHost
 }
 
 func (p projectBindings) bind(c *control.Controller) {
 	c.SetProjectDispatcher(p.dispatch)
 	c.SetProjectOpener(p.open)
+	if p.session != nil {
+		c.SetSessionHost(p.session)
+	}
 }
 
 func (s *Server) publishController(previous control.SessionAPI, next *control.Controller) error {

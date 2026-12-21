@@ -304,7 +304,7 @@
 
     flex: none; white-space: nowrap;
     display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px;
-    border: 1px solid var(--border); border-radius: var(--r-pill); background: transparent;
+    border: 1px solid var(--border); border-radius: var(--r-sm); background: transparent;
     color: var(--muted); font: var(--w-med) var(--fs-ui) var(--ui); cursor: pointer;
     transition: color var(--m-line), border-color var(--m-line), background-color var(--m-line),
  transform var(--m-line) ;
@@ -331,7 +331,7 @@
 
   .mode .ic { display: grid; place-items: center; width: 12px; height: 12px; flex: none }
   .mode .ic svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round }
-    .mode.danger { color: var(--err-ink); border-color: color-mix(in srgb, var(--err) 45%, var(--border)) }
+    .mode.danger { color: var(--err-ink); border-color: color-mix(in srgb, var(--err) 55%, transparent) }
   .mode.danger .lb, .mode.danger .vl { color: var(--err-ink) }
 
   .mode.danger::before {
@@ -2684,7 +2684,7 @@
   .mlhead .ttl { flex: none; white-space: nowrap; font: var(--w-med) var(--fs-ui) var(--ui); color: var(--text) }
   .mlhead .count { flex: none; white-space: nowrap; font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--faint) }
   .mlhead .mrefresh {
-    margin-left: auto; height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-pill);
+    margin-left: auto; height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-sm);
     background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-meta) var(--ui); cursor: pointer;
   }
   .mlhead .mrefresh + .mrefresh { margin-left: 0 }
@@ -2693,7 +2693,7 @@
   .mlhead .mrefresh:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
   .mlhead .mrefresh:disabled { opacity: .45; cursor: default }
   .msearch .mfetch {
-    flex: none; height: 24px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-pill);
+    flex: none; height: 24px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--r-sm);
     background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-meta) var(--ui); cursor: pointer;
   }
   .msearch .mfetch:hover { background: var(--overlay); color: var(--text) }
@@ -2712,21 +2712,7 @@
   .mline[data-off] .nm { color: var(--ghost) }
   .mline .mid { min-width: 0; display: flex; flex-direction: column; gap: 2px }
   .mline .nm { min-width: 0; font: var(--w-reg) var(--fs-ui) var(--mono); color: var(--text); overflow-wrap: anywhere }
-  .mline .tick {
-    width: 28px; height: 28px; padding: 0; display: grid; place-items: center;
-    border: 0; border-radius: var(--r-xs); background: transparent; cursor: pointer;
-  }
-  .mline .tick i {
-    width: 14px; height: 14px; display: grid; place-items: center; border: 1.5px solid var(--ghost);
-    border-radius: var(--r-xs); background: transparent; transition: border-color var(--t-line) var(--ease-out), background var(--t-line) var(--ease-out);
-  }
-  .mline .tick i::after {
-    content: ""; width: 6px; height: 3px; border-left: 1.5px solid var(--accent-fg);
-    border-bottom: 1.5px solid var(--accent-fg); opacity: 0; transform: translateY(-1px) rotate(-45deg);
-  }
-  .mline .tick[aria-checked="true"] i { border-color: var(--accent); background: var(--accent) }
-  .mline .tick[aria-checked="true"] i::after { opacity: 1 }
-  .mline .tick:focus-visible { outline: 2px solid var(--focus); outline-offset: 0 }
+  .mline .tick { justify-self: center; align-self: center; }
   .mevidence { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--ui) }
   .mevidence > i { width: 5px; height: 5px; margin-left: 2px; border-radius: 50%; background: var(--ghost) }
   .mevidence > i[data-state="available"] { background: var(--ok) }
@@ -2736,7 +2722,7 @@
   .mevidence > i[data-state="checking"] { background: var(--net) }
   .mops { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px }
   .mline .mverify {
-    height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-pill);
+    height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-sm);
     background: transparent; color: var(--muted); font: var(--w-reg) var(--fs-meta) var(--ui); cursor: pointer;
   }
   .mline .mverify:hover { background: var(--overlay); color: var(--text) }
@@ -2786,12 +2772,6 @@
   }
   .addp-head strong { display: block; font: var(--w-semi) var(--fs-lead) var(--ui); color: var(--text) }
   .addp-head p { margin: 4px 0 0; font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); color: var(--muted) }
-  .addp-close {
-    flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: var(--r-xs);
-    background: transparent; color: var(--faint); font: var(--w-reg) var(--fs-title)/1 var(--ui); cursor: pointer;
-  }
-  .addp-close:hover { background: var(--overlay); color: var(--text) }
-  .addp-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
   .addp-privacy { flex-basis: 100%; margin: -3px 0 0; font: var(--w-reg) var(--fs-micro) var(--ui); color: var(--ghost) }
   .addp .fields { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px }
   .addp .fields label { display: flex; flex-direction: column; gap: 4px }
@@ -2893,22 +2873,13 @@
   .risk[data-kind="secret"] .dt { color: var(--err-ink) }
   .risk .why { flex-basis: 100%; margin-left: 107px; font: var(--w-reg) var(--fs-meta)/1.6 var(--ui); color: var(--muted) }
 
-  .scope { display: flex; gap: 8px; margin-top: 12px; max-width: 520px }
-  .scope button {
-    flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 8px 11px; text-align: left;
-    border: 1px solid var(--control-edge); border-radius: var(--r-sm); background: transparent;
-    color: var(--muted); font: var(--w-reg) var(--fs-ui) var(--ui); cursor: pointer; transition: border-color var(--m-line), color var(--m-line);
-  }
-  .scope button i { font: var(--w-reg) var(--fs-meta) var(--ui); font-style: normal; color: var(--ghost) }
-  .scope button[aria-checked="true"] { border-color: var(--accent); color: var(--text) }
-  .scope button:disabled { opacity: .5; cursor: default }
+  .scope { margin-top: 12px; max-width: 520px }
 
   .addsrv > .warn {
     margin-top: 9px; padding: 7px 10px; border-radius: var(--r-sm);
     font: var(--w-reg) var(--fs-ui)/1.5 var(--ui); color: var(--warn-ink);
     background: color-mix(in srgb, var(--warn) 10%, transparent);
   }
-  .scope button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
 
   .outcome { display: flex; align-items: baseline; gap: 9px; padding: 8px 0 }
   .outcome .pip { align-self: center; background: var(--ghost) }
@@ -3443,10 +3414,6 @@
     max-width: min(460px, calc(100vw - 32px)); pointer-events: auto;
   }
   .main > .errbar { position: absolute; right: 16px; bottom: 16px; z-index: 6 }
-  .errbar button {
-    flex: none; border: 0; background: transparent; cursor: pointer;
-    color: var(--err-ink); font: var(--w-med) var(--fs-meta) var(--ui); text-decoration: underline; text-underline-offset: 3px;
-  }
 
   .rtbar {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 9px; padding: 7px 10px;
@@ -3461,10 +3428,6 @@
   }
   .rtbar .t { flex: 1 1 0; min-width: 12rem; overflow-wrap: anywhere; font-weight: var(--w-med) }
   .rtbar .why { order: 1; flex: 1 0 100%; min-width: 0; color: var(--ghost); word-break: break-word }
-  .rtbar button {
-    flex: none; border: 0; background: transparent; cursor: pointer; color: inherit;
-    font: var(--w-med) var(--fs-meta) var(--ui); text-decoration: underline; text-underline-offset: 3px;
-  }
   .stallbar .why { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
   .posturenote { flex-wrap: wrap; align-items: center; row-gap: 2px; margin: 0 0 9px }
   .posturenote > .studio-icon { width: 14px; height: 14px; flex: none }
@@ -3950,7 +3913,7 @@
   .onb-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100% }
   .onb-chip {
     font: var(--w-reg) var(--fs-ui) var(--ui); color: rgb(255 255 255 / .62); cursor: pointer;
-    padding: 5px 12px; border-radius: var(--r-pill);
+    padding: 5px 12px; border-radius: var(--r-sm);
     background: rgb(255 255 255 / .05); border: 1px solid rgb(255 255 255 / .12);
     transition: color var(--t-line) var(--ease), border-color var(--t-line) var(--ease);
   }
@@ -4076,7 +4039,7 @@
   .panes-empty .t { margin: 0; font: var(--w-med) var(--fs-lead) var(--ui); color: var(--muted) }
   .panes-empty .h { margin: 0 0 4px; font: var(--w-reg) var(--fs-ui)/1.6 var(--ui); color: var(--faint); max-width: 34ch }
   .panes-empty button {
-    justify-self: center; padding: 7px 15px; border-radius: var(--r-pill);
+    justify-self: center; padding: 7px 15px; border-radius: var(--r-sm);
     border: 1px solid var(--control-edge); background: var(--overlay); color: var(--text);
     font: var(--w-med) var(--fs-ui) var(--ui); cursor: pointer;
   }
@@ -4309,12 +4272,6 @@
     padding: 0 6px; border: 1px solid var(--border); border-radius: var(--r-pill);
     font: var(--w-reg) var(--fs-micro) var(--mono); color: var(--ghost);
   }
-  .rmtbook .rmtlnk {
-    flex: none; border: 0; background: none; cursor: pointer; padding: 0 2px;
-    font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--faint);
-  }
-  .rmtbook .rmtlnk:hover { color: var(--accent-ink) }
-  .rmtbook .rmtlnk[data-danger]:hover { color: var(--err-ink) }
   .rmtconfirm {
     display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; padding: 8px 10px;
     border: 1px solid var(--warn); border-radius: var(--r-sm);
@@ -4322,12 +4279,6 @@
     font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--text);
   }
   .rmtconfirm span { flex: 1; min-width: 0 }
-  .rmtconfirm button {
-    flex: none; padding: 4px 10px; border-radius: var(--r-xs);
-    border: 1px solid var(--control-edge); background: var(--overlay); color: var(--text);
-    font: var(--w-med) var(--fs-meta) var(--ui); cursor: pointer;
-  }
-  .rmtconfirm button[data-danger] { border-color: var(--err); color: var(--err-ink) }
   .rmtempty { margin: 4px 0 10px; font: var(--w-reg) var(--fs-ui)/1.7 var(--ui); color: var(--faint); max-width: 46ch }
 
   .rmtcands { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 10px 0 2px }
@@ -4351,13 +4302,7 @@
   .rmtf select { flex: 1 }
   .rmtf input { flex: 1; font-family: var(--mono) }
   .rmtck { gap: 8px }
-  .rmtkinds { display: flex; gap: 6px; flex: 1; flex-wrap: wrap }
-  .rmtkinds button {
-    padding: 4px 12px; border: 1px solid var(--control-edge); border-radius: var(--r-pill); background: transparent;
-    color: var(--muted); font: var(--w-reg) var(--fs-ui) var(--ui); cursor: pointer; white-space: nowrap;
-  }
-  .rmtkinds button[aria-checked="true"] { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent) }
-  .rmtkinds button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
+  .rmtkinds { flex: 1; }
 
   .rmtdirs { display: grid; gap: 2px }
   .rmtdirs .sublb { font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--muted) }
@@ -4378,7 +4323,7 @@
   .rmtform .rmtact button[data-go] { border-color: var(--accent); color: var(--accent-ink) }
   .rmtform .rmtact button:disabled { opacity: .4; cursor: default }
   .rmtadd {
-    margin-top: 12px; height: 24px; padding: 0 10px; border-radius: var(--r-pill);
+    margin-top: 12px; height: 24px; padding: 0 10px; border-radius: var(--r-sm);
     border: 1px solid var(--border); background: transparent; color: var(--muted);
     font: var(--w-reg) var(--fs-meta) var(--ui); cursor: pointer;
   }
@@ -4425,10 +4370,10 @@
   .devicebar .db-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .devicebar > small { flex: none; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1 var(--ui) }
   .devicebar > button {
-    flex: none; margin-left: auto; padding: 4px 8px; border: 1px solid var(--control-edge); border-radius: var(--r-pill);
+    flex: none; margin-left: auto; padding: 4px 8px; border: 1px solid var(--control-edge); border-radius: var(--r-sm);
     background: var(--surface); color: var(--muted); cursor: pointer; font: var(--w-med) var(--fs-micro)/1 var(--ui);
   }
-  .devicebar > button:hover, .devicebar > button[data-armed] { color: var(--err-ink); border-color: color-mix(in srgb, var(--err) 45%, var(--control-edge)) }
+  .devicebar > button:hover, .devicebar > button[data-armed] { color: var(--err-ink); border-color: color-mix(in srgb, var(--err) 55%, transparent) }
   .phone-action[aria-expanded="true"] { background: var(--overlay); color: var(--text) }
   .phonecard {
     position: absolute; top: calc(100% + 8px); right: 0; z-index: 60;
@@ -4501,8 +4446,6 @@
   .sharehow { display: grid; gap: 6px; flex: 1; min-width: 22ch }
   .sharehow .lb { font: var(--w-med) var(--fs-ui) var(--ui); color: var(--text) }
   .sharehow .ds { font: var(--w-reg) var(--fs-meta)/1.6 var(--ui); color: var(--faint) }
-  .sharehow .sharecopy { border: 0; background: none; padding: 2px 4px; cursor: pointer; font: var(--w-med) var(--fs-meta) var(--ui); color: var(--accent-ink) }
-  .sharehow .sharecopy:hover { text-decoration: underline }
   .sharehow code { font: var(--w-reg) var(--fs-meta) var(--mono); color: var(--muted); overflow-wrap: anywhere }
   .sharedevs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px }
   .sharedev { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 2px; border-top: 1px solid var(--hair) }
@@ -4511,11 +4454,7 @@
     font: var(--w-reg) var(--fs-ui) var(--ui); color: var(--text);
   }
   .sharedev .st { flex: none; font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--faint) }
-  .sharedev .rmtlnk {
-    flex: none; border: 0; background: none; cursor: pointer; padding: 0 2px;
-    font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--faint);
-  }
-  .sharedev .rmtlnk:hover { color: var(--err-ink) }
+  .sharedev .lnk { flex: none; }
   .sharedev .rmtconfirm { flex: 1 1 100%; margin: 0 }
   .sharewarn {
     margin: 0; padding: 8px 10px; border-left: 2px solid var(--warn);
@@ -4734,18 +4673,7 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .wsconfirm-t .h { font: var(--w-reg) var(--fs-micro) var(--ui); color: var(--ghost) }
-  .wsconfirm-a { flex: none; display: flex; gap: 4px }
-  .wsconfirm-a button {
-    padding: 4px 9px; border-radius: var(--r-xs); cursor: pointer;
-    border: 1px solid var(--control-edge); background: transparent; color: var(--muted);
-    font: var(--w-med) var(--fs-meta) var(--ui); white-space: nowrap;
-    transition: color var(--m-line), border-color var(--m-line), background var(--m-line);
-  }
-  .wsconfirm-a button:hover { color: var(--text); border-color: var(--faint) }
-  .wsconfirm-a button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
-  .wsconfirm-a button[data-primary], .wsconfirm-a button[data-primary]:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-fg) }
-  .wsconfirm-a button[data-danger] { color: var(--err-ink); border-color: color-mix(in srgb, var(--err) 45%, var(--control-edge)) }
-  .wsconfirm-a button[data-danger]:hover { background: var(--err); border-color: var(--err); color: var(--err-fg) }
+  .wsconfirm-a { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
 
   .ptab-in {
     flex: 1; min-width: 0; padding: 1px 4px; border-radius: var(--r-xs);
@@ -4779,15 +4707,6 @@
     .tabconfirm .q { font: var(--w-med) var(--fs-ui) var(--ui); color: var(--text) }
   .tabconfirm .h { font: var(--w-reg) var(--fs-meta)/1.55 var(--ui); color: var(--muted) }
   .tabconfirm .a { display: flex; gap: 6px; margin-top: 6px; justify-content: flex-end }
-  .tabconfirm .a button {
-    padding: 4px 10px; border-radius: var(--r-xs); cursor: pointer;
-    border: 1px solid var(--control-edge); background: transparent; color: var(--muted);
-    font: var(--w-med) var(--fs-meta) var(--ui);
-  }
-  .tabconfirm .a button:hover { color: var(--text); border-color: var(--faint) }
-  .tabconfirm .a button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px }
-  .tabconfirm .a button[data-danger] { color: var(--err-ink); border-color: color-mix(in srgb, var(--err) 45%, var(--control-edge)) }
-  .tabconfirm .a button[data-danger]:hover { background: var(--err); border-color: var(--err); color: var(--err-fg) }
 
   .ptab { user-select: none }
   .ptab-in { user-select: text }
@@ -4994,9 +4913,9 @@
 .uerr { color: var(--err-ink) }
 
 .uhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
-.uranges { display: flex; gap: 3px; padding: 3px; background: var(--overlay); border-radius: var(--r-pill) }
+.uranges { display: flex; gap: 3px; padding: 3px; background: var(--overlay); border-radius: var(--r-sm) }
 .uranges button {
-  padding: 5px 13px; border: 0; background: none; cursor: pointer; border-radius: var(--r-pill);
+  padding: 5px 13px; border: 0; background: none; cursor: pointer; border-radius: var(--r-xs);
   flex: none; white-space: nowrap;
   font: var(--w-med) var(--fs-ui) var(--ui); color: var(--muted);
   transition: color var(--t-line) var(--ease), background var(--t-line) var(--ease);

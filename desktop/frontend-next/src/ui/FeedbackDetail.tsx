@@ -38,7 +38,7 @@ export function FeedbackDetail({ port, item, level, fresh, limits, offline, issu
           <CopyButton iconOnly text={item.receipt} label={t("feedback.copy_receipt_number")} />
           {canWithdraw(item) && (
             <span className="fbk-more">
-              <button type="button" className="fbk-icon" data-action="feedback.more" aria-expanded={more} aria-label={t("feedback.more_actions")} title={t("feedback.more_actions")} onClick={() => setMore(!more)}>
+              <button type="button" className="iconbtn fbk-icon" data-action="feedback.more" aria-expanded={more} aria-label={t("feedback.more_actions")} title={t("feedback.more_actions")} onClick={() => setMore(!more)}>
                 <StudioIcon name="more" />
               </button>
               {more && (

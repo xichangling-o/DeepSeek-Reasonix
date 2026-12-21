@@ -59,3 +59,21 @@ func (f *externalFolders) roots() []externalRootRef {
 	}
 	return out
 }
+
+// snapshot copies the registered token -> root grants for persistence.
+func (f *externalFolders) snapshot() map[string]string {
+	f.mu.RLock()
+	defer f.mu.RUnlock()
+	out := make(map[string]string, len(f.byToken))
+	for token, abs := range f.byToken {
+		out[token] = abs
+	}
+	return out
+}
+
+// reset drops every in-memory grant when the conversation changes.
+func (f *externalFolders) reset() {
+	f.mu.Lock()
+	f.byToken = nil
+	f.mu.Unlock()
+}

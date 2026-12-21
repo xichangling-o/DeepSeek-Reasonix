@@ -42,7 +42,8 @@ describe("the Aurora Flux layer stays cheap to paint", () => {
 
   it("keeps the primary action and control edges above their contrast floors", () => {
     for (const scheme of ["dark", "light"] as const) {
-      expect(contrast(token(scheme, "--accent-fg"), token(scheme, "--accent")), `${scheme} accent`).toBeGreaterThanOrEqual(4.5);
+      // Primary labels sit on a gradient and a white hover sheen; keep margin.
+      expect(contrast(token(scheme, "--accent-fg"), token(scheme, "--accent")), `${scheme} accent`).toBeGreaterThanOrEqual(5);
       expect(contrast(token(scheme, "--control-edge"), token(scheme, "--page")), `${scheme} control edge`).toBeGreaterThanOrEqual(3);
     }
   });

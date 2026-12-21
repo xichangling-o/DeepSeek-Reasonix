@@ -10,11 +10,11 @@ describe("the queue strip follows the board", () => {
     expect(css.match(/\.queue \{([^}]*)\}/)?.[1]).toMatch(/margin:\s*8px 12px 0/);
   });
 
-  it("draws the actions as 20px pills on the raised surface", () => {
+  it("draws the actions as 20px rounded buttons on the raised surface", () => {
     const rule = css.match(/\.queue \.qb \{([^}]*)\}/)?.[1] ?? "";
     expect(rule).toMatch(/height:\s*20px/);
     expect(rule).toMatch(/border:\s*1px solid var\(--border\)/);
-    expect(rule).toMatch(/border-radius:\s*var\(--r-pill\)/);
+    expect(rule).toMatch(/border-radius:\s*var\(--r-sm\)/);
     expect(rule).toMatch(/background:\s*var\(--raised\)/);
   });
 

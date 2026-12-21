@@ -238,8 +238,8 @@ export function TerminalView({ port, info, shown, scheme, shells, onLoadShells, 
       {ended !== null && (
         <div className="term-exit" role="status">
           <span>{t("terminal.exited", { code: ended })}</span>
-          <button type="button" data-primary="" data-action="terminal.restart" onClick={() => void restart()}>{t("terminal.restart")}</button>
-          <button type="button" data-action="terminal.close" onClick={onClose}>{t("workbench.close_tab")}</button>
+          <button type="button" className="btn sm" data-primary="" data-action="terminal.restart" onClick={() => void restart()}>{t("terminal.restart")}</button>
+          <button type="button" className="btn sm" data-weak="" data-action="terminal.close" onClick={onClose}>{t("workbench.close_tab")}</button>
         </div>
       )}
     </div>

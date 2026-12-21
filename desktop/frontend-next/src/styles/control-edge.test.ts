@@ -48,17 +48,18 @@ describe("a control's own boundary", () => {
     ).toEqual([]);
   });
 
-  it("draws the settings inputs, the picker and the switches with --control-edge", () => {
-    for (const [file, fragment] of [
-      ["./kit.css", ".prefs-main :is(input"],
-      ["./kit.css", "select:not([multiple]) {"],
-      ["./studio.css", ".switch-control"],
+  it("draws the settings inputs, the picker, the checkboxes and the switches with a control token", () => {
+    for (const [file, fragment, token] of [
+      ["./kit.css", ".prefs-main :is(input", "var(--control-edge)"],
+      ["./kit.css", "select:not([multiple]) {", "var(--control-edge)"],
+      ["../design/controls-contract.css", 'button[role="checkbox"] {', "var(--control-edge)"],
+      ["../design/controls-contract.css", ".sw {", "var(--faint)"],
     ] as const) {
       const css = SHEETS[file]!;
       const at = css.indexOf(fragment);
       expect(at, `${fragment} not found in ${file}`).toBeGreaterThan(-1);
       const body = css.slice(at, css.indexOf("}", at));
-      expect(body, `${fragment} does not use --control-edge`).toContain("var(--control-edge)");
+      expect(body, `${fragment} does not carry ${token}`).toContain(token);
     }
   });
 });

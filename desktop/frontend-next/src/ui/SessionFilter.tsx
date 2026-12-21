@@ -29,7 +29,7 @@ export function SessionFilter({ scope, counts, onScope }: { scope: SessionScope;
         onPick={(value) => onScope(value as SessionScope)}
       />
       {scope !== "all" && (
-        <button type="button" className="session-filter-clear" data-action="session.filter-clear" aria-label={t("session.clear_filter")} onClick={() => onScope("all")}>
+        <button type="button" className="iconbtn session-filter-clear" data-size="sm" data-action="session.filter-clear" aria-label={t("session.clear_filter")} onClick={() => onScope("all")}>
           <StudioIcon name="close" />
         </button>
       )}

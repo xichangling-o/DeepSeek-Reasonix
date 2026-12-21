@@ -146,7 +146,7 @@ function ServerInput({ port, canProject, onClose, onInstalled }: Props) {
           {/* Installing is a global act; how far it reaches is a separate
               question. Only the third option edits a tracked file, so it is the
               one that has to say so out loud — and it is never the default. */}
-          <div className="scope" role="radiogroup" aria-label={t("ext.where_to_install_it")} data-action-keydown="mcp.scope"
+          <div className="scope seg" role="radiogroup" aria-label={t("ext.where_to_install_it")} data-action-keydown="mcp.scope"
             onKeyDown={(e) => {
               if (busy || hasSaved || e.altKey || e.ctrlKey || e.metaKey) return;
               const radios = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')].filter((radio) => !radio.disabled);

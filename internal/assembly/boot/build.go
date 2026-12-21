@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -33,10 +34,12 @@ import (
 	"reasonix/internal/platform/otlp"
 	"reasonix/internal/runtime/agent"
 	"reasonix/internal/runtime/delegation"
+	"reasonix/internal/runtime/team"
 	"reasonix/internal/safety/endpointclient"
 	"reasonix/internal/safety/permission"
 	"reasonix/internal/safety/sandbox"
 	"reasonix/internal/session/control"
+	"reasonix/internal/tools/modelinfo"
 	"reasonix/internal/tools/script"
 )
 
@@ -78,30 +81,34 @@ type builder struct {
 // toolStage is everything the registry was built from, which the controller
 // and the extension snapshot both read.
 type toolStage struct {
-	reg         *tool.Registry
-	env         toolEnvironment
-	host        *plugin.Host
-	specOptions pluginspec.Options
-	mcp         mcpSpecPlan
-	configSpecs []plugin.Spec
-	lsp         *lsp.Manager
-	browser     *browser.Session
-	peerLink    *tool.PeerLink
-	subagents   *delegation.SubagentStore
-	settingLink *tool.SettingsLink
-	peerTools   func(enabled, dispatch bool)
-	maxSteps    int
-	policy      permission.Policy
-	gate        *control.SharedHeadlessGate
-	hooks       []hook.ResolvedHook
-	hookRunner  *hook.Runner
-	roles       roleWiring
-	sub         subagentConfig
-	runner      *delegation.Runner
-	skillRun    *skillSubagents
-	runners     skillRunners
-	cmds        []command.Command
-	caps        *capabilitySurface
+	reg          *tool.Registry
+	env          toolEnvironment
+	host         *plugin.Host
+	specOptions  pluginspec.Options
+	mcp          mcpSpecPlan
+	configSpecs  []plugin.Spec
+	lsp          *lsp.Manager
+	browser      *browser.Session
+	peerLink     *tool.PeerLink
+	subagents    *delegation.SubagentStore
+	settingLink  *tool.SettingsLink
+	scheduleLink *tool.ScheduleLink
+	sessionLink  *tool.SessionLink
+	offpeakLink  *tool.OffPeakLink
+	peerTools    func(enabled, dispatch bool)
+	maxSteps     int
+	policy       permission.Policy
+	gate         *control.SharedHeadlessGate
+	hooks        []hook.ResolvedHook
+	hookRunner   *hook.Runner
+	teams        *team.Registry
+	roles        roleWiring
+	sub          subagentConfig
+	runner       *delegation.Runner
+	skillRun     *skillSubagents
+	runners      skillRunners
+	cmds         []command.Command
+	caps         *capabilitySurface
 	// mcpSchemaKnown names the configured servers whose tools were known at
 	// registration, the only ones an always-load can show this session.
 	mcpSchemaKnown map[string]bool
@@ -378,6 +385,9 @@ func (b *builder) wireTools() error {
 	bindFileViews(t.reg, cfg.Tools.ChangedFilesProtected())
 	t.peerLink, t.peerTools = peerTools(t.reg, cfg)
 	t.settingLink = addSettingTool(t.reg, cfg)
+	t.scheduleLink = addScheduleTools(t.reg, cfg)
+	t.sessionLink = addSessionTools(t.reg, cfg)
+	t.offpeakLink = addOffPeakTools(t.reg, cfg)
 	addSystemOne(t.reg, cfg.Tools.Enabled, cfg, b.keyedClient)
 	addAdvisor(t.reg, cfg, b.proxy, b.sink)
 	addWebSearch(t.reg, cfg, b.proxy, b.sink)
@@ -413,6 +423,11 @@ func (b *builder) wireTools() error {
 	if err != nil {
 		return err
 	}
+	var teamWarnings []string
+	t.teams, teamWarnings = team.Load(team.Options{WorkspaceRoot: root, HomeDir: b.roots.Home()})
+	for _, warning := range teamWarnings {
+		report(b.sink, event.Event{Level: event.LevelWarn, Text: "Team template skipped", Detail: warning})
+	}
 
 	t.roles = roleWiring{cfg: cfg, roots: b.roots, resolver: b.providers.effective, extension: b.providers.extension,
 		proxy: b.proxy, sink: b.sink, gate: t.gate, reg: t.reg, hooks: t.hookRunner, checkTargetAccess: t.env.targetAccessCheck()}
@@ -427,8 +442,14 @@ func (b *builder) wireTools() error {
 	}
 	t.runner, t.skillRun = t.roles.delegation(delegationInputs{opts: opts, sub: t.sub, exec: b.execProv, entry: b.model.entry,
 		modelName: b.model.name, root: root, maxSteps: t.maxSteps, delivery: b.model.delivery, store: subagentStore,
-		session: b.session, bashEnforced: env.bash.Enforce, extraRoots: b.workspaceExtraRoots(), childTools: childViewImage(cfg, env, root)})
+		session: b.session, bashEnforced: env.bash.Enforce, extraRoots: b.workspaceExtraRoots(), childTools: childViewImage(cfg, env, root),
+		teamTemplates: t.teams})
 	registerSessionTools(t.reg, opts.Ablation, b.roots, b.session.dir, b.prompt.memory.Store, b.cfg.MemoryProactive())
+	if toolEnabled(cfg, "list_models") {
+		t.reg.Add(modelinfo.NewListModelsTool(func() []modelinfo.Entry {
+			return modelinfo.EntriesFromCatalog(b.providers.effective.Catalog(), b.model.ref)
+		}))
+	}
 	if opts.NativeSurfaces {
 		t.reg.Add(agent.NewRenderSurfaceTool())
 	}
@@ -582,6 +603,11 @@ func (b *builder) controllerOptions(runner agent.Runner, executor *agent.Agent, 
 		Peers:                          peersOptions(cfg, t.peerLink, t.peerTools),
 		Subagents:                      subagentReader(t.subagents),
 		Settings:                       t.settingLink,
+		ScheduleLink:                   t.scheduleLink,
+		SessionLink:                    t.sessionLink,
+		OffPeakLink:                    t.offpeakLink,
+		OffPeakDir:                     filepath.Join(b.roots.Home(), "offpeak"),
+		TeamTemplates:                  t.teams,
 		Host:                           t.host,
 		Commands:                       t.cmds,
 		Skills:                         b.prompt.skills,

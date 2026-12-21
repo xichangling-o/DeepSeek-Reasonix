@@ -29,13 +29,28 @@ var ErrTeamTemplateUnknown = fmt.Errorf("team template unknown")
 // ErrTeamNotBound reports a retry on a session that never started a team run.
 var ErrTeamNotBound = fmt.Errorf("session is not bound to a team template")
 
+// teamRegistry is the registry this session resolves team templates against.
+func (c *Controller) teamRegistry() *team.Registry {
+	if c != nil && c.teamTemplates != nil {
+		return c.teamTemplates
+	}
+	return team.DefaultRegistry()
+}
+
+// TeamTemplates returns the templates this session can start: the built-in
+// default plus the user's and project's custom templates.
+func (c *Controller) TeamTemplates() []team.Template {
+	return c.teamRegistry().Templates()
+}
+
 // StartTeamRun opens a team run: it binds the session's goal and template,
 // stamps the board with one queued task per template role, and folds the
 // first task into the execution graph by running the kickoff prompt. The
 // write happens inside the session lock so a reader never sees a half-built
 // board.
 func (c *Controller) StartTeamRun(ctx context.Context, spec TeamRunSpec) error {
-	if _, ok := team.LookupTemplate(spec.TemplateID); !ok {
+	registry := c.teamRegistry()
+	if _, ok := registry.LookupTemplate(spec.TemplateID); !ok {
 		return ErrTeamTemplateUnknown
 	}
 	goal := strings.TrimSpace(spec.Goal)
@@ -48,7 +63,7 @@ func (c *Controller) StartTeamRun(ctx context.Context, spec TeamRunSpec) error {
 	board := c.boardLocked()
 	board.Goal = goal
 	board.TemplateID = spec.TemplateID
-	tmpl, _ := team.LookupTemplate(spec.TemplateID)
+	tmpl, _ := registry.LookupTemplate(spec.TemplateID)
 	now := time.Now().UnixMilli()
 	board.Tasks = make([]teamboard.Task, 0, len(tmpl.Roles))
 	for _, role := range tmpl.Roles {

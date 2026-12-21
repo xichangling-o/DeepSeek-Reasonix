@@ -27,7 +27,7 @@
 }
 .refine-wait { display: flex; align-items: center; gap: 8px; }
 .refine-wait .studio-icon { width: 13px; height: 13px; color: var(--net); animation: m-pulse var(--t-live) ease-in-out infinite; }
-.refine-wait .btn { margin-left: auto; border-radius: 999px; }
+.refine-wait .btn { margin-left: auto; border-radius: var(--r-sm); }
 .refine-text {
   max-height: 240px;
   overflow: auto;

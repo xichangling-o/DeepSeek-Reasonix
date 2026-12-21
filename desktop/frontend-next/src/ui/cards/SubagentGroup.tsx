@@ -133,7 +133,7 @@ function AgentRow({ task, status, onStop }: { task: Task; status: DelegateStatus
           <button type="button" className="agent-quiet" data-action="tool.stop" onClick={() => onStop(task)}>{t("common.stop")}</button>
         )}
         {open && task.tool.id && (
-          <button type="button" className="agent-open" data-action="agent.open" data-target={task.id} aria-label={t("subagent.open")} title={t("subagent.open")}
+          <button type="button" className="iconbtn agent-open" data-action="agent.open" data-target={task.id} aria-label={t("subagent.open")} title={t("subagent.open")}
             onClick={() => void open(task.tool.id!)}>
             <StudioIcon name="panelRight" />
           </button>

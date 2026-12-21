@@ -18,6 +18,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const path = ".reasonix/attachments/clipboard-20261008-002000.123456-000001.png";
 const text = `@${path} 请看这张图片`;
+const shown = "请看这张图片";
 const stored = (p: string) => ({ path: p });
 const item = { t: "user", id: "picture", text, attachments: [stored(path)] } as Extract<Item, { t: "user" }>;
 const port = new MockPort();
@@ -47,7 +48,8 @@ describe("saved images in user messages", () => {
   it("does not preview text that merely spells the reference", () => {
     render(<UserCard item={{ ...item, attachments: undefined }} port={port} />);
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(screen.getByText(path.split("/").at(-1)!)).toBeTruthy();
   });
 
   it("previews what a steer or another client's turn was told it carries", () => {
@@ -78,7 +80,7 @@ describe("saved images in user messages", () => {
     const image = screen.getByRole("img", { name: path.split("/").at(-1) });
     expect(image.getAttribute("src")).toBe(port.workspaceImageURL(path));
     expect(image.getAttribute("loading")).toBe("lazy");
-    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(shown)).toBeTruthy();
   });
 
   it("shows the same attachment after history is restored", () => {
@@ -97,7 +99,7 @@ describe("saved images in user messages", () => {
     const queued = { t: "user", id: "q", text, pending: true, queued: "followup" } as Extract<Item, { t: "user" }>;
     const view = render(<UserCard item={queued} port={port} />);
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(shown)).toBeTruthy();
     const started = nameTurnStart(
       { ...initialState, items: [queued], awaitingTurnStart: ["q"] },
       { kind: "turn_started", authoredTurn: 1, msgIndex: 1, attachments: [stored(path)] } as WireEvent,
@@ -111,7 +113,7 @@ describe("saved images in user messages", () => {
     ).items[0] as typeof item;
     view.rerender(<UserCard item={refused} port={port} />);
     expect(screen.queryByRole("img")).toBeNull();
-    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(shown)).toBeTruthy();
   });
 
   it("keeps the preview frame and reference readable if its file is missing", async () => {
@@ -122,7 +124,7 @@ describe("saved images in user messages", () => {
     await waitFor(() => expect(screen.queryByRole("img")).toBeNull());
     expect(screen.getByText("图片不可用").parentElement).toBe(frame);
     expect(frame?.isConnected).toBe(true);
-    expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByText(shown)).toBeTruthy();
   });
 
   it("keeps another attachment visible when one image fails", () => {

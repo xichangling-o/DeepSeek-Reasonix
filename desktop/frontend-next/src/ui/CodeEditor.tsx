@@ -254,11 +254,11 @@ export default function CodeEditor({ path, value, dark, onChange, onSave, readOn
       <div className="workbench-editor" ref={host} aria-label={t("workbench.file_contents")} />
       {tools && onQuote && (
         <SelectionBar at={tools} note={tools.from === tools.to ? t("workbench.line_n", { n: tools.from }) : t("workbench.lines_a_b", { a: tools.from, b: tools.to })}>
-          <button type="button" data-action-click="workbench.quote-selection" data-action-mousedown="workbench.quote-selection"
+          <button type="button" className="act ghost" data-action-click="workbench.quote-selection" data-action-mousedown="workbench.quote-selection"
             onMouseDown={(e) => e.preventDefault()} onClick={() => { onQuote(tools.text); setTools(null); }}>
             <StudioIcon name="quote" /><span>{t("workbench.add_to_conversation")}</span>
           </button>
-          <button type="button" data-action-click="workbench.text-copy" data-action-mousedown="workbench.text-copy"
+          <button type="button" className="act ghost" data-action-click="workbench.text-copy" data-action-mousedown="workbench.text-copy"
             onMouseDown={(e) => e.preventDefault()} onClick={() => { copySelection(tools.text); setTools(null); }}>
             <StudioIcon name="copy" /><span>{t("common.copy")}</span>
           </button>

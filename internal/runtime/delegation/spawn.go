@@ -29,10 +29,10 @@ func NewSpawner(runner *Runner) *Spawner { return &Spawner{runner: runner} }
 func (*Spawner) Name() string { return SpawnToolName }
 
 func (*Spawner) Description() string {
-	return "Run independent tasks in parallel, each in its own fresh session that does not see this conversation. A plain sub-agent has three tools: read_file, write_file and bash; a task given a role adopts that role's skill prompt and allowed tools. In plan mode it can only read. Give each task a short title and a self-contained task. Every sub-agent's full answer is archived; you get back its title, a reference, and the opening of its answer. When an answer is cut off, read the rest with " + spawnReadToolRef + " using the reference. Each result also lists the files the sub-agent read and wrote, so you can open the exact ones yourself. Do not delegate reading a file you are about to edit: read it yourself. Use sub-agents for broad searches, for questions that need only a conclusion, and for independent work that can run in parallel. Sub-agents cannot start sub-agents."
+	return "Run independent tasks in parallel, each in its own fresh session that does not see this conversation. A plain sub-agent has three tools: read_file, write_file and bash; a task given a role adopts that role's skill prompt and allowed tools. In plan mode it can only read. Give each task a short title and a self-contained task. A task may set `model` and `effort` explicitly (see list_models) and may set `continue_from` to a prior sa_... reference to continue that sub-agent's conversation. Siblings in one call can message each other with send_subagent_message (address a sibling by its title) and read_subagent_messages; messages addressed to \"parent\" come back in this result's `messages`. Every sub-agent's full answer is archived; you get back its title, a reference, and the opening of its answer. When an answer is cut off, read the rest with " + spawnReadToolRef + " using the reference. Each result also lists the files the sub-agent read and wrote, so you can open the exact ones yourself. Do not delegate reading a file you are about to edit: read it yourself. Use sub-agents for broad searches, for questions that need only a conclusion, and for independent work that can run in parallel. Sub-agents cannot start sub-agents."
 }
 
-func (*Spawner) Schema() json.RawMessage {
+func (s *Spawner) Schema() json.RawMessage {
 	return json.RawMessage(`{
 "type":"object",
 "properties":{
@@ -47,7 +47,10 @@ func (*Spawner) Schema() json.RawMessage {
         "title":{"type":"string","description":"Short label for the task, shown to the user."},
         "task":{"type":"string","description":"What to find out. Be specific about the evidence or summary to return."},
         "tools":{"type":"array","items":{"type":"string"},"description":"Optional narrowing of the sub-agent tools (read_file, write_file, bash unless the role skill allows more)."},
-        "role":{"type":"string","enum":` + roleEnumJSON() + `,"description":"Role id from the bound team template; the worker loads that role's skill prompt and tool scope. Omit for the plain worker profile."}
+        "role":{"type":"string","enum":` + roleEnumJSON(s.templates().RoleIDs()) + `,"description":"Role id from the bound team template; the worker loads that role's skill prompt and tool scope. Omit for the plain worker profile."},
+        "model":{"type":"string","description":"Optional provider/model reference for this task, as returned by list_models (e.g. \"deepseek/deepseek-chat\"). Omit to inherit the sub-agent default."},
+        "effort":{"type":"string","description":"Optional reasoning effort for the chosen model (e.g. low, medium, high, max). Omit for the model default."},
+        "continue_from":{"type":"string","description":"Optional sa_... reference from a previous spawn_agents result: continue that sub-agent's conversation with this task instead of starting fresh."}
       },
       "required":["title","task"],
       "additionalProperties":false
@@ -59,11 +62,18 @@ func (*Spawner) Schema() json.RawMessage {
 }`)
 }
 
+// templates is the registry this spawner advertises in its role enum.
+func (s *Spawner) templates() *team.Registry {
+	if s != nil && s.runner != nil && s.runner.Templates != nil {
+		return s.runner.Templates
+	}
+	return team.DefaultRegistry()
+}
+
 // roleEnumJSON is the role enum injected into the schema at construction time.
 // The team registry is the kernel's single source of truth for role ids, so
 // the enum is built from it rather than duplicated in the schema text.
-func roleEnumJSON() string {
-	ids := team.RoleIDs()
+func roleEnumJSON(ids []string) string {
 	parts := make([]string, len(ids))
 	for i, id := range ids {
 		parts[i] = `"` + id + `"`
@@ -88,10 +98,13 @@ func (*Spawner) ResolveProfile(args json.RawMessage) *event.Profile {
 }
 
 type spawnTask struct {
-	Title string   `json:"title"`
-	Task  string   `json:"task"`
-	Tools []string `json:"tools"`
-	Role  string   `json:"role"`
+	Title        string   `json:"title"`
+	Task         string   `json:"task"`
+	Tools        []string `json:"tools"`
+	Role         string   `json:"role"`
+	Model        string   `json:"model"`
+	Effort       string   `json:"effort"`
+	ContinueFrom string   `json:"continue_from"`
 }
 
 type spawnResult struct {
@@ -130,17 +143,47 @@ func (s *Spawner) Execute(ctx context.Context, args json.RawMessage) (string, er
 		}
 	}
 	head := min(max(spawnHeadBudget/len(p.Tasks), spawnHeadMin), spawnHeadMax)
+	// Sibling messaging only exists for a real group: a single task keeps the
+	// plain child tool set (and its own answer already reports to the parent).
+	var mailbox *Mailbox
+	addresses := make([]string, len(p.Tasks))
+	if len(p.Tasks) > 1 {
+		mailbox = NewMailbox()
+		for i, t := range p.Tasks {
+			addresses[i] = spawnAddress(t, i)
+			mailbox.Register(addresses[i])
+		}
+	}
 	results := make([]spawnResult, len(p.Tasks))
 	var wg sync.WaitGroup
 	for i, t := range p.Tasks {
-		wg.Go(func() { results[i] = s.one(ctx, i, t, head) })
+		taskCtx := ctx
+		if mailbox != nil {
+			taskCtx = WithMailbox(ctx, mailbox, addresses[i])
+		}
+		wg.Go(func() { results[i] = s.one(taskCtx, i, t, head) })
 	}
 	wg.Wait()
-	out, err := json.Marshal(map[string]any{"agents": results})
+	payload := map[string]any{"agents": results}
+	if mailbox != nil {
+		if msgs := mailbox.Drain("parent"); len(msgs) > 0 {
+			payload["messages"] = msgs
+		}
+	}
+	out, err := json.Marshal(payload)
 	if err != nil {
 		return "", err
 	}
 	return string(out), nil
+}
+
+// spawnAddress is the name siblings and the parent use to address one task:
+// its title, or task-<n> when the title is empty.
+func spawnAddress(t spawnTask, index int) string {
+	if title := strings.TrimSpace(t.Title); title != "" {
+		return title
+	}
+	return fmt.Sprintf("task-%d", index+1)
 }
 
 func (s *Spawner) one(ctx context.Context, index int, t spawnTask, head int) spawnResult {
@@ -151,7 +194,7 @@ func (s *Spawner) one(ctx context.Context, index int, t spawnTask, head int) spa
 	role := strings.TrimSpace(t.Role)
 	profile, roleInvalid := mapProfile(ctx, s.runner, role)
 	res := spawnResult{Title: title, Role: role, Profile: profile, RoleInvalid: roleInvalid}
-	out, err := s.runner.Run(ctx, RunSpec{Title: title, Task: t.Task, Kind: "task", Name: title, Tools: t.Tools, Index: index, Role: role, Profile: profile})
+	out, err := s.runner.Run(ctx, RunSpec{Title: title, Task: t.Task, Kind: "task", Name: title, Tools: t.Tools, Model: strings.TrimSpace(t.Model), Effort: strings.TrimSpace(t.Effort), Index: index, Role: role, Profile: profile, ContinueFrom: strings.TrimSpace(t.ContinueFrom)})
 	res.Ref = out.Ref
 	if err != nil {
 		res.Error = err.Error()
@@ -179,8 +222,12 @@ func truncateRunes(s string, n int) string {
 // that template. An out-of-template role resolves to the default profile and
 // is flagged, without breaking the turn; a nil runner resolves the same way.
 func mapProfile(ctx context.Context, r *Runner, role string) (profile string, roleInvalid bool) {
-	templateID := firstNonEmpty(TeamTemplateID(ctx, r), "default")
-	profile = team.ProfileFor(templateID, role)
-	_, roleOK := team.Resolve(templateID, role)
+	registry := team.DefaultRegistry()
+	if r != nil && r.Templates != nil {
+		registry = r.Templates
+	}
+	templateID := firstNonEmpty(TeamTemplateID(ctx, r), team.DefaultTemplateID)
+	profile = registry.ProfileFor(templateID, role)
+	_, roleOK := registry.Resolve(templateID, role)
 	return profile, role != "" && !roleOK
 }

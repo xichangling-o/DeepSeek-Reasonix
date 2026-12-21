@@ -64,7 +64,7 @@ export function ContextSummaryCard({ context, mcp, percent, onManage, compact: a
           MCP · {ready.length} {t("composer.connected")} · {tools} {t("composer.tools")}
         </span>
         {action && <CompactNow action={action} usage={context ? { used: context.used, window: context.window } : undefined} />}
-        <button type="button" className="manage" data-action="settings.section" data-value="ext" onClick={onManage}>{t("composer.manage_mcp")}</button>
+        <button type="button" className="lnk" data-action="settings.section" data-value="ext" onClick={onManage}>{t("composer.manage_mcp")}</button>
       </footer>
     </div>
   );

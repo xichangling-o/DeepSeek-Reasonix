@@ -20,7 +20,7 @@ export function mockWorktreeSources(root: string, branch: string): import("./wor
 }
 
 export class MockWorkspace extends MockMemoryHold {
-  async workspaceFile(path: string, _root?: string): Promise<import("./workspace").WorkspaceFile> { return { path, content: `// ${path}\n`, revision: "fixture" }; }
+  async workspaceFile(path: string, _root?: string, _token?: string): Promise<import("./workspace").WorkspaceFile> { return { path, content: `// ${path}\n`, revision: "fixture" }; }
   async workspacePreviewInfo(ref: import("./workspace").FileRef): Promise<import("./workspace").PreviewInfo> {
     const file = await this.workspaceFile(ref.path, ref.root);
     const { previewKind } = await import("../ui/document/registry");

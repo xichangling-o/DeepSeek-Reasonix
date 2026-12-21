@@ -17,7 +17,14 @@ func (s *Server) registerTeamRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /team/run", s.teamRun)
 	mux.HandleFunc("POST /team/retry", s.teamRetry)
 	mux.HandleFunc("GET /team/report", s.teamBoard)
+	mux.HandleFunc("GET /team/templates", s.teamTemplates)
 	mux.HandleFunc("POST /team/fold", s.teamFold)
+}
+
+// teamTemplates lists the built-in default template plus the user's and
+// project's custom templates, so a frontend can offer them in the team picker.
+func (s *Server) teamTemplates(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, map[string]any{"templates": s.ctl().TeamTemplates()})
 }
 
 func (s *Server) teamRun(w http.ResponseWriter, r *http.Request) {

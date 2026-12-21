@@ -69,7 +69,7 @@ export function RenameSession({ session, hub, onClose, onSaved }: Props) {
         onSubmit={(ev) => { ev.preventDefault(); void submit("save"); }}>
         <header>
           <h2 id="session-rename-title">{t("session.rename_chat")}</h2>
-          <button type="button" className="session-rename-close" data-action="layer.dismiss"
+          <button type="button" className="iconbtn session-rename-close" data-action="layer.dismiss"
             aria-label={t("common.close")} disabled={!!busy} onClick={onClose}><StudioIcon name="close" /></button>
         </header>
         <p id="session-rename-hint">{t("session.keep_it_short_and_recognizable")}</p>

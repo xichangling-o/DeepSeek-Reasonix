@@ -34,6 +34,9 @@ var (
 type Ref struct {
 	Path string `json:"path"`
 	Root string `json:"root,omitempty"`
+	// Token names a session-authorized external @reference; ResolveToken turns
+	// it into the root and relative path to read, never a client-chosen path.
+	Token string `json:"token,omitempty"`
 }
 
 type Info struct {
@@ -49,6 +52,9 @@ type Info struct {
 type Service struct {
 	Primary string
 	Extra   []string
+	// ResolveToken maps an external @reference token to its authorized root
+	// directory and the path inside it. Nil refuses every token reference.
+	ResolveToken func(token string) (root, rel string, ok bool)
 }
 
 func (s Service) Resolve(path string) (Ref, error) {
@@ -71,12 +77,26 @@ func (s Service) Resolve(path string) (Ref, error) {
 	return Ref{}, ErrDenied
 }
 
-func (s Service) open(ref Ref) (*os.File, error) {
-	path := filepath.FromSlash(ref.Path)
-	if !filepath.IsLocal(path) || path == "." {
-		return nil, ErrDenied
+func (s Service) locate(ref Ref) (base, path string, err error) {
+	if ref.Token != "" {
+		if ref.Path != "" || ref.Root != "" || s.ResolveToken == nil {
+			return "", "", ErrDenied
+		}
+		root, rel, ok := s.ResolveToken(ref.Token)
+		if !ok {
+			return "", "", ErrDenied
+		}
+		relPath := filepath.FromSlash(rel)
+		if !filepath.IsLocal(relPath) || relPath == "." {
+			return "", "", ErrDenied
+		}
+		return root, relPath, nil
 	}
-	base := s.Primary
+	relPath := filepath.FromSlash(ref.Path)
+	if !filepath.IsLocal(relPath) || relPath == "." {
+		return "", "", ErrDenied
+	}
+	base = s.Primary
 	if ref.Root != "" && filepath.Clean(ref.Root) != filepath.Clean(base) {
 		found := false
 		for _, extra := range s.Extra {
@@ -86,47 +106,55 @@ func (s Service) open(ref Ref) (*os.File, error) {
 			}
 		}
 		if !found {
-			return nil, ErrDenied
+			return "", "", ErrDenied
 		}
+	}
+	return base, relPath, nil
+}
+
+func (s Service) open(ref Ref) (*os.File, string, error) {
+	base, path, err := s.locate(ref)
+	if err != nil {
+		return nil, "", err
 	}
 	root, err := os.OpenRoot(base)
 	if err != nil {
-		return nil, classify(err)
+		return nil, "", classify(err)
 	}
 	defer root.Close()
 	resolvedBase, err := filepath.EvalSymlinks(base)
 	if err != nil {
-		return nil, classify(err)
+		return nil, "", classify(err)
 	}
 	target, err := filepath.EvalSymlinks(filepath.Join(base, path))
 	if err != nil {
-		return nil, classify(err)
+		return nil, "", classify(err)
 	}
 	relative, err := filepath.Rel(resolvedBase, target)
 	if err != nil || !filepath.IsLocal(relative) {
-		return nil, ErrDenied
+		return nil, "", ErrDenied
 	}
 	// Stat before opening excludes FIFOs and devices, which may block on open.
 	info, err := root.Stat(path)
 	if err != nil {
-		return nil, classify(err)
+		return nil, "", classify(err)
 	}
 	if !info.Mode().IsRegular() {
-		return nil, ErrNotFile
+		return nil, "", ErrNotFile
 	}
 	file, err := root.OpenFile(path, os.O_RDONLY|nonblock, 0)
 	if err != nil {
-		return nil, classify(err)
+		return nil, "", classify(err)
 	}
 	info, err = file.Stat()
 	if err != nil || !info.Mode().IsRegular() {
 		file.Close()
 		if err != nil {
-			return nil, classify(err)
+			return nil, "", classify(err)
 		}
-		return nil, ErrNotFile
+		return nil, "", ErrNotFile
 	}
-	return file, nil
+	return file, path, nil
 }
 
 func classify(err error) error {
@@ -139,9 +167,9 @@ func classify(err error) error {
 	return err
 }
 
-func metadata(ref Ref, info fs.FileInfo) Info {
-	kind, limit := Format(ref.Path)
-	return Info{Ref: ref, Kind: kind, Size: info.Size(), Limit: limit, ReadOnly: ref.Root != "",
+func metadata(ref Ref, path string, info fs.FileInfo) Info {
+	kind, limit := Format(path)
+	return Info{Ref: ref, Kind: kind, Size: info.Size(), Limit: limit, ReadOnly: ref.Root != "" || ref.Token != "",
 		Version: strconv.FormatInt(info.ModTime().UnixNano(), 10) + ":" + strconv.FormatInt(info.Size(), 10)}
 }
 
@@ -149,7 +177,7 @@ func (s Service) Info(ctx context.Context, ref Ref) (Info, error) {
 	if err := ctx.Err(); err != nil {
 		return Info{}, err
 	}
-	f, err := s.open(ref)
+	f, path, err := s.open(ref)
 	if err != nil {
 		return Info{}, err
 	}
@@ -158,7 +186,7 @@ func (s Service) Info(ctx context.Context, ref Ref) (Info, error) {
 	if err != nil {
 		return Info{}, err
 	}
-	return metadata(ref, info), nil
+	return metadata(ref, path, info), nil
 }
 
 func (s Service) Content(ctx context.Context, ref Ref) ([]byte, Info, error) {
@@ -173,7 +201,7 @@ func (s Service) content(ctx context.Context, ref Ref, textOnly bool) ([]byte, I
 	if err := ctx.Err(); err != nil {
 		return nil, Info{}, err
 	}
-	f, err := s.open(ref)
+	f, path, err := s.open(ref)
 	if err != nil {
 		return nil, Info{}, err
 	}
@@ -182,7 +210,7 @@ func (s Service) content(ctx context.Context, ref Ref, textOnly bool) ([]byte, I
 	if err != nil {
 		return nil, Info{}, err
 	}
-	info := metadata(ref, before)
+	info := metadata(ref, path, before)
 	if textOnly {
 		info.Kind, info.Limit = "text", TextLimit
 	}
@@ -206,7 +234,7 @@ func (s Service) content(ctx context.Context, ref Ref, textOnly bool) ([]byte, I
 	if err != nil {
 		return nil, info, err
 	}
-	if metadata(ref, after).Version != info.Version {
+	if metadata(ref, path, after).Version != info.Version {
 		return nil, info, ErrChanged
 	}
 	if info.Kind != "pdf" && info.Kind != "image" && info.Kind != "office" && (!utf8.Valid(data) || strings.IndexByte(string(data), 0) >= 0) {

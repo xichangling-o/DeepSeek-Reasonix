@@ -114,6 +114,7 @@ func (c *Controller) NewSession() error {
 	c.rebindCheckpoints(freshPath)
 	c.resetRecoveryForNewSession(freshPath)
 	c.rotateSessionTemp()
+	c.restoreSessionExternalRefs("")
 	c.snapshotMu.Unlock()
 	// Old session keeps its inbox (paused); the fresh session starts empty.
 	c.pauseInboxOnRotate()
@@ -206,6 +207,7 @@ func (c *Controller) ClearSession() error {
 	c.rebindCheckpoints(freshPath)
 	c.resetRecoveryForNewSession(freshPath)
 	c.rotateSessionTemp()
+	c.restoreSessionExternalRefs("")
 	c.snapshotMu.Unlock()
 	c.rebindInbox()
 	// Same contract as NewSession: the fresh session starts with no active goal.
@@ -367,6 +369,8 @@ func (c *Controller) resume(s *sessionstore.Session, path string, announceColdRe
 	c.restoreTerminalGoalTodos(path)
 	c.loadGuardianSession()
 	c.loadRecoveryState(path)
+	c.restoreSessionExternalRefs(path)
+	c.recoverExternalRefs(s)
 	if shouldRotateSessionTempOnResume(prevPath, path) {
 		c.rotateSessionTemp()
 	}
@@ -414,9 +418,11 @@ func (c *Controller) setSessionPath(p string, fresh bool) {
 		// session's temporary files (e.g. after EnsureSessionPath on a
 		// controller that already ran commands).
 		c.rotateSessionTemp()
+		c.restoreSessionExternalRefs("")
 	} else {
 		c.loadRecoveryState(p)
 		c.restoreSessionGrants(p)
+		c.restoreSessionExternalRefs(p)
 	}
 	c.snapshotMu.Unlock()
 	// After the unlock: taking the lease touches the filesystem, and doing that

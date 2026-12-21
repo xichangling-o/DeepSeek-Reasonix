@@ -731,6 +731,7 @@ const Row = memo(function Row({
           item={it}
           port={port}
           cp={cp}
+          files={reply?.files}
           onResend={onResend}
           onWithdraw={onWithdraw}
           onPrepareRewind={onPrepareRewind}

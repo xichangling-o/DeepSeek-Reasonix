@@ -100,7 +100,7 @@ export function Feedback({ port, tab: first = "send", onClose, onError, onUnread
             ))}
           </div>
           <div className="fbk-hd-slot" ref={setSlot} hidden={tab !== "mine"} />
-          <button className="fbk-icon" type="button" data-action="feedback.close" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
+          <button className="iconbtn fbk-icon" type="button" data-action="feedback.close" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
             <StudioIcon name="close" />
           </button>
         </header>

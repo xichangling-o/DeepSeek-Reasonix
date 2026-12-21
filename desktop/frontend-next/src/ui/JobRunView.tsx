@@ -90,7 +90,7 @@ export function JobRunView({ port, id, name, shown }: { port: Pick<AgentPort, "j
         <b>{name}</b>
         <span className="jobrun-state">{result}</span>
         {running && cancel && (
-          <button type="button" className="agentrun-stop" data-action="job.cancel" data-target={id} onClick={() => void cancel(id)}>{t("common.stop")}</button>
+          <button type="button" className="btn sm agentrun-stop" data-danger="" data-action="job.cancel" data-target={id} onClick={() => void cancel(id)}>{t("common.stop")}</button>
         )}
       </div>
       {failed && <p className="jobrun-note" role="alert">{failed}</p>}
@@ -102,7 +102,7 @@ export function JobRunView({ port, id, name, shown }: { port: Pick<AgentPort, "j
         <div className="jobrun-foot">
           <span>{following ? t("workbench.job_following") : t("workbench.job_paused")}</span>
           {!following && (
-            <button type="button" className="agent-open" data-action="job.follow" aria-label={t("workbench.job_follow")} title={t("workbench.job_follow")}
+            <button type="button" className="iconbtn agent-open" data-action="job.follow" aria-label={t("workbench.job_follow")} title={t("workbench.job_follow")}
               onClick={() => setFollowing(true)}>
               <StudioIcon name="down" />
             </button>

@@ -35,11 +35,29 @@ type RunnerOptions struct {
 	// ProfileLookup resolves a kernel-assigned role profile (the builtin skill a
 	// team role aligns to) to its prompt, tool scope and read-only boundary.
 	ProfileLookup ProfileLookup
+	// Templates is the session's team template registry (built-in plus the
+	// user's and project's custom templates). Nil uses the built-in registry.
+	Templates *team.Registry
 }
 
 type Runner struct{ RunnerOptions }
 
 func NewRunner(opts RunnerOptions) *Runner { return &Runner{opts} }
+
+// templateRegistry is the registry this runner resolves roles against.
+func (r *Runner) templateRegistry() *team.Registry {
+	if r != nil && r.Templates != nil {
+		return r.Templates
+	}
+	return team.DefaultRegistry()
+}
+
+// MapRole resolves a team role id to the profile the kernel assigns it and
+// reports whether the role belongs to the session's bound template. It is the
+// delegation surface the workflow runtime drives.
+func (r *Runner) MapRole(ctx context.Context, role string) (string, bool) {
+	return mapProfile(ctx, r, role)
+}
 
 func (r *Runner) SetCapabilityRuntime(rt *usecap.MCPCapabilityRuntime) {
 	if r != nil {
@@ -63,6 +81,11 @@ type RunSpec struct {
 	// for it. The kernel assigns the profile, the model only names the role.
 	Role    string
 	Profile string
+	// ContinueFrom and ForkFrom resume a persisted sub-agent transcript by its
+	// sa_... reference: the prior conversation is carried into this run so the
+	// child keeps its context. Both are mutually exclusive.
+	ContinueFrom string
+	ForkFrom     string
 }
 
 type RunOutput struct {
@@ -139,6 +162,7 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	if subReg.Len() == 0 {
 		return RunOutput{}, fmt.Errorf("sub-agent has no tools available")
 	}
+	attachMailboxTools(subReg, ctx)
 	system := firstNonEmpty(spec.SystemPrompt, r.SystemPrompt)
 	if hasProfile && strings.TrimSpace(spec.SystemPrompt) == "" && strings.TrimSpace(profile.Body) != "" {
 		system = profilePrompt(profile.Body, r.WorkspaceRoot)
@@ -149,6 +173,9 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 		return RunOutput{}, err
 	}
 	defer run.Release()
+	if err := r.applyContinuation(ctx, run, spec); err != nil {
+		return RunOutput{}, err
+	}
 	if err := agent.BindChildComposition(ctx, run.Session, false); err != nil {
 		return RunOutput{}, err
 	}
@@ -216,11 +243,40 @@ func (r *Runner) prepare(ctx context.Context, spec RunSpec, system string, subRe
 			Turn:   TurnIdentity(ctx),
 			Kind:   firstNonEmpty(spec.Kind, "task"),
 			Name:   firstNonEmpty(spec.Name, spec.Title, "task"),
-			Grant:  team.GrantFor(TeamTemplateID(ctx, r), spec.Role),
+			Grant:  r.templateRegistry().GrantFor(TeamTemplateID(ctx, r), spec.Role),
 			Worker: &execjournal.WorkerSpec{Model: model, Effort: effort, Profile: spec.Profile},
 		})
 	}
 	return run, nil
+}
+
+// applyContinuation seeds a continued or forked child with the prior
+// transcript named by its sa_... reference, keeping the new system prompt.
+func (r *Runner) applyContinuation(ctx context.Context, run *SubagentRun, spec RunSpec) error {
+	if strings.TrimSpace(spec.ContinueFrom) != "" && strings.TrimSpace(spec.ForkFrom) != "" {
+		return fmt.Errorf("continue_from and fork_from are mutually exclusive; pass only one")
+	}
+	priorRef := firstNonEmpty(strings.TrimSpace(spec.ContinueFrom), strings.TrimSpace(spec.ForkFrom))
+	if priorRef == "" {
+		return nil
+	}
+	parentSession := strings.TrimSpace(agent.ParentSession(ctx))
+	if r.Store == nil || parentSession == "" {
+		return fmt.Errorf("continuing sub-agent %q needs a persisted parent session and transcript store", priorRef)
+	}
+	prior, err := r.Store.ContinueMessages(priorRef, parentSession, r.WorkspaceRoot)
+	if err != nil {
+		return err
+	}
+	systemMsgs := run.Session.Snapshot()
+	merged := make([]provider.Message, 0, len(prior)+1)
+	if len(systemMsgs) > 0 && systemMsgs[0].Role == provider.RoleSystem {
+		merged = append(merged, systemMsgs[0])
+	}
+	merged = append(merged, prior...)
+	run.Session = run.Session.CloneWithMessages(merged)
+	run.ForkedFrom = priorRef
+	return nil
 }
 
 // TeamTemplateID is the template this session's team board is bound to. A
@@ -243,7 +299,7 @@ func TeamTemplateID(ctx context.Context, r *Runner) string {
 	if err != nil {
 		return ""
 	}
-	return firstNonEmpty(strings.TrimSpace(board.TemplateID), "default")
+	return firstNonEmpty(strings.TrimSpace(board.TemplateID), team.DefaultTemplateID)
 }
 
 var subagentBaseTools = []string{"read_file", "write_file", "bash"}

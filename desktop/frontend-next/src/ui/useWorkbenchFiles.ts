@@ -4,7 +4,7 @@ import type { GitRepoRow } from "../port/workspace";
 import { locate } from "../state/gittree";
 import { WORKSPACE_FILE_MISSING, reason } from "../i18n/kernel";
 import { HttpError } from "../port/port";
-import { parseGrantedFile } from "./grantedfiles";
+import { heldFileRef, parseGrantedFile } from "./grantedfiles";
 import { t } from "../i18n";
 
 type Entry = {
@@ -51,10 +51,13 @@ export function useWorkbenchFiles({ port, workspaceRoot, repos = [], path, openP
       if (!entry.file) { entry.error = ""; entry.missing = false; }
       if (changed) notify();
       try {
-        const granted = parseGrantedFile(path);
+        const ref = heldFileRef(path);
+        const held = !!parseGrantedFile(path) || !!ref.token;
         const [file, patch] = await Promise.all([
-          granted ? port.workspaceFile(granted.rel, granted.root) : port.workspaceFile(path),
-          quiet || granted ? Promise.resolve(null) : diffOf(port, repoList.current, path),
+          ref.token ? port.workspaceFile(ref.path, ref.root, ref.token)
+            : ref.root ? port.workspaceFile(ref.path, ref.root)
+            : port.workspaceFile(ref.path),
+          quiet || held ? Promise.resolve(null) : diffOf(port, repoList.current, path),
         ]);
         if (!valid() || dirty(entry)) return;
         changed ||= entry.file?.content !== file.content || entry.file?.revision !== file.revision || !!entry.error;
@@ -100,8 +103,7 @@ export function useWorkbenchFiles({ port, workspaceRoot, repos = [], path, openP
       if (busy) return;
       busy = true;
       try {
-        const held = parseGrantedFile(path);
-        const info = await port.workspacePreviewInfo({ path: held?.rel ?? path, root: held?.root }, controller.signal);
+        const info = await port.workspacePreviewInfo(heldFileRef(path), controller.signal);
         if (!controller.signal.aborted && info.version !== entry.file?.observedVersion) {
           const error = t("workbench.the_file_changed_on_disk");
           if (entry.error !== error) { entry.error = error; notify(); }

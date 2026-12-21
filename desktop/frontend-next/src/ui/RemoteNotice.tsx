@@ -32,7 +32,7 @@ export function RemoteNotice({ title, body, action, onAction, waitS = 0, retryWh
         <b>{title}</b>
         <p>{body}</p>
       </div>
-      <button disabled={left > 0} onClick={onAction}>
+      <button className="act" disabled={left > 0} onClick={onAction}>
         {left > 0 ? t("{action}（{n}）", { action, n: left }) : action}
       </button>
     </div>

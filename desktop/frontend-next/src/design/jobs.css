@@ -19,7 +19,7 @@
 .job-deck-exit[data-ok] { color: var(--faint); }
 .job-deck-confirm { display: inline-flex; align-items: center; gap: 6px; color: var(--err-ink); font: var(--w-reg) var(--fs-meta)/1 var(--ui); animation: m-panel var(--t-card) var(--ease-out) both; }
 .job-deck-sure {
-  height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: var(--err); color: var(--err-fg);
+  height: 24px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: var(--err); color: var(--err-fg);
   font: var(--w-med) var(--fs-meta)/1 var(--ui); cursor: pointer;
 }
 .job-deck-sure:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -49,5 +49,4 @@
 .activity-body .tool-bg[data-status="failed"] { color: var(--err-ink); }
 .activity-body .hl .tool-bg ~ .tool-state { margin-left: 0; }
 .tool-bg-note { margin: 0 10px 4px 33px; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.5 var(--ui); }
-.tool-bg-note > button { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: var(--w-med); cursor: pointer; }
-.tool-bg-note > button:hover { text-decoration: underline; }
+.tool-bg-note > .lnk { margin-left: 4px; }

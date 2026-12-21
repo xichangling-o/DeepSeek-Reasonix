@@ -33,16 +33,10 @@ const style = (selector: string) => {
   return rule!.style;
 };
 
-it("resets native paint with a resting click cue, themed focus and disabled states", () => {
-  const button = style(".restore-notice button");
-  expect(button.getPropertyValue("border")).toBe("0px");
-  expect(button.getPropertyValue("background")).toBe("transparent");
-  expect(button.getPropertyValue("font")).toBe("inherit");
-  expect(button.getPropertyValue("text-decoration")).toBe("underline");
-  expect(button.getPropertyValue("text-underline-offset")).toBe("2px");
-  expect(style(".restore-notice button:focus-visible").getPropertyValue("outline")).toBe("2px solid var(--focus)");
-  expect(style(".restore-notice button:disabled").getPropertyValue("opacity")).toBe("0.5");
-  expect(style(".restore-notice button:disabled").getPropertyValue("cursor")).toBe("default");
+it("leaves its actions to the shared button classes instead of drawing its own", () => {
+  expect(css).not.toMatch(/\bbutton\b/);
+  render(<RestoreNotice receipt={{ tx: "tx-1", files: 1, working: false, error: "" }} onUndo={vi.fn(async () => {})} onDismiss={vi.fn()} />);
+  expect(screen.getAllByRole("button").map((b) => b.className)).toEqual(["act", "act"]);
 });
 
 it.each([{ component: "RewindNotice", parent: "pbody rewind-notice-host" }, { component: "ReloadNotice", parent: "compose" }])("places $component outside the runtime-notes ceiling", ({ component, parent: expectedParent }) => {

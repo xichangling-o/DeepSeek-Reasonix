@@ -18,8 +18,9 @@
   opacity: 0; transition: opacity var(--m-card);
 }
 
-/* 实体 CTA（.btn/.kbtn）hover 抬升 + 边框走霓虹色；紧凑 .act 只加辉光不动位移 */
-:is(.kbtn, .btn):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):hover:not(:disabled) {
+/* 实体 CTA（.btn/.kbtn）hover 抬升 + 边框走霓虹色；紧凑 .act 只加辉光不动位移。
+   ghost/weak/danger 自带表面与边界，不套用通用 hover 边框。 */
+:is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-weak]):not([data-danger]):hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
 }
@@ -38,18 +39,19 @@
   overflow: hidden;
   border-color: transparent;
   background: linear-gradient(135deg, var(--accent) 0%, color-mix(in oklab, var(--accent) 55%, var(--deleg)) 100%);
+  color: var(--accent-fg);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
   transition: background var(--m-line), color var(--m-line), transform var(--t-press), box-shadow var(--m-card);
 }
 :is(.kbtn, .act, .btn)[data-primary]::after, .kbtn[data-variant="primary"]::after {
   z-index: -1;
-  background: radial-gradient(130% 160% at 50% -10%, rgb(255 255 255 / .26), transparent 62%);
+  background: radial-gradient(130% 160% at 50% -10%, rgb(255 255 255 / .12), transparent 62%);
 }
 /* 扫光：hover 触发一次，transform 合成器路径。send 按钮的伪元素由 legacy
    样式独占，这里避让。 */
 :is(.kbtn, .act, .btn)[data-primary]:not(.send)::before, .kbtn[data-variant="primary"]:not(.send)::before {
   content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 42%;
-  background: linear-gradient(100deg, transparent, rgb(255 255 255 / .32), transparent);
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / .12), transparent);
   transform: translateX(-160%) skewX(-16deg); pointer-events: none;
 }
 :is(.kbtn, .act, .btn)[data-primary]:not(.send):hover:not(:disabled)::before,
@@ -62,6 +64,9 @@
     0 4px 18px -4px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 :is(.kbtn, .act, .btn)[data-primary]:disabled, .kbtn[data-variant="primary"]:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--ghost);
   box-shadow: none;
 }
 
@@ -69,11 +74,52 @@
 /* 中性材质回答「钟爱蓝色」：静态态是带顶光的实体按键，不是白板描边；
    蓝色只留给交互反馈与 primary。primary 渐变同层级且优先级更高，必须显式
    避让（:not([data-primary])），否则材质底会把它刷回白板。 */
-:is(.kbtn, .btn):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-primary]),
-.act:not(.ghost):not([data-variant="link"]):not([data-primary]) {
+:is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-primary]):not([data-weak]):not([data-danger]),
+.act:not(.ghost):not([data-variant="link"]):not([data-primary]):not([data-weak]):not([data-danger]) {
   background: var(--raised);
   box-shadow: var(--lit), 0 1px 2px color-mix(in srgb, var(--text) 8%, transparent);
 }
+
+/* ---------- 统一动作变体：ghost / weak / danger ---------- */
+/* One outline vocabulary for every quiet or dangerous action; a component
+   picks a variant instead of redrawing its own button. */
+:is(.kbtn, .act, .btn).ghost {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+:is(.kbtn, .act, .btn).ghost:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--overlay);
+  color: var(--text);
+}
+:is(.kbtn, .act, .btn)[data-weak] {
+  border-color: var(--hair);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+:is(.kbtn, .act, .btn)[data-weak]:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--control-edge));
+  color: var(--text);
+}
+:is(.kbtn, .act, .btn)[data-danger] {
+  border-color: color-mix(in srgb, var(--err) 55%, transparent);
+  background: transparent;
+  box-shadow: none;
+  color: var(--err-ink);
+}
+:is(.kbtn, .act, .btn)[data-danger]:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--err);
+  background: color-mix(in srgb, var(--err) 9%, transparent);
+  color: var(--err-ink);
+}
+:is(.kbtn, .act, .btn)[data-weak]:disabled,
+:is(.kbtn, .act, .btn)[data-danger]:disabled { opacity: .55; }
+.lnk[data-danger]:hover:not(:disabled) { color: var(--err-ink); }
 
 /* ---------- 分段控件：选中指示条弹簧生长 ---------- */
 /* 滑动 thumb 需要 15+ 个调用点逐个改 DOM；生长式指示条同一视觉语言、零 TSX。

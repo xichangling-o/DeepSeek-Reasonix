@@ -98,7 +98,7 @@ export function WorktreeChip({ sources, workspace, canCreate, selection, branch,
       <StudioIcon name="branch"/><span className="lb">{moving ? t("composer.switching_to_branch", { branch: moving }) : selection || isolated ? t("composer.isolated_worktree_branch", { branch: compactWorkspaceValue(label) }) : compactWorkspaceValue(branch)}</span>{changeCount > 0 && <small>{t("composer.n_changes", { n: changeCount })}</small>}<StudioIcon name="down"/>
     </button>
     {open && createPortal(<div ref={panel} className="workspace-palette" role="dialog" aria-labelledby={title}>
-      <div className="workspace-palette-heading"><span id={title}>{t("composer.configure_workspace")}</span><button data-action="workspace.configure" className="workspace-palette-close" aria-label={t("composer.close_workspace_configuration")} onClick={close}><StudioIcon name="close"/></button></div>
+      <div className="workspace-palette-heading"><span id={title}>{t("composer.configure_workspace")}</span><button data-action="workspace.configure" className="iconbtn workspace-palette-close" aria-label={t("composer.close_workspace_configuration")} onClick={close}><StudioIcon name="close"/></button></div>
       <div className="workspace-palette-identity"><StudioIcon name="folder"/><strong title={sources.sourceRoot}>{workspaceName(sources.sourceRoot)}</strong>{(selection || isolated) && <span title={directoryDescription}>{t("common.isolated_worktree")}</span>}</div>
       {canCreate && <div className="worktree-modes">
         <button data-action="workspace.worktree-toggle" title={workspaceDirectoryDescription(false)} aria-pressed={!selection} disabled={busy || moving !== null} onClick={() => { onSelect(null); setQuery(""); }}>{t("composer.current_folder")}</button>

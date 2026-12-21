@@ -9,7 +9,12 @@ import (
 // deferredIndexTools are the built-ins a model reaches for by name before it
 // searches: hidden from the provider schema, so without a line here a
 // directly visible browser is the only way it can see to read a URL.
-var deferredIndexTools = []string{"web_fetch", "web_search", "browser_open", "browser_read", "browser_act", "grep", "glob", "ls", "present_files", "setting", "compress", "context_budget"}
+var deferredIndexTools = []string{
+	"web_fetch", "web_search", "browser_open", "browser_read", "browser_act",
+	"grep", "glob", "ls", "present_files", "setting", "compress", "context_budget",
+	"workflow_run", "schedule_list", "schedule_create", "session_list", "session_create",
+	"list_projects", "list_models", "offpeak_submit",
+}
 
 const deferredLeadBytes = 72
 

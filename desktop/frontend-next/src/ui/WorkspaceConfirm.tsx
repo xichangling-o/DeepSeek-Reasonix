@@ -39,6 +39,7 @@ export function Confirm({
     <div
       className="wsconfirm"
       data-wide={alt ? "" : undefined}
+      data-danger={danger ? "" : undefined}
       role="alertdialog"
       aria-label={what}
       data-action-keydown="layer.dismiss"
@@ -54,13 +55,13 @@ export function Confirm({
         {hint && <span className="h">{hint}</span>}
       </div>
       <div className="wsconfirm-a">
-        <button data-action="layer.dismiss" onClick={onCancel}>{t("common.cancel")}</button>
+        <button className="btn sm" data-weak="" data-action="layer.dismiss" onClick={onCancel}>{t("common.cancel")}</button>
         {alt && (
-          <button data-action="workspace.remove" data-value="with-copies" data-danger={danger ? "" : undefined} onClick={alt.onGo}>
+          <button className="btn sm" data-action="workspace.remove" data-value="with-copies" data-danger={danger ? "" : undefined} onClick={alt.onGo}>
             {alt.label}
           </button>
         )}
-        <button autoFocus data-action="workspace.remove" data-danger={danger ? "" : undefined} onClick={onGo}>
+        <button className="btn sm" autoFocus data-action="workspace.remove" data-danger={danger ? "" : undefined} onClick={onGo}>
           {go}
         </button>
       </div>

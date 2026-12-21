@@ -35,7 +35,7 @@ export function AgentTranscript({ task, onClose }: { task: Task; onClose: () => 
           <span className="who">{nestLabel(tool.profile?.name?.trim(), tool.profile?.count, children.length)}</span>
           {ranLabel(tool.profile) && <span className="ran" title={ranLabel(tool.profile)}>{ranLabel(tool.profile)}</span>}
           <span className="rt">{[status, tool.durationMs ? seconds(tool.durationMs) : ""].filter(Boolean).join(" · ")}</span>
-          <button type="button" className="agent-tx-x" data-action="agent.close" aria-label={t("common.close")} onClick={onClose}>
+          <button type="button" className="iconbtn agent-tx-x" data-size="sm" data-action="agent.close" aria-label={t("common.close")} onClick={onClose}>
             <StudioIcon name="close" />
           </button>
         </div>

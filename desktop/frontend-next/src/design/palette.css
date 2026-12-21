@@ -45,7 +45,7 @@
   border-top: 1px solid var(--hair); background: var(--page); color: var(--faint); font: var(--w-reg) var(--fs-micro)/1 var(--ui); white-space: nowrap; overflow: hidden;
 }
 .palette-chips { flex: none; display: flex; gap: 6px; padding: 10px 16px 2px; }
-.palette-chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--r-pill); background: none; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1 var(--ui); cursor: pointer; }
+.palette-chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--r-sm); background: none; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1 var(--ui); cursor: pointer; }
 .palette-chip b { color: var(--faint); font: var(--w-med) var(--fs-meta)/1 var(--mono); }
 .palette-chip:hover, .palette-chip[aria-pressed="true"] { background: var(--overlay); color: var(--text); }
 .palette-label i { margin-inline-start: 6px; color: var(--faint); font-style: normal; }

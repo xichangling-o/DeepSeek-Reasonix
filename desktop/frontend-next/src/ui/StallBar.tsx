@@ -27,13 +27,13 @@ export function StallBar({ stall, onAct }: { stall: Stall; onAct: (a: StallActio
       <span className="why" title={why}>{why}</span>
       {stall.paused ? (
         <>
-          <button data-action="stall.continue" onClick={() => onAct("continue")}>{t("composer.continue_resets_the_count")}</button>
-          <button data-action="stall.dismiss" onClick={() => onAct("dismiss")}>{t("common.stop")}</button>
+          <button className="act" data-action="stall.continue" onClick={() => onAct("continue")}>{t("composer.continue_resets_the_count")}</button>
+          <button className="act" data-weak="" data-action="stall.dismiss" onClick={() => onAct("dismiss")}>{t("common.stop")}</button>
         </>
       ) : (
         <>
-          <button data-action="stall.stop" onClick={() => onAct("stop")}>{t("common.stop")}</button>
-          <button data-action="stall.mute" onClick={() => onAct("mute")}>{t("composer.dont_show_again_this_session")}</button>
+          <button className="act" data-action="stall.stop" onClick={() => onAct("stop")}>{t("common.stop")}</button>
+          <button className="act" data-weak="" data-action="stall.mute" onClick={() => onAct("mute")}>{t("composer.dont_show_again_this_session")}</button>
         </>
       )}
     </div>

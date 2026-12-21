@@ -36,7 +36,7 @@ export function RootMissingBanner({
           <b>{t("app.project_folder_not_found")}</b>
           <small>{say({ code: ROOT_MISSING }, "")}</small>
         </span>
-        <button data-action="root-missing.reselect" onClick={onPick}>
+        <button className="act" data-action="root-missing.reselect" onClick={onPick}>
           {t("app.choose_the_folder_again")}
         </button>
       </div>

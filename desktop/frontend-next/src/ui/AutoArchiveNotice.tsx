@@ -32,7 +32,7 @@ export function AutoArchiveNotice({ tree }: { tree: TreeWorkspace[] }) {
     <div className="errbar" data-kind="note" role="status">
       <StudioIcon name="archive" />
       <span>{t("data.n_conversations_were_archived_automatically", { n: fresh.length })}</span>
-      <button data-action="auto-archive.notice-dismiss" onClick={dismiss}>{t("common.got_it")}</button>
+      <button className="act" data-weak="" data-action="auto-archive.notice-dismiss" onClick={dismiss}>{t("common.got_it")}</button>
     </div>
   );
 }

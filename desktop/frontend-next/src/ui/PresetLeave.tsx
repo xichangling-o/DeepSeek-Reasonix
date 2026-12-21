@@ -54,7 +54,7 @@ function PresetLeaveDialog({ changes, onKeep, onDiscard }: { changes: string[]; 
     <div className="preset-confirm" ref={root} role="alertdialog" aria-modal="true" aria-labelledby={title}>
       <header>
         <h3 id={title}>{t("persona.discard_unsaved_changes")}</h3>
-        <button type="button" className="pc-x" data-action="agent-preset.leave-cancel" aria-label={t("common.close")} title={t("common.close")} onClick={onKeep}><StudioIcon name="close" /></button>
+        <button type="button" className="iconbtn pc-x" data-action="agent-preset.leave-cancel" aria-label={t("common.close")} title={t("common.close")} onClick={onKeep}><StudioIcon name="close" /></button>
       </header>
       <div className="pc-body">
         <p>{t("common.they_will_be_lost_if")}</p>

@@ -245,7 +245,7 @@ export function ShareBody({ share }: { share: Share }) {
                 <span className="lb">{t("remote.scan_with_your_phones_camera")}</span>
                 <span className="ds">{t("remote.the_code_pairs_one_phone", { time: clock(offer.expires) })}</span>
                 <code dir="ltr">{st.origin}</code>
-                <button className="rmtlnk sharecopy" data-action="share.copy" onClick={() => void copyLink(offer.url)}>
+                <button className="lnk" data-action="share.copy" onClick={() => void copyLink(offer.url)}>
                   {copied === "done" ? t("common.copied") : copied === "failed" ? t("remote.copy_blocked") : t("remote.copy_pairing_link")}
                 </button>
               </div>
@@ -264,8 +264,9 @@ export function ShareBody({ share }: { share: Share }) {
                 {confirm === d.id ? (
                   <span className="rmtconfirm" role="alertdialog">
                     <span>{t("remote.disconnect_this_phone_it_will")}</span>
-                    <button data-action="share.keep" data-target={d.id} onClick={() => setConfirm("")}>{t("common.cancel")}</button>
+                    <button className="btn sm" data-weak="" data-action="share.keep" data-target={d.id} onClick={() => setConfirm("")}>{t("common.cancel")}</button>
                     <button
+                      className="btn sm"
                       data-danger=""
                       data-action="share.revoke"
                       data-target={d.id}
@@ -279,7 +280,7 @@ export function ShareBody({ share }: { share: Share }) {
                     </button>
                   </span>
                 ) : (
-                  <button className="rmtlnk" data-danger="" data-action="share.ask-revoke" data-target={d.id} onClick={() => setConfirm(d.id)}>
+                  <button className="lnk" data-danger="" data-action="share.ask-revoke" data-target={d.id} onClick={() => setConfirm(d.id)}>
                     {t("remote.disconnect")}
                   </button>
                 )}

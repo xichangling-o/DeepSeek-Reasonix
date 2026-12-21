@@ -15,10 +15,10 @@ export function WorkbenchCloseAsk({ name, anchor, onSave, onDrop, onCancel }: {
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }}>
       <p>{t("workbench.name_is_not_saved", { name })}</p>
       <div>
-        <button type="button" autoFocus data-action="workbench.close-save" disabled={busy}
+        <button type="button" className="btn sm" data-primary="" autoFocus data-action="workbench.close-save" disabled={busy}
           onClick={async () => { setBusy(true); if (!(await onSave())) setBusy(false); }}>{t("common.save")}</button>
-        <button type="button" data-action="workbench.close-drop" disabled={busy} onClick={onDrop}>{t("workbench.dont_save")}</button>
-        <button type="button" data-action="workbench.close-cancel" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>
+        <button type="button" className="btn sm" data-danger="" data-action="workbench.close-drop" disabled={busy} onClick={onDrop}>{t("workbench.dont_save")}</button>
+        <button type="button" className="btn sm" data-weak="" data-action="workbench.close-cancel" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>
       </div>
     </div>,
     document.body,
