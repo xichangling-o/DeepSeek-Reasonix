@@ -1,9 +1,38 @@
 // What a session is made of, apart from the reducer that maintains it: the
 // rows the transcript draws and the state one turn hands the next.
 import type { StateTool } from "./outputcap";
-import type { Ask, Approval, Compaction, CostCoverage, ExtensionSurface, Guardian, StoredAttachment, Via, WorkspaceLease } from "../port/wire";
+import type { Ask, Approval, Compaction, CostCoverage, ExtensionSurface, Guardian, StoredAttachment, Via, WireEvent, WorkspaceLease } from "../port/wire";
 import type { Sample } from "../port/tokens";
 import type { Executions } from "./executions";
+
+// 切走即停放的 pane 事件；折叠见 park.ts。
+export type ParkEvent = { kind: "__park" } | { kind: "__unpark" };
+
+// What the wire carries, plus the turns the client owns itself: your own
+// message, a decision you just made, an error with no event behind it.
+export type SessionEvent =
+  | WireEvent
+  | { kind: "__restore"; items: Item[]; plan?: PlanStep[]; executions: Executions }
+  | { kind: "__history_prepend"; items: Item[]; executions: Executions }
+  | { kind: "__extension_snapshot"; surfaces: import("../port/wire").ExtensionSurface[] }
+  | { kind: "__todos"; plan: PlanStep[] }
+  | { kind: "__totals"; hit: number; miss: number; cost?: number; currency?: string; coverage?: CostCoverage; incompleteReason?: string }
+  | { kind: "__running"; running: boolean }
+  // `from` names the read that raised it, so a later success of that read can take it back.
+  | { kind: "__error"; text: string; from?: string }
+  | { kind: "__error_clear"; from: string }
+  | { kind: "__user"; text: string; pending: boolean; id?: string }
+  | { kind: "__unsent"; id: string }
+  | { kind: "__queued"; id: string; itemId: string; queued: "steer" | "followup"; paused?: boolean }
+  | { kind: "__decided"; id: string; verdict?: string; answers?: string[][]; values?: Record<string, unknown> }
+  | { kind: "__forgot"; id: string }
+  | { kind: "__runtime_seen"; id: string }
+  | { kind: "__queue_resumed" }
+  // The transcript has drawn these cards, so their one entrance is spent.
+  // Render says when, not the animation: a card can leave the document before
+  // its animation ends, and reduced motion runs no animation at all.
+  | { kind: "__entered"; ids: string[] }
+  | ParkEvent;
 
 export type ThoughtCut = "stopped" | "failed";
 
@@ -290,6 +319,11 @@ export interface SessionState {
   // are kept apart from `views` because they have no place of their own: they
   // appear only where the thing they stand in for appears.
   takeovers: Record<string, ExtensionSurface>;
+  // A pane nobody is looking at holds nothing: the transcript lives on disk and
+  // the stream's deltas are dropped until the pane is looked at again, when
+  // /history rebuilds it. Counters (interactions, metrics, runtime) survive so
+  // the rail keeps reporting a parked session truthfully.
+  parked?: boolean;
   // The last phase each sub-agent reported, by call id. Kept beside the cards
   // because a background child outlives the call that started it.
   subagentPhase: Record<string, string>;

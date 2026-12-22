@@ -7,13 +7,13 @@
     "commented-code": 0,
     "complexity": 646,
     "css-important": 127,
-    "css-size": 8808,
+    "css-size": 8682,
     "doc-language": 0,
     "doc-owner": 27,
     "doc-prose": 1410,
     "error-text": 9,
-    "essay": 2511,
-    "file-size": 17956,
+    "essay": 2510,
+    "file-size": 17754,
     "flat-view": 0,
     "frontend-parity": 13,
     "function-size": 2284,
@@ -81,11 +81,11 @@
     },
     "desktop/frontend-next/src/styles/app.css": {
       "css-important": 24,
-      "css-size": 5232
+      "css-size": 5151
     },
     "desktop/frontend-next/src/styles/studio.css": {
       "css-important": 103,
-      "css-size": 3576
+      "css-size": 3531
     },
     "desktop/frontend-next/src/ui/Composer.tsx": {
       "file-size": 38
@@ -1129,8 +1129,8 @@
       "orphan": 1
     },
     "internal/runtime/usecap/usecapability.go": {
-      "essay": 9,
-      "file-size": 653,
+      "essay": 8,
+      "file-size": 484,
       "function-size": 2
     },
     "internal/runtime/writeclaim/scheduler.go": {
@@ -1207,7 +1207,7 @@
     },
     "internal/session/control/controller.go": {
       "essay": 22,
-      "file-size": 417
+      "file-size": 394
     },
     "internal/session/control/controller_test.go": {
       "essay": 9
@@ -1268,7 +1268,7 @@
     },
     "internal/session/control/refs.go": {
       "essay": 5,
-      "file-size": 373,
+      "file-size": 363,
       "process-input": 1
     },
     "internal/session/control/session_lease_keeper.go": {

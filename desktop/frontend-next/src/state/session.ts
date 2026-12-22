@@ -4,20 +4,20 @@ import { foldHistoryItems } from "./fold";
 import { measureInteractions } from "./interactions";
 import { foldExtension } from "./extension";
 import { surfaceHistory } from "../ui/surface/call";
-import type { CostCoverage, Tool, WireEvent } from "../port/wire";
+import type { Tool, WireEvent } from "../port/wire";
 import { noteTool, type Executions } from "./executions";
 import { estimateTokens, sample } from "../port/tokens";
 import type { HistoryMessage } from "../port/port";
 import { plural, t } from "../i18n";
 import { currentStep, stepDone, stepLabel } from "./session_types";
-import type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, RuntimeNotice, SessionState, TodoStatus, TurnTerminal, Waiting } from "./session_types";
+import type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, RuntimeNotice, SessionEvent, SessionState, TodoStatus, TurnTerminal, Waiting } from "./session_types";
 import { DEFAULT_CURRENCY, foldUsage, quoteAmount } from "./usage";
 
 // The types live next door; this stays their way in, so no reader of a
 // session has to know they were split off.
 import { splitProviderSearch } from "./providersearch";
 
-export type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, RuntimeNotice, SessionState, TodoStatus, TurnTerminal, Waiting };
+export type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, RuntimeNotice, SessionEvent, SessionState, TodoStatus, TurnTerminal, Waiting };
 export { currentStep, stepDone, stepLabel };
 import { askAnnounced, askEngaged, askFromCall, promptOpen, prompted, sealByReceipt } from "./prompts";
 import { samePlan, stampPlan } from "./plan_card";
@@ -29,6 +29,7 @@ import { chipLabel, IDLE, RUNNING } from "./chip";
 import { foldStall } from "./stall";
 import { nameQueued, QUEUE_HELD, withoutPendingRow } from "./queued";
 import { capToolOutput } from "./outputcap";
+import { foldPark } from "./park";
 import { dropTool, foldProgress, foldTool, isSubagentProgress, mergeReads, notePhase, noteRan } from "./fold";
 import { rebuild } from "./rebuild";
 export { chipLabel };
@@ -72,6 +73,7 @@ export const initialState: SessionState = {
   panels: [],
   views: [],
   takeovers: {},
+  parked: false,
 };
 
 export const localId = nextId;
@@ -207,32 +209,9 @@ function entering(prev: SessionState, next: SessionState, ev: SessionEvent): Par
   };
 }
 
-// What the wire carries, plus the turns the client owns itself: your own
-// message, a decision you just made, an error with no event behind it.
-export type SessionEvent =
-  | WireEvent
-  | { kind: "__restore"; items: Item[]; plan?: PlanStep[]; executions: Executions }
-  | { kind: "__history_prepend"; items: Item[]; executions: Executions }
-  | { kind: "__extension_snapshot"; surfaces: import("../port/wire").ExtensionSurface[] }
-  | { kind: "__todos"; plan: PlanStep[] }
-  | { kind: "__totals"; hit: number; miss: number; cost?: number; currency?: string; coverage?: CostCoverage; incompleteReason?: string }
-  | { kind: "__running"; running: boolean }
-  // `from` names the read that raised it, so a later success of that read can take it back.
-  | { kind: "__error"; text: string; from?: string }
-  | { kind: "__error_clear"; from: string }
-  | { kind: "__user"; text: string; pending: boolean; id?: string }
-  | { kind: "__unsent"; id: string }
-  | { kind: "__queued"; id: string; itemId: string; queued: "steer" | "followup"; paused?: boolean }
-  | { kind: "__decided"; id: string; verdict?: string; answers?: string[][]; values?: Record<string, unknown> }
-  | { kind: "__forgot"; id: string }
-  | { kind: "__runtime_seen"; id: string }
-  | { kind: "__queue_resumed" }
-  // The transcript has drawn these cards, so their one entrance is spent.
-  // Render says when, not the animation: a card can leave the document before
-  // its animation ends, and reduced motion runs no animation at all.
-  | { kind: "__entered"; ids: string[] };
-
 function apply(s: SessionState, ev: SessionEvent): SessionState {
+  const parked = foldPark(s, ev);
+  if (parked) return parked;
   if (ev.kind === "__extension_snapshot") return ev.surfaces.reduce(foldExtension, s);
   // A line the kernel holds for a retry waits in the queue panel, not here.
   if (ev.kind === "notice" && ev.code === "unapplied_steer" && ev.itemId) s = withoutPendingRow(s, ev.itemId);

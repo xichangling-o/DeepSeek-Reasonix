@@ -12,7 +12,9 @@ import type { Checkpoint, ContextBreakdown, JobEntry, McpEntry, SessionStatus, T
 import { HttpError } from "../port/port";
 import type { ChipCall } from "../port/port";
 import type { TrajectoryRead } from "../port/wire";
-import { chipLabel, initialState, quoteAmount, reduce } from "../state/session";
+import { chipLabel, initialState, reduce } from "../state/session";
+import { usePanePark } from "./usePanePark";
+import { totalsOf } from "../state/totals";
 import type { CurrencyAmount } from "../state/session";
 import { pairCheckpoints } from "../state/checkpoints";
 import { useReplyActions } from "./reply";
@@ -96,16 +98,6 @@ const NO_JOBS: JobEntry[] = [];
 const NO_COST: CurrencyAmount[] = [];
 
 type SessionRead = { kind: "pending" } | { kind: "settled"; status: SessionStatus | null };
-
-const totalsOf = (st: SessionStatus) => ({
-  kind: "__totals",
-  hit: st.cacheHit,
-  miss: st.cacheMiss,
-  cost: quoteAmount(st.sessionCostQuote),
-  currency: st.sessionCostQuote?.selected?.currency || st.sessionCostQuote?.original.currency,
-  coverage: st.sessionCostQuote?.coverage,
-  incompleteReason: st.sessionCostQuote?.incompleteReason,
-});
 
 function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFocus, onReport, onSessionChanged, onTurnDone, pulse, findPulse, findTogglePulse = 0, filesPulse = 0, terminalPulse = 0, viewRequest, sessionRef, onSettings, onFeedback, onOpenSession, needsProject, onOpenProject, onKeepHere, connect, theme, dockW, dockMax, onDockW, manualBrowser = false, onManualBrowser, alert, failure }: PaneProps) {
   const [s, dispatch] = useReducer(reduce, initialState);
@@ -235,6 +227,8 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
   useEffect(() => {
     const sub = port.subscribe(
         (ev) => {
+          // 停放中的 pane 不收流式 delta（见 usePanePark / state/park.ts）。
+          if (parkedRef.current && (ev.kind === "text" || ev.kind === "reasoning")) return;
           surfaceReplay.observe(ev);
           compact.onEvent(ev);
           pacer.push(ev); if (ev.kind === "turn_done") onTurnDone?.(rt.id);
@@ -530,6 +524,12 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
   // Chinese literals that the reducer had written — a translation key deciding
   // whether the run reads as moving.
   const blocked = hasPendingDecision(status);
+  // 切走即停放、回来即重开（时机与理由见 usePanePark / state/park.ts）。
+  const parkedRef = usePanePark({
+    visible, blocked, parked: s.parked,
+    park: () => dispatch({ kind: "__park" } as never),
+    reopen: () => { dispatch({ kind: "__unpark" } as never); rebuild(); },
+  });
   const planGate = useMemo(() => latestPlanGate(s.items), [s.items]);
   const [planSeen, setPlanSeen] = useState(false);
   const [landAt, setLandAt] = useState<{ item: string; n: number } | { call: string; n: number } | null>(null);
