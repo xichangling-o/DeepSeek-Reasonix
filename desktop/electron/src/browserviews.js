@@ -212,6 +212,12 @@ class BrowserViews {
         webSecurity: true,
         backgroundThrottling: false,
       },
+      // A child view paints nothing until its first frame arrives, and Chromium
+      // shows an unpainted texture as a black rectangle exactly where the panel
+      // sits — visible on every restart until the panel's next rect lands. A
+      // transparent background lets the app's own page show through that gap,
+      // so the hole reads as the window, not as a dead surface.
+      backgroundColor: "#00000000",
     });
     view.setBorderRadius(PAGE_RADIUS);
     entry.view = view;
