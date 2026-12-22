@@ -405,9 +405,13 @@ func (c *Controller) setSessionPath(p string, fresh bool) {
 	// See snapshotMu: the swap must not interleave with an in-flight save.
 	c.snapshotMu.Lock()
 	c.mu.Lock()
+	prevPath := c.sessionPath
 	c.sessionPath = p
 	c.guardianPath = guardian.PathFor(p)
 	c.mu.Unlock()
+	if prevPath != p {
+		c.teamRun.cancelActive()
+	}
 	// Fresh paths clear projection; rebinds keep/load the target sidecar.
 	c.bindExecutorProjection(p, !fresh)
 	c.setActiveJobSession(p)
@@ -553,6 +557,7 @@ func (c *Controller) close(fireSessionEnd bool, jobsMode closeJobsMode) {
 	c.closeOnce.Do(func() {
 		c.goalRetry.cancel()
 		c.awaitResume.cancel()
+		c.teamRun.cancelAll()
 		c.mu.Lock()
 		started := c.turnProgress.started
 		cancel := c.gate.cancel

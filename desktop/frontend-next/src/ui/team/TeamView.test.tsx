@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { TeamView } from "./TeamView";
-import type { TeamBoard, TeamTask } from "../../port/team";
+import type { TeamBoard, TeamTask, TeamTemplate } from "../../port/team";
 
 afterEach(cleanup);
 
@@ -62,4 +62,38 @@ it("the back and refresh controls answer their callbacks", () => {
   expect(onRefresh).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "返回正文" }));
   expect(onBack).toHaveBeenCalledOnce();
+});
+
+it("shows the template roster with enabled chips, custom marker and the role settings entry", () => {
+  const onOpenRoles = vi.fn();
+  const template: TeamTemplate = {
+    id: "default",
+    roles: [
+      { id: "explore", profile: "explore", grant: "read" },
+      { id: "review", profile: "review", grant: "read" },
+      { id: "security-auditor", name: "安全审计", description: "security checks", profile: "security-review", grant: "read" },
+    ],
+  };
+  const customTask = task({ id: "task/security-auditor", title: "安全审计", role: "security-auditor", profile: "security-review" });
+  render(
+    <TeamView
+      goal="audit it" goalStatus="running" board={board([customTask])} canAct
+      template={template} enabledRoles={["explore", "security-auditor"]} onOpenRoles={onOpenRoles}
+      onRefresh={() => {}} onRetry={() => {}} onBack={() => {}}
+    />,
+  );
+  expect(screen.getByTestId("team-roster")).toBeTruthy();
+  expect(screen.getByText("已启用 2 / 3")).toBeTruthy();
+  const customChip = screen.getByText("安全审计", { selector: ".team-chip b" }).closest(".team-chip");
+  expect(customChip?.hasAttribute("data-on")).toBe(true);
+  expect(customChip?.hasAttribute("data-custom")).toBe(true);
+  const disabledChip = screen.getByText("评审", { selector: ".team-chip b" }).closest(".team-chip");
+  expect(disabledChip?.hasAttribute("data-on")).toBe(false);
+  expect(screen.getByText("自定义")).toBeTruthy();
+  expect(screen.getByText("安全审计", { selector: ".team-card-name" })).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "管理角色" }));
+  expect(onOpenRoles).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "角色" }));
+  expect(onOpenRoles).toHaveBeenCalledTimes(2);
 });

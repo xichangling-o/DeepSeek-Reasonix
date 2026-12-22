@@ -14,14 +14,20 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 )
 
-// Role is one assignable position inside a template.
+// Role is one assignable position inside a template. Name and Description are
+// the user-facing labels a custom role carries; the built-in roles leave them
+// empty so each frontend localizes the shipped ids itself.
 type Role struct {
-	ID      string `json:"id"`
-	Profile string `json:"profile"`
-	Grant   string `json:"grant"`
-	Writes  string `json:"writes,omitempty"`
+	ID          string `json:"id"`
+	Name        string `json:"name,omitempty"`
+	Description string `json:"description,omitempty"`
+	Profile     string `json:"profile"`
+	Grant       string `json:"grant"`
+	Writes      string `json:"writes,omitempty"`
+	Disabled    bool   `json:"disabled,omitempty"`
 }
 
 // Template is one named team layout.
@@ -29,6 +35,60 @@ type Template struct {
 	ID          string `json:"id"`
 	Description string `json:"description,omitempty"`
 	Roles       []Role `json:"roles"`
+}
+
+// EnabledRoles returns the template's roles that are switched on, in template
+// order. A template with no disabled flags enables every role, so templates
+// authored before per-role switches existed keep their whole roster.
+func (t Template) EnabledRoles() []Role {
+	out := make([]Role, 0, len(t.Roles))
+	for _, role := range t.Roles {
+		if !role.Disabled {
+			out = append(out, role)
+		}
+	}
+	return out
+}
+
+// LookupRole returns the role with the given id from this template.
+func (t Template) LookupRole(id string) (Role, bool) {
+	for _, role := range t.Roles {
+		if role.ID == id {
+			return role, true
+		}
+	}
+	return Role{}, false
+}
+
+// ProfileOption is one capability template a custom role can align to. It is
+// the same profile vocabulary the builtin skills expose, plus the plain worker.
+type ProfileOption struct {
+	ID           string `json:"id"`
+	Name         string `json:"name,omitempty"`
+	Description  string `json:"description,omitempty"`
+	DefaultGrant string `json:"defaultGrant,omitempty"`
+}
+
+// Profiles returns the capability templates offered for custom roles. Every id
+// resolves to a shipped skill except "worker", which is the unprofiled base
+// worker; the list is presentation metadata and validation still accepts any
+// non-empty profile so user-authored skills stay usable.
+func Profiles() []ProfileOption {
+	return []ProfileOption{
+		{ID: "explore", Name: "Explore", Description: "Wide-net read-only investigation that returns one distilled answer", DefaultGrant: GrantRead},
+		{ID: "review", Name: "Review", Description: "Review pending changes for correctness, security and missing tests", DefaultGrant: GrantRead},
+		{ID: "test", Name: "Test", Description: "Run the test suite, diagnose failures and re-run", DefaultGrant: GrantRead},
+		{ID: "locate", Name: "Locate", Description: "Find where something lives and return file:line with reasons", DefaultGrant: GrantRead},
+		{ID: "research", Name: "Research", Description: "Combine docs, web and code reading into a grounded answer", DefaultGrant: GrantRead},
+		{ID: "plan", Name: "Plan", Description: "Turn a task into an ordered implementation plan with risks", DefaultGrant: GrantRead},
+		{ID: "write-up", Name: "Write-up", Description: "Write a clear summary or report from code and findings", DefaultGrant: GrantRead},
+		{ID: "verify", Name: "Verify", Description: "Run the project's verification checklist and return a receipt", DefaultGrant: GrantRead},
+		{ID: "coder", Name: "Coder", Description: "Implement a scoped change and run the relevant checks", DefaultGrant: GrantWrite},
+		{ID: "refactor", Name: "Refactor", Description: "Refactor without changing behavior, keeping tests green", DefaultGrant: GrantWrite},
+		{ID: "diagnose", Name: "Diagnose", Description: "Reproduce a failure and trace it to a verified root cause", DefaultGrant: GrantRead},
+		{ID: "security-review", Name: "Security review", Description: "Security-focused review of the pending changes", DefaultGrant: GrantRead},
+		{ID: DefaultProfile, Name: "Worker", Description: "General-purpose worker with the base read/write tool set", DefaultGrant: GrantRead},
+	}
 }
 
 // Grants follow the execution-graph vocabulary (agentgraph.Grant): "read" or
@@ -75,8 +135,11 @@ var defaultTemplates = []Template{defaultTemplate}
 
 // Registry is a resolved set of templates. A nil *Registry and an empty one
 // answer from the built-in default template, so callers never need a special
-// case for an unconfigured session.
+// case for an unconfigured session. The registry is safe for concurrent reads
+// and for a hot template update: a controller and its delegation runner share
+// one registry, so a saved role is visible to the next spawn without a rebuild.
 type Registry struct {
+	mu        sync.RWMutex
 	templates []Template
 }
 
@@ -103,12 +166,43 @@ func NewRegistry(templates ...Template) *Registry {
 
 // DefaultRegistry returns the built-in registry.
 func DefaultRegistry() *Registry {
-	return &Registry{templates: defaultTemplates}
+	return &Registry{templates: append([]Template(nil), defaultTemplates...)}
 }
 
 func cloneTemplate(t Template) Template {
 	t.Roles = append([]Role(nil), t.Roles...)
 	return t
+}
+
+// UpsertTemplate validates and stores a template in the live registry, replacing
+// the template with the same id or appending it. The write is serialized with
+// readers, so a role saved from the settings dialog is seen by the next team
+// task and by spawn_agents without restarting the session.
+func (r *Registry) UpsertTemplate(t Template) (Template, error) {
+	if err := Validate(t); err != nil {
+		return Template{}, err
+	}
+	t = normalizeTemplate(t)
+	if r == nil {
+		return t, nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	next := make([]Template, 0, len(r.templates)+1)
+	replaced := false
+	for _, existing := range r.templates {
+		if existing.ID == t.ID {
+			next = append(next, cloneTemplate(t))
+			replaced = true
+			continue
+		}
+		next = append(next, cloneTemplate(existing))
+	}
+	if !replaced {
+		next = append(next, cloneTemplate(t))
+	}
+	r.templates = next
+	return cloneTemplate(t), nil
 }
 
 // Templates returns a copy of every template in the registry, sorted by id.
@@ -123,10 +217,19 @@ func (r *Registry) Templates() []Template {
 }
 
 func (r *Registry) list() []Template {
-	if r == nil || len(r.templates) == 0 {
+	if r == nil {
 		return defaultTemplates
 	}
-	return r.templates
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if len(r.templates) == 0 {
+		return defaultTemplates
+	}
+	out := make([]Template, len(r.templates))
+	for i, t := range r.templates {
+		out[i] = cloneTemplate(t)
+	}
+	return out
 }
 
 // LookupTemplate returns the template with the given id.
@@ -278,6 +381,48 @@ func Load(opts Options) (*Registry, []string) {
 	return NewRegistry(out...), warnings
 }
 
+// SaveProjectTemplate validates a template and writes it to the workspace's
+// project scope: <workspace>/.reasonix/teams/<id>.json. The file is written
+// atomically, and the returned template is the normalized form persisted. A
+// missing workspace root is an error rather than a silent global write.
+func SaveProjectTemplate(workspaceRoot string, t Template) (Template, error) {
+	workspaceRoot = strings.TrimSpace(workspaceRoot)
+	if workspaceRoot == "" {
+		return Template{}, fmt.Errorf("a workspace root is required to save a team template")
+	}
+	if err := Validate(t); err != nil {
+		return Template{}, err
+	}
+	t = normalizeTemplate(t)
+	dir := filepath.Join(workspaceRoot, ".reasonix", "teams")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return Template{}, fmt.Errorf("create team template directory: %w", err)
+	}
+	data, err := json.MarshalIndent(t, "", "  ")
+	if err != nil {
+		return Template{}, err
+	}
+	data = append(data, '\n')
+	tmp, err := os.CreateTemp(dir, ".team-*.tmp")
+	if err != nil {
+		return Template{}, fmt.Errorf("write team template: %w", err)
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return Template{}, fmt.Errorf("write team template: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return Template{}, fmt.Errorf("write team template: %w", err)
+	}
+	target := filepath.Join(dir, t.ID+".json")
+	if err := os.Rename(tmpName, target); err != nil {
+		return Template{}, fmt.Errorf("save team template: %w", err)
+	}
+	return t, nil
+}
+
 func loadFile(path string) ([]Template, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -344,6 +489,8 @@ func normalizeTemplate(t Template) Template {
 	roles := make([]Role, 0, len(t.Roles))
 	for _, role := range t.Roles {
 		role.ID = strings.TrimSpace(role.ID)
+		role.Name = strings.TrimSpace(role.Name)
+		role.Description = strings.TrimSpace(role.Description)
 		role.Profile = strings.TrimSpace(role.Profile)
 		role.Grant = strings.TrimSpace(role.Grant)
 		if role.Grant == "" {

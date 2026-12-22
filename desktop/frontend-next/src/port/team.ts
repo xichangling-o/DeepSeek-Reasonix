@@ -1,6 +1,6 @@
-// The Team workbench's wire shapes (WS1), mirroring the kernel's TeamRunSpec
-// and teamboard.Board JSON. One declaration so the reader and writer cannot
-// drift.
+// The Team workbench's wire shapes (WS1), mirroring the kernel's TeamRunSpec,
+// team.Template and teamboard.Board JSON. One declaration so the reader and
+// writer cannot drift.
 
 export type TeamTaskState = "queued" | "running" | "review" | "done" | "failed";
 
@@ -15,6 +15,9 @@ export interface TeamTask {
   attempt?: number;
   retryOf?: string;
   checkIds?: string[];
+  ref?: string;
+  result?: string;
+  error?: string;
   updatedAt: number;
 }
 
@@ -26,8 +29,37 @@ export interface TeamBoard {
   tasks: TeamTask[];
 }
 
+export interface TeamRole {
+  id: string;
+  name?: string;
+  description?: string;
+  profile: string;
+  grant: string;
+  writes?: string;
+  disabled?: boolean;
+}
+
+export interface TeamTemplate {
+  id: string;
+  description?: string;
+  roles: TeamRole[];
+}
+
+export interface TeamProfile {
+  id: string;
+  name?: string;
+  description?: string;
+  defaultGrant?: string;
+}
+
+export interface TeamTemplatesResponse {
+  templates: TeamTemplate[];
+  profiles: TeamProfile[];
+}
+
 export interface TeamRunSpec {
   goal: string;
   templateId: string;
+  roles?: string[];
   root?: string;
 }

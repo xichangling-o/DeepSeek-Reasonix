@@ -43,6 +43,7 @@ import { touchKeyboard } from "./touchKeyboard";
 import { ImagePreview } from "./ImagePreview";
 import { SideAskButton } from "./SideAskButton";
 import { chipId, chipName, fileBadge, glyphTone, isPicture, quoteBlock, releaseChip, type Chip } from "./composerChips";
+import { TeamStrip, type TeamComposerInfo } from "./team/TeamStrip";
 
 interface Props {
   worktreeTarget?: HTMLElement | null;
@@ -68,9 +69,13 @@ interface Props {
   // with "revise" is a request to say what to change, and the saying happens here.
   focus?: number;
   onSubmit: (text: string, chips?: ChipCall) => Promise<Submitted>;
-  // Team mode send: the kernel stamps a team board and swaps to the team view
-  // instead of an ordinary turn. Absent when the surface has no team support.
+  // Team mode send: the kernel stamps a team board for the enabled roles,
+  // dispatches them by role and swaps to the team view. Absent when the
+  // surface has no team support.
   onTeamSubmit?: (text: string, chips?: ChipCall) => Promise<Submitted>;
+  // The team strip's template summary and the role-settings entry. Null while
+  // the catalog is still loading, so the strip stays compact.
+  team?: TeamComposerInfo | null;
   onChanged: () => void;
   onError: (e: unknown) => void;
   onSettings?: (section?: string) => void;
@@ -91,7 +96,7 @@ interface Props {
   draftKey?: string;
 }
 
-export function Composer({ port, status, running, queued = false, quote, restore, inject, focus, onSubmit, onTeamSubmit, onChanged, onError, onSettings = () => {}, side = false, onSide, sidePanel, queueStrip, changeCount = 0, countElsewhere = false, git = null, workspace = null, onTreeChanged, pulse = 0, draftKey = "", fresh = false, worktreeTarget, onWorktreePhase }: Props) {
+export function Composer({ port, status, running, queued = false, quote, restore, inject, focus, onSubmit, onTeamSubmit, team = null, onChanged, onError, onSettings = () => {}, side = false, onSide, sidePanel, queueStrip, changeCount = 0, countElsewhere = false, git = null, workspace = null, onTreeChanged, pulse = 0, draftKey = "", fresh = false, worktreeTarget, onWorktreePhase }: Props) {
   const touch = touchKeyboard();
   const providerOrder = useProviderOrder();
   const modelGroups = useModelFilter();
@@ -433,7 +438,7 @@ export function Composer({ port, status, running, queued = false, quote, restore
   const hasDraft = text.trim().length > 0 || shots.some((c) => c.k !== "attachment" || c.state === "ready");
   const lines = countLines(text);
   const showCount = text.length >= 240 || lines > 3;
-  const sendDisabled = submitting || stopping || adding || failed || !hasDraft || !!worktree.stage;
+  const sendDisabled = submitting || stopping || adding || failed || !hasDraft || !!worktree.stage || (teamMode && !!team && team.enabled === 0);
   const sendLabel = teamMode && !running
     ? t("team.action.start")
     : t(submitting ? "common.sending" : running ? runningIntent === "followup" ? "composer.queue" : "common.steer" : "common.send");
@@ -571,21 +576,7 @@ export function Composer({ port, status, running, queued = false, quote, restore
       {/* The prompt glyph sits beside the box rather than in it, so it cannot be
           dragged into a selection of what was typed. */}
       {queueStrip}
-      {teamMode && (
-        <div className="teamstrip" data-testid="team-strip">
-          <StudioIcon name="team" />
-          <span>{t("team.mode_label")}</span>
-          <span className="tpl">{t("team.mode_template", { n: 10 })}</span>
-          <span className="hint">{t("team.mode_hint")}</span>
-          <button
-            type="button" className="x" data-action="composer.team-mode"
-            aria-label={t("team.mode_exit")} title={t("team.mode_exit")}
-            onClick={() => setTeamMode(false)}
-          >
-            <StudioIcon name="close" />
-          </button>
-        </div>
-      )}
+      {teamMode && <TeamStrip team={team} onExit={() => setTeamMode(false)} />}
       <div className="fmain">
         <span className="prompt" aria-hidden="true">
           <StudioIcon name="chevron" />

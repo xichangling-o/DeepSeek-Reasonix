@@ -1,4 +1,4 @@
-import { MARKET_ACTIONS } from "./actions_market";
+import { MARKET_ACTIONS } from "./actions_market"; import { TEAM_ACTIONS } from "./actions_team";
 import { SCHEDULE_ACTIONS } from "./actions_schedule";
 import { DOCUMENT_ACTIONS } from "./actions_document";
 import { FEEDBACK_ACTIONS } from "./actions_feedback";
@@ -311,7 +311,7 @@ export const ACTIONS: UIAction[] = [
   { id: "sponsor.paypal", kind: "shell-native", target: "none", proof: "interaction" },
   { id: "sponsor.qr", kind: "view", target: "none", proof: "interaction" },
   ...FEEDBACK_ACTIONS,
-  ...WORKBENCH_ACTIONS,
+  ...WORKBENCH_ACTIONS, ...TEAM_ACTIONS,
   { id: "side.collapse", kind: "view", target: "none", proof: "interaction" },
   { id: "side.toggle", kind: "view", target: "none", proof: "interaction" },
   { id: "side.quote", kind: "view", target: "none", proof: "interaction" },

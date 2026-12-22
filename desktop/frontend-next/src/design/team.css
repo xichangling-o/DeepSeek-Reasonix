@@ -1,0 +1,206 @@
+/* The Team workbench, its composer strip, the role roster and the independent
+   role-settings dialog. Same token language as the rest of the studio; all
+   action buttons reuse the shared button vocabulary. */
+
+.team-view {
+  width: min(900px, 100%);
+  margin: 0 auto;
+  padding: 22px 0 60px;
+  color: var(--text);
+  font-family: var(--ui);
+}
+
+.team-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.team-head h2 { margin: 0; font: var(--w-semi) var(--fs-title) var(--ui); letter-spacing: -.01em; }
+.team-back { flex: none; }
+.team-back .studio-icon { width: 15px; height: 15px; transform: rotate(180deg); }
+.team-status {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px;
+  border-radius: var(--r-pill); background: var(--overlay); color: var(--muted);
+  font: var(--w-med) var(--fs-micro) var(--ui);
+}
+.team-status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.team-status[data-v="running"] { background: var(--accent-wash); color: var(--accent-ink); }
+.team-status[data-v="running"] i { animation: m-pulse var(--t-live) var(--ease) infinite; }
+.team-acts { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.team-acts .studio-icon { width: 13px; height: 13px; }
+
+.team-goal {
+  margin-bottom: 14px; padding: 12px 15px; border-radius: var(--r-md);
+  background: var(--raised); border: 1px solid var(--hair);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.team-goal-label { color: var(--faint); font: var(--w-med) var(--fs-micro) var(--ui); letter-spacing: .04em; }
+.team-goal-text { color: var(--text); font: var(--w-reg) var(--fs-lead)/1.6 var(--ui); }
+
+.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.team-card {
+  background: var(--raised); border: 1px solid var(--hair); border-radius: var(--r-md);
+  padding: 11px 12px 10px; display: flex; flex-direction: column; gap: 7px;
+}
+.team-card-head { display: flex; align-items: center; gap: 7px; }
+.team-card-name { font: var(--w-med) var(--fs-ui) var(--ui); color: var(--text); }
+.team-card-role { color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--mono); margin-left: auto; }
+.team-card[data-custom] .team-card-role { color: var(--deleg); }
+.team-state {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px;
+  width: fit-content; border-radius: var(--r-pill);
+  font: var(--w-med) var(--fs-micro) var(--ui);
+}
+.team-state i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.team-state[data-s="running"] { background: var(--accent-wash); color: var(--accent-ink); }
+.team-state[data-s="review"] { background: var(--warn-wash); color: var(--warn-ink); }
+.team-state[data-s="done"] { background: var(--ok-wash); color: var(--ok-ink); }
+.team-state[data-s="failed"] { background: var(--err-wash); color: var(--err-ink); }
+.team-state[data-s="queued"] { background: var(--overlay); color: var(--muted); }
+.team-card-foot { display: flex; align-items: center; gap: 6px; color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--ui); }
+.team-card-foot .team-retry { margin-left: auto; height: 22px; padding: 0 8px; }
+
+.team-empty { margin: 40px auto 0; text-align: center; color: var(--muted); }
+.team-empty-title { margin: 0 0 6px; font: var(--w-med) var(--fs-lead) var(--ui); color: var(--text); }
+.team-empty-hint { margin: 0; font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--faint); }
+
+/* ===== Team workbench roster ===== */
+.team-roster {
+  margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: var(--r-md);
+  background: var(--raised); display: flex; flex-direction: column; gap: 9px;
+}
+.team-roster-hd { display: flex; align-items: center; gap: 8px; }
+.team-roster-hd h3 { margin: 0; color: var(--text); font: var(--w-semi) var(--fs-ui)/1.2 var(--ui); }
+.team-roster-hd .count { color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.2 var(--ui); }
+.team-roster-hd .act { margin-left: auto; }
+.team-roster-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.team-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+  border: 1px solid var(--hair); border-radius: var(--r-sm); background: transparent; color: var(--faint);
+  font: var(--w-reg) var(--fs-meta)/1 var(--ui); white-space: nowrap;
+}
+.team-chip b { font-weight: var(--w-med); }
+.team-chip i { font-style: normal; color: inherit; opacity: .75; font: var(--w-reg) var(--fs-micro)/1 var(--mono); }
+.team-chip em {
+  font-style: normal; padding: 0 4px; border-radius: var(--r-xs);
+  background: color-mix(in srgb, var(--deleg) 16%, transparent); color: var(--deleg);
+  font: var(--w-med) var(--fs-micro)/1.4 var(--ui);
+}
+.team-chip[data-on] { border-color: color-mix(in srgb, var(--deleg) 26%, transparent); background: var(--deleg-wash); color: var(--deleg); }
+.team-chip[data-on] b { color: var(--text); }
+
+/* ===== Composer team strip: compact summary, no inline role panel ===== */
+.compose .team-entry { border-radius: var(--r-sm); }
+.compose .team-entry[aria-pressed="true"] {
+  background: var(--deleg-wash); color: var(--deleg);
+  border-color: color-mix(in srgb, var(--deleg) 35%, transparent);
+}
+.compose .team-entry svg { width: 14px; height: 14px; }
+.compose .teamstrip {
+  display: flex; align-items: center; gap: 8px;
+  margin: 10px 12px 0; padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--deleg) 18%, transparent);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--deleg) 5%, var(--surface));
+  color: var(--deleg); font: var(--w-med) var(--fs-meta) var(--ui);
+}
+.compose .teamstrip > .studio-icon { width: 14px; height: 14px; flex: none; color: var(--deleg); }
+.compose .teamstrip > span:not(.hint) { color: var(--text); }
+.compose .teamstrip .hint { color: var(--muted); font-weight: var(--w-reg); }
+.compose .teamstrip .tpl {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+  border: 1px solid transparent; border-radius: var(--r-sm); background: var(--deleg-wash);
+  color: var(--deleg); font: var(--w-med) var(--fs-micro)/1 var(--mono); cursor: pointer;
+}
+.compose .teamstrip .tpl:hover { border-color: color-mix(in srgb, var(--deleg) 34%, transparent); }
+.compose .teamstrip .tpl .studio-icon { width: 12px; height: 12px; }
+.compose .teamstrip .act { height: 24px; padding: 0 9px; margin-left: 2px; }
+.compose .teamstrip .act .studio-icon { width: 12px; height: 12px; }
+.compose .teamstrip .x { margin-left: auto; }
+.compose .teamstrip + .fmain { padding-top: 12px; }
+
+/* ===== Independent role settings dialog ===== */
+.team-role-dialog {
+  width: min(780px, calc(100vw - 48px)); max-height: min(700px, calc(100vh - 56px));
+  padding: 0; overflow: hidden; display: flex; flex-direction: column;
+}
+.team-role-dialog > header {
+  display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--hair);
+}
+.team-role-dialog > header h2 { margin: 0; color: var(--text); font: var(--w-semi) var(--fs-lead)/1.4 var(--ui); }
+.team-role-dialog > header p { margin: 3px 0 0; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+.team-role-dialog > header .iconbtn { margin-left: auto; }
+.team-role-dialog-body {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 12px 18px 14px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.team-role-dialog > footer {
+  display: flex; align-items: center; gap: 8px; padding: 11px 18px;
+  border-top: 1px solid var(--hair); background: var(--page);
+}
+.team-role-dialog > footer .hint { margin-right: auto; color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
+.team-role-dialog > .team-role-error { margin: 0; padding: 8px 18px 0; }
+
+.team-role-section { display: flex; flex-direction: column; gap: 6px; }
+.team-role-group {
+  display: flex; align-items: baseline; gap: 6px; margin: 0 2px; color: var(--faint);
+  font: var(--w-med) var(--fs-micro)/1.2 var(--ui); letter-spacing: .04em;
+}
+.team-role-group i { font-style: normal; color: var(--ghost); font: var(--w-reg) var(--fs-micro)/1 var(--mono); }
+.team-role-group .act { margin-left: auto; height: 22px; padding: 0 8px; }
+.team-role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.team-role {
+  display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 7px 9px;
+  border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer;
+  transition: background var(--m-line), border-color var(--m-line);
+}
+.team-role:hover { background: var(--overlay); }
+.team-role[data-on] {
+  border-color: color-mix(in srgb, var(--deleg) 20%, transparent);
+  background: color-mix(in srgb, var(--deleg) 5%, transparent);
+}
+.team-role[data-on]:hover { background: color-mix(in srgb, var(--deleg) 9%, transparent); }
+.team-role input[type="checkbox"] {
+  flex: none; width: 14px; height: 14px; margin: 2px 0 0; accent-color: var(--deleg); cursor: pointer;
+}
+.team-role-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.team-role-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.team-role-name {
+  overflow: hidden; color: var(--text); font: var(--w-med) var(--fs-ui)/1.3 var(--ui);
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.team-role-id { flex: none; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.2 var(--mono); }
+.team-role-tag {
+  flex: none; height: 18px; padding: 0 6px; display: inline-flex; align-items: center;
+  border-radius: var(--r-xs); background: var(--overlay); color: var(--muted);
+  font: var(--w-med) var(--fs-micro)/1 var(--ui);
+}
+.team-role-tag[data-kind="write"] { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn-ink); }
+.team-role-tag[data-kind="custom"] { background: var(--deleg-wash); color: var(--deleg); }
+.team-role-desc {
+  overflow: hidden; color: var(--muted); font: var(--w-reg) var(--fs-micro)/1.45 var(--ui);
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.team-role-actions { flex: none; display: flex; align-items: center; gap: 2px; }
+
+.team-role-form {
+  margin: 0; padding: 11px 12px 12px; border: 1px solid var(--hair); border-radius: var(--r-md);
+  background: var(--raised); display: flex; flex-direction: column; gap: 9px;
+}
+.team-role-form[hidden] { display: none; }
+.team-role-form h4 { margin: 0; color: var(--text); font: var(--w-med) var(--fs-meta)/1.2 var(--ui); }
+.team-role-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.team-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.team-field > span { color: var(--faint); font: var(--w-med) var(--fs-micro)/1.2 var(--ui); }
+.team-field input, .team-field select {
+  height: 32px; width: 100%; box-sizing: border-box; padding: 0 9px;
+  border: 1px solid var(--control-edge); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text); font: var(--w-reg) var(--fs-meta) var(--ui);
+  outline: none;
+}
+.team-field input:focus, .team-field select:focus {
+  border-color: var(--focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 20%, transparent);
+}
+.team-field input::placeholder { color: var(--ghost); }
+.team-field .seg { align-self: flex-start; }
+.team-field .seg button { min-height: 26px; padding: 4px 12px; font-size: var(--fs-meta); }
+.team-role-form-ft { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.team-role-form-ft .hint { margin-right: auto; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); }
+.team-role-error { margin: 0; color: var(--err-ink); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }

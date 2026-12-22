@@ -826,6 +826,17 @@ const SAID: Record<string, string> = {
   "loopback.misconfigured": "kernel.the_local_channel_was_never",
   "serve.host_rejected": "kernel.this_server_runs_without_authentication_2",
   "auth.launch_token_required": "kernel.this_server_runs_without_authentication",
+
+  // ── 团队任务与角色模板 ─────────────────────────────────────────
+  "team.template_unknown": "team.error.template_unknown",
+  "team.role_unknown": "team.error.role_unknown",
+  "team.no_roles": "team.error.no_roles",
+  "team.run_active": "team.error.run_active",
+  "team.template_invalid": "team.error.template_invalid",
+  "team.workspace_missing": "team.error.workspace_missing",
+  "team.not_bound": "team.error.not_bound",
+  "team.task_unknown": "team.error.task_unknown",
+  "team.task_not_failed": "team.error.not_failed",
 };
 
 /** Reason is what a refused request answers with. `error` is English fallback

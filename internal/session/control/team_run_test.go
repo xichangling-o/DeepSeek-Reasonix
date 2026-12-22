@@ -1,12 +1,21 @@
 package control
 
 import (
+	"context"
+	"errors"
+	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"reasonix/internal/base/testenv"
 	"reasonix/internal/contract/agentgraph"
 	"reasonix/internal/contract/event"
+	"reasonix/internal/runtime/agent"
+	"reasonix/internal/runtime/delegation"
+	"reasonix/internal/runtime/team"
 	"reasonix/internal/state/execgraph"
 	"reasonix/internal/state/execjournal"
 	"reasonix/internal/state/teamboard"
@@ -231,4 +240,256 @@ func TestFoldBindsTaskByProfile(t *testing.T) {
 		t.Fatalf("coder task = %+v, want it left alone (no matching node)", got.Tasks[1])
 	}
 	execjournal.Disown(sessionPath)
+}
+
+// fakeTeamRunner records each role dispatch and can fail, block or release on
+// cue so the tests can watch board transitions without a provider.
+type fakeTeamRunner struct {
+	mu       sync.Mutex
+	calls    []delegation.RunSpec
+	parents  []string
+	callIDs  []string
+	failOnce map[string]bool
+	block    chan struct{}
+	started  chan string
+}
+
+func (f *fakeTeamRunner) Run(ctx context.Context, spec delegation.RunSpec) (delegation.RunOutput, error) {
+	parent := agent.ParentSession(ctx)
+	callID, _, _, _ := agent.CallContext(ctx)
+	f.mu.Lock()
+	f.calls = append(f.calls, spec)
+	f.parents = append(f.parents, parent)
+	f.callIDs = append(f.callIDs, callID)
+	fail := f.failOnce[spec.Role]
+	if fail {
+		delete(f.failOnce, spec.Role)
+	}
+	f.mu.Unlock()
+	if f.started != nil {
+		select {
+		case f.started <- spec.Role:
+		default:
+		}
+	}
+	if f.block != nil {
+		select {
+		case <-f.block:
+		case <-ctx.Done():
+			return delegation.RunOutput{}, ctx.Err()
+		}
+	}
+	if fail {
+		return delegation.RunOutput{}, errors.New("role failed on purpose")
+	}
+	return delegation.RunOutput{Ref: "sa_" + spec.Role, Answer: "result for " + spec.Role}, nil
+}
+
+func waitTeamBoard(t *testing.T, c *Controller, done func(teamboard.Board) bool) teamboard.Board {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		board := c.TeamBoard()
+		if done(board) {
+			return board
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for board state: %+v", board)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestStartTeamRunQueuesOnlyEnabledRoles(t *testing.T) {
+	c := teamController(t)
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "g", TemplateID: "default", Roles: []string{"coder", "explore"}}); err != nil {
+		t.Fatalf("StartTeamRun: %v", err)
+	}
+	board := c.TeamBoard()
+	if len(board.Tasks) != 2 || board.Tasks[0].Role != "explore" || board.Tasks[1].Role != "coder" {
+		t.Fatalf("enabled roles = %+v, want template order explore then coder", board.Tasks)
+	}
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "g", TemplateID: "default", Roles: []string{"cto"}}); !errors.Is(err, ErrTeamRoleUnknown) {
+		t.Fatalf("unknown role = %v, want ErrTeamRoleUnknown", err)
+	}
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "g", TemplateID: "default", Roles: []string{}}); !errors.Is(err, ErrTeamNoRoles) {
+		t.Fatalf("empty roles = %v, want ErrTeamNoRoles", err)
+	}
+}
+
+func TestStartTeamRunDispatchesRolesThroughRunner(t *testing.T) {
+	c := teamController(t)
+	fake := &fakeTeamRunner{}
+	c.teamRunner = fake
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "ship the parser", TemplateID: "default", Roles: []string{"coder", "review", "explore"}}); err != nil {
+		t.Fatalf("StartTeamRun: %v", err)
+	}
+	board := waitTeamBoard(t, c, func(b teamboard.Board) bool {
+		if len(b.Tasks) != 3 {
+			return false
+		}
+		for _, task := range b.Tasks {
+			if task.State != teamboard.StateDone {
+				return false
+			}
+		}
+		return true
+	})
+	for _, task := range board.Tasks {
+		if task.Ref != "sa_"+task.Role || !strings.Contains(task.Result, "result for "+task.Role) {
+			t.Fatalf("task %+v did not keep its run result", task)
+		}
+		if task.NodeID != "team/"+task.Role+"/1/0" {
+			t.Fatalf("task %+v node id = %q, want the role execution id", task, task.NodeID)
+		}
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if len(fake.calls) != 3 {
+		t.Fatalf("runner calls = %d, want one per enabled role", len(fake.calls))
+	}
+	byRole := map[string]delegation.RunSpec{}
+	for i, spec := range fake.calls {
+		byRole[spec.Role] = spec
+		if spec.Kind != "team" || spec.Name != spec.Role || spec.Index != 0 {
+			t.Fatalf("run spec = %+v", spec)
+		}
+		if fake.parents[i] != "s" {
+			t.Fatalf("parent session = %q, want s", fake.parents[i])
+		}
+		if fake.callIDs[i] != "team/"+spec.Role+"/1" {
+			t.Fatalf("call id = %q for %s", fake.callIDs[i], spec.Role)
+		}
+		if !strings.Contains(spec.Task, "ship the parser") || !strings.Contains(spec.Task, spec.Role) {
+			t.Fatalf("task prompt missing goal or role: %q", spec.Task)
+		}
+	}
+	if byRole["coder"].Profile != "coder" || strings.Contains(byRole["coder"].Task, "read-only") {
+		t.Fatalf("coder spec = %+v, want coder profile without read-only note", byRole["coder"])
+	}
+	if byRole["explore"].Profile != "explore" || !strings.Contains(byRole["explore"].Task, "read-only") {
+		t.Fatalf("explore spec = %+v, want explore profile read-only", byRole["explore"])
+	}
+	if byRole["review"].Profile != "review" {
+		t.Fatalf("review profile = %q, want review", byRole["review"].Profile)
+	}
+}
+
+func TestRetryTeamTaskRedispatchesFailedRole(t *testing.T) {
+	c := teamController(t)
+	fake := &fakeTeamRunner{failOnce: map[string]bool{"review": true}}
+	c.teamRunner = fake
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "review it", TemplateID: "default", Roles: []string{"review"}}); err != nil {
+		t.Fatalf("StartTeamRun: %v", err)
+	}
+	failed := waitTeamBoard(t, c, func(b teamboard.Board) bool {
+		return len(b.Tasks) == 1 && b.Tasks[0].State == teamboard.StateFailed
+	})
+	if !strings.Contains(failed.Tasks[0].Error, "role failed on purpose") {
+		t.Fatalf("failed task error = %q", failed.Tasks[0].Error)
+	}
+	if err := c.RetryTeamTask(t.Context(), "task/review"); err != nil {
+		t.Fatalf("RetryTeamTask: %v", err)
+	}
+	done := waitTeamBoard(t, c, func(b teamboard.Board) bool {
+		return len(b.Tasks) == 1 && b.Tasks[0].State == teamboard.StateDone
+	})
+	task := done.Tasks[0]
+	if task.Attempt != 1 || task.RetryOf != "task/review" || task.Error != "" || task.Ref != "sa_review" {
+		t.Fatalf("retried task = %+v", task)
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if len(fake.calls) != 2 {
+		t.Fatalf("runner calls = %d, want initial attempt plus retry", len(fake.calls))
+	}
+	if fake.calls[1].Role != "review" || fake.calls[1].Profile != "review" {
+		t.Fatalf("retry spec = %+v", fake.calls[1])
+	}
+	if fake.callIDs[1] != "team/review/2" {
+		t.Fatalf("retry call id = %q, want team/review/2", fake.callIDs[1])
+	}
+}
+
+func TestStartTeamRunRefusesOverlappingRun(t *testing.T) {
+	c := teamController(t)
+	block := make(chan struct{})
+	started := make(chan string, 1)
+	fake := &fakeTeamRunner{block: block, started: started}
+	c.teamRunner = fake
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "g", TemplateID: "default", Roles: []string{"review"}}); err != nil {
+		t.Fatalf("StartTeamRun: %v", err)
+	}
+	select {
+	case <-started:
+	case <-time.After(2 * time.Second):
+		t.Fatal("role task never started")
+	}
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "other", TemplateID: "default", Roles: []string{"review"}}); !errors.Is(err, ErrTeamRunActive) {
+		t.Fatalf("overlapping run = %v, want ErrTeamRunActive", err)
+	}
+	close(block)
+	waitTeamBoard(t, c, func(b teamboard.Board) bool {
+		return len(b.Tasks) == 1 && b.Tasks[0].State == teamboard.StateDone
+	})
+}
+
+func TestSaveTeamTemplateHotUpdatesRegistry(t *testing.T) {
+	c := teamController(t)
+	root := testenv.TempDir(t)
+	c.workspaceRoot = root
+	c.teamTemplates = team.NewRegistry()
+	tmpl, ok := c.teamTemplates.LookupTemplate("default")
+	if !ok {
+		t.Fatal("default template missing")
+	}
+	for i := range tmpl.Roles {
+		if tmpl.Roles[i].ID == "map" {
+			tmpl.Roles[i].Disabled = true
+		}
+	}
+	tmpl.Roles = append(tmpl.Roles, team.Role{
+		ID:          "security-auditor",
+		Name:        "安全审计",
+		Description: "security checks",
+		Profile:     "security-review",
+		Grant:       team.GrantRead,
+	})
+	saved, err := c.SaveTeamTemplate(t.Context(), tmpl)
+	if err != nil {
+		t.Fatalf("SaveTeamTemplate: %v", err)
+	}
+	if len(saved.Roles) != 11 || saved.Roles[len(saved.Roles)-1].ID != "security-auditor" {
+		t.Fatalf("saved roles = %+v", saved.Roles)
+	}
+	path := filepath.Join(root, ".reasonix", "teams", "default.json")
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("project template file missing: %v", err)
+	}
+	live, ok := c.teamRegistry().LookupTemplate("default")
+	if !ok {
+		t.Fatal("live registry lost the default template")
+	}
+	if role, ok := live.LookupRole("security-auditor"); !ok || role.Name != "安全审计" {
+		t.Fatalf("live registry role = %+v, %v", role, ok)
+	}
+	if role, _ := live.LookupRole("map"); !role.Disabled {
+		t.Fatalf("live role map disabled = %v, want true", role.Disabled)
+	}
+	reloaded, warnings := team.Load(team.Options{WorkspaceRoot: root, HomeDir: testenv.TempDir(t)})
+	if len(warnings) != 0 {
+		t.Fatalf("reload warnings = %v", warnings)
+	}
+	if tmpl, ok := reloaded.LookupTemplate("default"); !ok {
+		t.Fatal("reloaded default missing")
+	} else if _, ok := tmpl.LookupRole("security-auditor"); !ok {
+		t.Fatal("reloaded template missing custom role")
+	}
+	if _, err := c.SaveTeamTemplate(t.Context(), team.Template{ID: "bad"}); !errors.Is(err, ErrTeamTemplateInvalid) {
+		t.Fatalf("invalid save = %v, want ErrTeamTemplateInvalid", err)
+	}
+	c.workspaceRoot = ""
+	if _, err := c.SaveTeamTemplate(t.Context(), tmpl); !errors.Is(err, ErrTeamWorkspaceMissing) {
+		t.Fatalf("missing workspace save = %v, want ErrTeamWorkspaceMissing", err)
+	}
 }

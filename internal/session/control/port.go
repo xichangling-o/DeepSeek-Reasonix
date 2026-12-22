@@ -614,6 +614,8 @@ type TeamControl interface {
 	RetryTeamTask(ctx context.Context, taskID string) error
 	TeamBoard() teamboard.Board
 	TeamTemplates() []team.Template
+	TeamProfiles() []team.ProfileOption
+	SaveTeamTemplate(ctx context.Context, tmpl team.Template) (team.Template, error)
 	FoldBoardToGraph()
 }
 

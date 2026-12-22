@@ -5,7 +5,8 @@ import { approvalKind } from "./mock_approval";
 import { HttpError } from "./port";
 import type { AccountState, AgentPort, Completion, CompletionItem, DeviceGrant, DisplayCurrencySettings, StudioLogs, VersionHub, VersionNotes, ApprovalMode, ApprovalVerdict, Checkpoint, RewindPlan, RewindResult, RewindUndo, RewindScope, HistoryMessage, HostTodo, BrowserTab, ModelEntry, Preset, ProviderSetup, RoleAssignments, RoleOverride, SessionEntry, SessionStatus, WalletReading, MemoryCatalog, MemoryEdit, UsageReport, UploadReport, MemoryEntry, WorkspaceInfo, Attachment, DroppedRef, Queue, QueueItem, Queued, ChipCall, NotifyPrefs, TrayPrefs, UsageQuery } from "./port";
 import type { ExecutionGraphRead, TrajectoryRead, WireEvent } from "./wire";
-import type { TeamBoard, TeamRunSpec } from "./team";
+import type { TeamBoard, TeamRunSpec, TeamTemplate, TeamTemplatesResponse } from "./team";
+import { cloneMockTeamTemplate, defaultMockTeamTemplate, mockTeamProfiles, mockTeamRunBoard } from "./mock_team";
 import { MockWorkspace, mockWorkspaces, mockWorktreeSources, MockPreparations } from "./mock_workspace";
 import { SCRIPT, mockMsgIndex, mockTurnStart } from "./fixture";
 import { MockExecutionHold, mockExecutionGraph } from "./mock_graph";
@@ -798,16 +799,12 @@ export class MockPort extends MockWorkspace implements AgentPort {
     this.state.goal = text;
   }
   private mockBoard: TeamBoard = { schema: 1, sessionId: "mock", templateId: "", goal: "", tasks: [] };
-  async teamBoard(): Promise<TeamBoard> {
-    return this.mockBoard;
-  }
+  private mockTemplate: TeamTemplate = defaultMockTeamTemplate();
+  async teamTemplates(): Promise<TeamTemplatesResponse> { return { templates: [this.mockTemplate], profiles: mockTeamProfiles }; }
+  async saveTeamTemplate(template: TeamTemplate): Promise<TeamTemplate> { return (this.mockTemplate = cloneMockTeamTemplate(template)); }
+  async teamBoard(): Promise<TeamBoard> { return this.mockBoard; }
   async startTeamRun(spec: TeamRunSpec) {
-    this.mockBoard = {
-      schema: 1, sessionId: "mock", templateId: spec.templateId, goal: spec.goal,
-      tasks: ["explore", "review", "tester", "map", "analyze", "plan", "write-up", "verify", "coder", "refactor"].map((id) => ({
-        id: "task/" + id, title: id, role: id, profile: id === "tester" ? "test" : id === "map" ? "locate" : id === "analyze" ? "research" : id, state: "queued" as const, updatedAt: Date.now(),
-      })),
-    };
+    this.mockBoard = mockTeamRunBoard(this.mockTemplate, spec);
     this.state.goal = spec.goal;
   }
   async retryTeamTask(taskId: string) {

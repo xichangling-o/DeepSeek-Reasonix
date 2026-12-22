@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasonix Studio · 团队角色与自定义角色原型</title>
+<!-- 真实样式表：legacy + design 层（含 tokens / Aurora Flux / controls-contract / kinetic）。 -->
+<link rel="stylesheet" href="../../desktop/frontend-next/src/styles/legacy.css">
+<link rel="stylesheet" href="../../desktop/frontend-next/src/design/design.css">
+<style>
+  /* ===== 原型外壳 ===== */
+  body { margin: 0; min-height: 100vh; background: var(--app-bg, var(--page)); }
+  .proto-bar {
+    max-width: 1080px; margin: 0 auto; padding: 16px 24px 0; display: flex; align-items: center;
+    flex-wrap: wrap; gap: 10px; color: var(--muted); font: var(--w-med) var(--fs-meta) var(--ui);
+  }
+  .proto-bar b { color: var(--text); font-weight: var(--w-semi); }
+  .proto-bar .sp { margin-left: auto; }
+  .proto-stage { max-width: 1080px; margin: 0 auto; padding: 14px 24px 48px; }
+  .proto-panel { display: none; }
+  .proto-panel[data-on] { display: block; }
+  .proto-card {
+    width: min(860px, 100%); margin: 0 auto; padding: 18px; border-radius: var(--r-lg);
+    border: 1px solid var(--hair); background: var(--surface);
+  }
+  .proto-card > h3 { margin: 0 0 4px; font: var(--w-semi) var(--fs-lead) var(--ui); color: var(--text); }
+  .proto-card > p { margin: 0 0 14px; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.55 var(--ui); }
+  .proto-card code, .proto-note code { padding: 1px 5px; border: 1px solid var(--hair); border-radius: 4px; background: var(--raised); font: var(--w-reg) var(--fs-micro) var(--mono); }
+  .proto-team-wrap .team-view { width: 100%; padding: 0; }
+  .proto-note {
+    max-width: 1080px; margin: 18px auto 0; color: var(--muted);
+    font: var(--w-reg) var(--fs-meta)/1.7 var(--ui);
+  }
+  .proto-modal-stage {
+    position: relative; height: 760px; overflow: hidden; border-radius: var(--r-lg);
+    border: 1px solid var(--hair); background: var(--page);
+  }
+  .proto-modal-stage .pickveil { position: absolute; inset: 0; border-radius: inherit; }
+
+  /* ===== 输入区：紧凑团队条（不展开角色面板；内嵌柔和条，留足呼吸空间） ===== */
+  .compose .teamstrip {
+    margin: 10px 12px 0; padding: 7px 10px; gap: 8px;
+    border: 1px solid color-mix(in srgb, var(--deleg) 18%, transparent);
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--deleg) 5%, var(--surface));
+  }
+  .compose .teamstrip > .studio-icon { color: var(--deleg); }
+  .compose .teamstrip > span:not(.hint) { color: var(--text); }
+  .compose .teamstrip .hint { color: var(--muted); }
+  .compose .teamstrip .x { margin-left: auto; }
+  .compose .teamstrip + .fmain { padding-top: 12px; }
+  .compose .teamstrip .tpl {
+    display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+    border: 1px solid transparent; border-radius: var(--r-sm); background: var(--deleg-wash);
+    color: var(--deleg); font: var(--w-med) var(--fs-micro)/1 var(--mono); cursor: pointer;
+  }
+  .compose .teamstrip .tpl:hover { border-color: color-mix(in srgb, var(--deleg) 34%, transparent); }
+  .compose .teamstrip .tpl b { font-weight: var(--w-semi); }
+  .compose .teamstrip .act { height: 24px; padding: 0 9px; margin-left: 2px; }
+  .compose .teamstrip .act .studio-icon { width: 12px; height: 12px; }
+
+  /* ===== 独立「团队角色设置」弹窗（复用 .pickveil / .pickcard 约定） ===== */
+  .team-role-dialog {
+    width: min(780px, calc(100vw - 48px)); max-height: min(700px, calc(100vh - 56px));
+    padding: 0; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .team-role-dialog > header {
+    display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--hair);
+  }
+  .team-role-dialog > header h2 { margin: 0; color: var(--text); font: var(--w-semi) var(--fs-lead)/1.4 var(--ui); }
+  .team-role-dialog > header p { margin: 3px 0 0; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+  .team-role-dialog > header .iconbtn { margin-left: auto; }
+  .team-role-dialog-body {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 12px 18px 14px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .team-role-dialog > footer {
+    display: flex; align-items: center; gap: 8px; padding: 11px 18px;
+    border-top: 1px solid var(--hair); background: var(--page);
+  }
+  .team-role-dialog > footer .hint { margin-right: auto; color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
+
+  .team-role-section { display: flex; flex-direction: column; gap: 6px; }
+  .team-role-group { display: flex; align-items: baseline; gap: 6px; margin: 0 2px; color: var(--faint); font: var(--w-med) var(--fs-micro)/1.2 var(--ui); letter-spacing: .04em; }
+  .team-role-group i { font-style: normal; color: var(--ghost); font: var(--w-reg) var(--fs-micro)/1 var(--mono); }
+  .team-role-group .act { margin-left: auto; height: 22px; padding: 0 8px; }
+  .team-role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .team-role {
+    display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 7px 9px;
+    border: 1px solid transparent; border-radius: var(--r-sm); cursor: pointer;
+    transition: background var(--m-line), border-color var(--m-line);
+  }
+  .team-role:hover { background: var(--overlay); }
+  .team-role[data-on] { border-color: color-mix(in srgb, var(--deleg) 20%, transparent); background: color-mix(in srgb, var(--deleg) 5%, transparent); }
+  .team-role[data-on]:hover { background: color-mix(in srgb, var(--deleg) 9%, transparent); }
+  .team-role input[type="checkbox"] {
+    flex: none; width: 14px; height: 14px; margin: 2px 0 0; accent-color: var(--deleg); cursor: pointer;
+  }
+  .team-role-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  .team-role-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .team-role-name { overflow: hidden; color: var(--text); font: var(--w-med) var(--fs-ui)/1.3 var(--ui); text-overflow: ellipsis; white-space: nowrap; }
+  .team-role-id { flex: none; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.2 var(--mono); }
+  .team-role-tag {
+    flex: none; height: 18px; padding: 0 6px; display: inline-flex; align-items: center;
+    border-radius: var(--r-xs); background: var(--overlay); color: var(--muted);
+    font: var(--w-med) var(--fs-micro)/1 var(--ui);
+  }
+  .team-role-tag[data-kind="write"] { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn-ink); }
+  .team-role-tag[data-kind="custom"] { background: var(--deleg-wash); color: var(--deleg); }
+  .team-role-desc { overflow: hidden; color: var(--muted); font: var(--w-reg) var(--fs-micro)/1.45 var(--ui); text-overflow: ellipsis; white-space: nowrap; }
+  .team-role-actions { flex: none; display: flex; align-items: center; gap: 2px; }
+
+  .team-role-form {
+    margin: 0; padding: 11px 12px 12px; border: 1px solid var(--hair); border-radius: var(--r-md);
+    background: var(--raised); display: flex; flex-direction: column; gap: 9px;
+  }
+  .team-role-form[hidden] { display: none; }
+  .team-role-form h4 { margin: 0; color: var(--text); font: var(--w-med) var(--fs-meta)/1.2 var(--ui); }
+  .team-role-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .team-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .team-field > span { color: var(--faint); font: var(--w-med) var(--fs-micro)/1.2 var(--ui); }
+  .team-field input, .team-field select {
+    height: 32px; width: 100%; box-sizing: border-box; padding: 0 9px;
+    border: 1px solid var(--control-edge); border-radius: var(--r-sm);
+    background: var(--surface); color: var(--text); font: var(--w-reg) var(--fs-meta) var(--ui);
+    outline: none;
+  }
+  .team-field input:focus, .team-field select:focus { border-color: var(--focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 20%, transparent); }
+  .team-field input::placeholder { color: var(--ghost); }
+  .team-field .seg { align-self: flex-start; }
+  .team-field .seg button { min-height: 26px; padding: 4px 12px; font-size: var(--fs-meta); }
+  .team-role-form-ft { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .team-role-form-ft .hint { margin-right: auto; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); }
+
+  /* ===== Team 视图：角色名册 ===== */
+  .team-roster {
+    margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--hair); border-radius: var(--r-md);
+    background: var(--raised); display: flex; flex-direction: column; gap: 9px;
+  }
+  .team-roster-hd { display: flex; align-items: center; gap: 8px; }
+  .team-roster-hd h3 { margin: 0; color: var(--text); font: var(--w-semi) var(--fs-ui)/1.2 var(--ui); }
+  .team-roster-hd .count { color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.2 var(--ui); }
+  .team-roster-hd .count b { color: var(--deleg); font-weight: var(--w-semi); }
+  .team-roster-hd .act { margin-left: auto; }
+  .team-roster-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .team-chip {
+    flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px;
+    border: 1px solid var(--hair); border-radius: var(--r-sm); background: transparent; color: var(--faint);
+    font: var(--w-reg) var(--fs-meta)/1 var(--ui); white-space: nowrap;
+  }
+  .team-chip b { font-weight: var(--w-med); }
+  .team-chip i { font-style: normal; color: inherit; opacity: .75; font: var(--w-reg) var(--fs-micro)/1 var(--mono); }
+  .team-chip[data-on] { border-color: color-mix(in srgb, var(--deleg) 26%, transparent); background: var(--deleg-wash); color: var(--deleg); }
+  .team-chip[data-on] b { color: var(--text); }
+  .team-chip[data-custom]::after { content: "自定义"; padding: 0 4px; border-radius: var(--r-xs); background: color-mix(in srgb, var(--deleg) 16%, transparent); color: var(--deleg); font: var(--w-med) 9px/1.4 var(--ui); }
+  .team-card[data-custom] .team-card-role { color: var(--deleg); }
+</style>
+</head>
+<body>
+
+<div class="proto-bar">
+  <b>Reasonix Studio · 团队角色面板原型（独立设置弹窗版）</b>
+  <span>真实结构：Composer.tsx · TeamView.tsx · MoveSessionDialog .pickveil/.pickcard · design/controls-contract.css</span>
+  <span class="sp"></span>
+  <div class="seg" role="group" aria-label="预览视图" id="viewTabs">
+    <button type="button" aria-pressed="true" data-view="composer">团队输入区</button>
+    <button type="button" aria-pressed="false" data-view="settings">角色设置弹窗</button>
+    <button type="button" aria-pressed="false" data-view="workbench">团队工作台</button>
+  </div>
+  <div class="seg" role="group" aria-label="主题">
+    <button type="button" aria-pressed="true" data-theme-btn="light">浅色</button>
+    <button type="button" aria-pressed="false" data-theme-btn="dark">深色</button>
+  </div>
+</div>
+
+<div class="proto-stage">
+  <!-- ===================== 视图 1：紧凑输入区（不展开大面板） ===================== -->
+  <section class="proto-panel" data-view-panel="composer" data-on>
+    <div class="proto-card">
+      <h3>输入区保持紧凑：团队条只显示计数与「角色设置」入口</h3>
+      <p>角色选择与自定义角色不再塞进输入框，而是放进独立弹窗。点击 <code>角色设置</code> 或模板计数打开弹窗；输入框高度与普通模式一致。</p>
+
+      <div class="compose" data-testid="team-compose">
+        <div class="teamstrip" data-testid="team-strip">
+          <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="5" r="2.2"/><path d="M3.5 13.5c0-2.3 2-3.7 4.5-3.7s4.5 1.4 4.5 3.7"/><circle cx="13" cy="6" r="1.4"/><circle cx="3" cy="6" r="1.4"/></svg>
+          <span>团队任务</span>
+          <button type="button" class="tpl" aria-haspopup="dialog" data-open-role-settings>
+            default · 已启用 <b data-role-count>6</b>/<span data-role-total>11</span> 角色
+            <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <span class="hint">按启用角色创建任务</span>
+          <button type="button" class="act" data-weak data-open-role-settings aria-haspopup="dialog">
+            <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="2.2"/><path d="M3.5 13.5c0-2.3 2-3.7 4.5-3.7s4.5 1.4 4.5 3.7"/><circle cx="13" cy="6" r="1.4"/><circle cx="3" cy="6" r="1.4"/></svg>
+            角色设置
+          </button>
+          <button type="button" class="x" aria-label="退出团队模式" title="退出团队模式">
+            <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+          </button>
+        </div>
+
+        <div class="fmain">
+          <span class="prompt" aria-hidden="true">›</span>
+          <textarea rows="2" placeholder="描述这次团队任务的目标…" aria-label="任务输入">为缓存查询补上并发去重，并给出可验证的回归测试</textarea>
+        </div>
+
+        <div class="row">
+          <div class="turntools">
+            <button type="button" class="mode plain attach studio-attach" aria-label="添加附件">
+              <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3v10M3 8h10"/></svg>
+            </button>
+            <div class="studio-mode-control">
+              <button type="button" class="mode studio-mode-picker" data-action="plan.mode">
+                <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2.8 13.2 5.8v4.4L8 13.2 2.8 10.2V5.8z"/></svg>
+                <span>Agent</span>
+                <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+              </button>
+            </div>
+            <button type="button" class="mode team-entry" aria-pressed="true" aria-label="团队任务">
+              <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="5" r="2.2"/><path d="M3.5 13.5c0-2.3 2-3.7 4.5-3.7s4.5 1.4 4.5 3.7"/><circle cx="13" cy="6" r="1.4"/><circle cx="3" cy="6" r="1.4"/></svg>
+              <span>团队</span>
+            </button>
+            <button type="button" class="mode studio-branch">
+              <span class="lb">main</span>
+              <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+            </button>
+            <button type="button" class="mode">
+              <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2.5 13.5 6v4L8 13.5 2.5 10V6z"/></svg>
+              <span>全部放行</span>
+              <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+            </button>
+          </div>
+          <div class="studio-model-group">
+            <button type="button" class="mode model-picker">
+              <span class="nm">deepseek-flash</span>
+              <i class="studio-model-sep" aria-hidden="true"></i>
+              <span class="studio-effort-reading">极致</span>
+              <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6l4 4 4-4"/></svg>
+            </button>
+          </div>
+          <span class="go">
+            <button class="btn send" data-primary aria-label="开始团队任务" title="开始团队任务">
+              <span class="ic" aria-hidden="true">
+                <svg class="studio-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 13V3M4.5 6.5 8 3l3.5 3.5"/></svg>
+              </span>
+              <span>开始团队任务</span>
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 视图 2：独立的团队角色设置弹窗 ===================== -->
+  <section class="proto-panel" data-view-panel="settings">
+    <div class="proto-card" style="padding:0; overflow:hidden">
+      <div class="proto-modal-stage">
+        <div class="pickveil team-role-veil" data-open>
+          <form class="pickcard team-role-dialog" role="dialog" aria-modal="true" aria-labelledby="team-role-dlg-t" onsubmit="return false">
+            <header>
+              <div>
+                <h2 id="team-role-dlg-t">团队角色设置</h2>
+                <p>选择本次团队任务要启用的角色，或新建自定义角色。修改只影响之后发起的团队任务。</p>
+              </div>
+              <button type="button" class="iconbtn" aria-label="关闭" title="关闭">
+                <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+              </button>
+            </header>
+
+            <div class="team-role-dialog-body">
+              <section class="team-role-section">
+                <div class="team-role-group">
+                  预设角色 <i>10</i>
+                  <button type="button" class="act" data-weak data-roles-all>全选</button>
+                </div>
+                <div class="team-role-grid">
+                  <label class="team-role" data-on>
+                    <input type="checkbox" checked aria-label="启用 探索" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">探索</b><code class="team-role-id">explore</code><span class="team-role-tag">只读</span></span>
+                      <span class="team-role-desc">广域只读调研：搜索代码并返回归纳后的结论</span>
+                    </span>
+                  </label>
+                  <label class="team-role" data-on>
+                    <input type="checkbox" checked aria-label="启用 评审" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">评审</b><code class="team-role-id">review</code><span class="team-role-tag">只读</span></span>
+                      <span class="team-role-desc">审查改动：正确性、安全、缺测试与隐藏行为变化</span>
+                    </span>
+                  </label>
+                  <label class="team-role" data-on>
+                    <input type="checkbox" checked aria-label="启用 测试" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">测试</b><code class="team-role-id">tester</code><span class="team-role-tag">只读</span></span>
+                      <span class="team-role-desc">运行测试套件并定位失败原因</span>
+                    </span>
+                  </label>
+                  <label class="team-role">
+                    <input type="checkbox" aria-label="启用 定位" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">定位</b><code class="team-role-id">map</code><span class="team-role-tag">只读</span></span>
+                      <span class="team-role-desc">快速定位代码位置，返回 file:line 与原因</span>
+                    </span>
+                  </label>
+                  <label class="team-role">
+                    <input type="checkbox" aria-label="启用 分析" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">分析</b><code class="team-role-id">analyze</code><span class="team-role-tag">只读</span></span>
+                      <span class="team-role-desc">结合文档、资料与代码进行调研分析</span>
+                    </span>
+                  </label>
+                  <label class="team-role">
+                    <input type="checkbox" aria-label="启用 规划" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">规划</b><code class="team-role-id">plan</code><span class="team-role-tag">只读</span></span>
+                      <span class="team-role-desc">把目标拆成有序步骤、风险与验证方案</span>
+                    </span>
+                  </label>
+                  <label class="team-role">
+                    <input type="checkbox" aria-label="启用 撰写" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">撰写</b><code class="team-role-id">write-up</code><span class="team-role-tag">只读</span></span>
+                      <span class="team-role-desc">根据代码与发现输出总结、说明或报告</span>
+                    </span>
+                  </label>
+                  <label class="team-role" data-on>
+                    <input type="checkbox" checked aria-label="启用 验收" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">验收</b><code class="team-role-id">verify</code><span class="team-role-tag">只读</span></span>
+                      <span class="team-role-desc">运行验证清单并返回通过 / 失败回执</span>
+                    </span>
+                  </label>
+                  <label class="team-role" data-on>
+                    <input type="checkbox" checked aria-label="启用 实现" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">实现</b><code class="team-role-id">coder</code><span class="team-role-tag" data-kind="write">可写</span></span>
+                      <span class="team-role-desc">在工作区实现改动并运行相关检查</span>
+                    </span>
+                  </label>
+                  <label class="team-role">
+                    <input type="checkbox" aria-label="启用 重构" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">重构</b><code class="team-role-id">refactor</code><span class="team-role-tag" data-kind="write">可写</span></span>
+                      <span class="team-role-desc">行为不变的结构优化，前后保持测试通过</span>
+                    </span>
+                  </label>
+                </div>
+              </section>
+
+              <section class="team-role-section">
+                <div class="team-role-group">
+                  自定义角色 <i>1</i>
+                  <button type="button" class="act" data-weak data-role-new-toggle aria-expanded="true">
+                    <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3v10M3 8h10"/></svg>
+                    新建角色
+                  </button>
+                </div>
+                <div class="team-role-grid">
+                  <div class="team-role" data-on data-custom>
+                    <input type="checkbox" checked aria-label="启用 安全审计" data-role>
+                    <span class="team-role-body">
+                      <span class="team-role-line"><b class="team-role-name">安全审计</b><code class="team-role-id">security-auditor</code><span class="team-role-tag" data-kind="custom">自定义</span></span>
+                      <span class="team-role-desc">针对本次改动做安全专项检查（能力模板：security-review）</span>
+                    </span>
+                    <span class="team-role-actions">
+                      <button type="button" class="iconbtn" data-size="sm" aria-label="编辑 安全审计" title="编辑">
+                        <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13h2.5l6.7-6.7-2.5-2.5L3 10.5zM9 4.5l2.5 2.5"/></svg>
+                      </button>
+                      <button type="button" class="iconbtn" data-size="sm" data-danger aria-label="删除 安全审计" title="删除">
+                        <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 5h9M6 5V3.5h4V5M5 5l.5 8h5l.5-8"/></svg>
+                      </button>
+                    </span>
+                  </div>
+                </div>
+
+                <form class="team-role-form" data-testid="team-role-form" onsubmit="return false">
+                  <h4>新建角色</h4>
+                  <div class="team-role-form-grid">
+                    <label class="team-field"><span>角色 ID</span><input value="security-auditor" placeholder="例如 security-auditor" spellcheck="false"></label>
+                    <label class="team-field"><span>显示名称</span><input value="安全审计" placeholder="例如 安全审计"></label>
+                    <label class="team-field"><span>能力模板</span>
+                      <select>
+                        <option>探索（explore）</option>
+                        <option>评审（review）</option>
+                        <option>测试（test）</option>
+                        <option>定位（locate）</option>
+                        <option>分析调研（research）</option>
+                        <option>规划（plan）</option>
+                        <option>撰写（write-up）</option>
+                        <option>验收（verify）</option>
+                        <option>实现（coder）</option>
+                        <option>重构（refactor）</option>
+                        <option>诊断（diagnose）</option>
+                        <option selected>安全评审（security-review）</option>
+                        <option>通用（worker）</option>
+                      </select>
+                    </label>
+                    <div class="team-field"><span>权限</span>
+                      <div class="seg" role="group" aria-label="角色权限">
+                        <button type="button" aria-pressed="true">只读</button>
+                        <button type="button" aria-pressed="false">可写</button>
+                      </div>
+                    </div>
+                  </div>
+                  <label class="team-field"><span>说明（可选）</span><input placeholder="这个角色负责什么、适合什么任务"></label>
+                  <div class="team-role-form-ft">
+                    <span class="hint">保存后写入当前项目的团队模板，之后可继续编辑或删除</span>
+                    <button type="button" class="act" data-weak>取消</button>
+                    <button type="button" class="act" data-primary>保存角色</button>
+                  </div>
+                </form>
+              </section>
+            </div>
+
+            <footer>
+              <span class="hint">已启用 <b data-role-count>6</b> / <span data-role-total>11</span> 个角色</span>
+              <button type="button" class="btn" data-weak>取消</button>
+              <button type="button" class="btn" data-primary>保存设置</button>
+            </footer>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 视图 3：Team 工作台 ===================== -->
+  <section class="proto-panel" data-view-panel="workbench">
+    <div class="proto-card">
+      <h3>团队工作台：紧凑角色名册 + 按启用角色生成的任务</h3>
+      <p>对应 <code>TeamView.tsx</code>：目标卡下新增 <code>.team-roster</code> 名册条，展示本轮启用的角色（含自定义角色）；「管理角色」打开同一个「团队角色设置」弹窗。</p>
+
+      <div class="proto-team-wrap">
+        <section class="team-view" data-testid="team-view">
+          <header class="team-head">
+            <button class="team-back" type="button" aria-label="返回正文" title="返回正文">
+              <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9.5 3.5 5 8l4.5 4.5"/></svg>
+            </button>
+            <h2>团队工作台</h2>
+            <span class="team-status" data-v="running"><i></i>运行中</span>
+            <span class="team-acts">
+              <button class="act" data-weak type="button" data-open-role-settings>
+                <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="5" r="2.2"/><path d="M3.5 13.5c0-2.3 2-3.7 4.5-3.7s4.5 1.4 4.5 3.7"/></svg>
+                角色
+              </button>
+              <button class="act" data-weak type="button">
+                <svg class="studio-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.4-3.5M13 2.8v2.4h-2.4"/></svg>
+                刷新
+              </button>
+            </span>
+          </header>
+
+          <div class="team-goal">
+            <span class="team-goal-label">团队目标</span>
+            <span class="team-goal-text">为缓存查询补上并发去重，并给出可验证的回归测试</span>
+          </div>
+
+          <section class="team-roster" data-testid="team-roster">
+            <div class="team-roster-hd">
+              <h3>团队角色</h3>
+              <span class="count">已启用 <b>6</b> / 11</span>
+              <button type="button" class="act" data-weak data-open-role-settings>管理角色</button>
+            </div>
+            <div class="team-roster-chips">
+              <span class="team-chip" data-on><b>探索</b><i>explore</i></span>
+              <span class="team-chip" data-on><b>评审</b><i>review</i></span>
+              <span class="team-chip" data-on><b>测试</b><i>tester</i></span>
+              <span class="team-chip" data-on><b>验收</b><i>verify</i></span>
+              <span class="team-chip" data-on><b>实现</b><i>coder</i></span>
+              <span class="team-chip" data-on data-custom><b>安全审计</b><i>security-auditor</i></span>
+              <span class="team-chip"><b>定位</b><i>map</i></span>
+              <span class="team-chip"><b>分析</b><i>analyze</i></span>
+              <span class="team-chip"><b>规划</b><i>plan</i></span>
+              <span class="team-chip"><b>撰写</b><i>write-up</i></span>
+              <span class="team-chip"><b>重构</b><i>refactor</i></span>
+            </div>
+          </section>
+
+          <div class="team-grid" data-testid="team-tasks">
+            <article class="team-card" data-state="done">
+              <div class="team-card-head"><span class="team-card-name">探索</span><span class="team-card-role">explore</span></div>
+              <span class="team-state" data-s="done"><i></i>完成</span>
+              <div class="team-card-foot"><span>1 次尝试</span></div>
+            </article>
+            <article class="team-card" data-state="done">
+              <div class="team-card-head"><span class="team-card-name">评审</span><span class="team-card-role">review</span></div>
+              <span class="team-state" data-s="done"><i></i>完成</span>
+              <div class="team-card-foot"><span>1 次尝试</span></div>
+            </article>
+            <article class="team-card" data-state="running">
+              <div class="team-card-head"><span class="team-card-name">实现</span><span class="team-card-role">coder</span></div>
+              <span class="team-state" data-s="running"><i></i>运行中</span>
+              <div class="team-card-foot"><span>1 次尝试</span></div>
+            </article>
+            <article class="team-card" data-state="review">
+              <div class="team-card-head"><span class="team-card-name">测试</span><span class="team-card-role">tester</span></div>
+              <span class="team-state" data-s="review"><i></i>待确认</span>
+              <div class="team-card-foot"><span>1 次尝试</span></div>
+            </article>
+            <article class="team-card" data-state="failed">
+              <div class="team-card-head"><span class="team-card-name">验收</span><span class="team-card-role">verify</span></div>
+              <span class="team-state" data-s="failed"><i></i>失败</span>
+              <div class="team-card-foot"><span>1 次尝试</span><button class="team-retry" type="button">重试</button></div>
+            </article>
+            <article class="team-card" data-state="queued" data-custom>
+              <div class="team-card-head"><span class="team-card-name">安全审计</span><span class="team-card-role">security-auditor</span></div>
+              <span class="team-state" data-s="queued"><i></i>排队中</span>
+              <div class="team-card-foot"><span>1 次尝试</span></div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <div class="proto-note">
+    <b>交互约定（确认后按此实现）：</b><br>
+    ① 输入区不再内嵌角色面板：开启「团队」后只在输入框上方保留一行紧凑团队条（<code>.teamstrip</code>）：团队图标 + 团队任务 + <code>default · 已启用 6/11 角色</code> + <code>角色设置</code> 按钮 + 退出。输入框高度与普通模式一致。<br>
+    ② 独立「团队角色设置」弹窗：复用现有 <code>.pickveil / .pickcard</code> 对话框模式（类似 <code>MoveSessionDialog</code>），宽 780px、内容区独立滚动；包含预设角色（10 个）、自定义角色、新建/编辑/删除自定义角色表单；底部「取消 / 保存设置」。修改先存草稿，保存后更新输入区计数并用于下一次团队任务。<br>
+    ③ 角色数据：预设角色来自 <code>GET /team/templates</code> 的 default 模板；自定义角色保存到当前项目 <code>.reasonix/teams/default.json</code>（新增 <code>PUT /team/templates/{id}</code>，服务端校验并热更新注册表，无需重启）。<br>
+    ④ 开始任务：<code>TeamRunSpec</code> 增加 <code>roles: string[]</code>；<code>StartTeamRun</code> 仅按启用角色生成 board task（保持模板顺序），未知角色 / 零启用角色返回 400；旧调用不带 <code>roles</code> 时保持全部角色兼容。<br>
+    ⑤ Team 工作台：目标卡下新增紧凑 <code>.team-roster</code> 名册（全部角色 chip，启用高亮、未启用弱化，自定义带标记）；头部「角色」与名册「管理角色」打开同一个设置弹窗；任务卡按启用角色生成。<br>
+    ⑥ 样式：复用现有 token（团队语义色 <code>--deleg</code>、状态色 <code>--ok/--warn/--err</code>），控件复用 <code>.btn/.act/.seg/.iconbtn/input[type=checkbox]</code> 契约，新样式落 <code>design/team.css</code>（design 层，晚于 legacy 的 styles/team.css）。
+  </div>
+</div>
+
+<script>
+  (function () {
+    const html = document.documentElement;
+    const tabs = [...document.querySelectorAll('#viewTabs button')];
+    const show = (name) => {
+      tabs.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.view === name)));
+      document.querySelectorAll('[data-view-panel]').forEach((p) => p.toggleAttribute('data-on', p.dataset.viewPanel === name));
+    };
+    tabs.forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+    document.querySelectorAll('[data-open-role-settings]').forEach((b) => b.addEventListener('click', () => show('settings')));
+    document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => {
+      html.dataset.theme = b.dataset.themeBtn;
+      document.querySelectorAll('[data-theme-btn]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+    const sync = () => {
+      document.querySelectorAll('[data-role]').forEach((cb) => {
+        const row = cb.closest('.team-role');
+        if (row) row.toggleAttribute('data-on', cb.checked);
+      });
+      const total = document.querySelectorAll('[data-role]').length;
+      const on = document.querySelectorAll('[data-role]:checked').length;
+      document.querySelectorAll('[data-role-count]').forEach((n) => (n.textContent = String(on)));
+      document.querySelectorAll('[data-role-total]').forEach((n) => (n.textContent = String(total)));
+    };
+    document.querySelectorAll('[data-role]').forEach((cb) => cb.addEventListener('change', sync));
+    const all = document.querySelector('[data-roles-all]');
+    if (all) all.addEventListener('click', () => {
+      const boxes = [...document.querySelectorAll('[data-role]')];
+      const every = boxes.every((b) => b.checked);
+      boxes.forEach((b) => (b.checked = !every));
+      sync();
+    });
+    const form = document.querySelector('[data-testid="team-role-form"]');
+    const formToggle = document.querySelector('[data-role-new-toggle]');
+    if (form && formToggle) formToggle.addEventListener('click', () => {
+      const hidden = !form.hidden;
+      form.hidden = hidden;
+      formToggle.setAttribute('aria-expanded', String(!hidden));
+    });
+    document.querySelectorAll('.team-field .seg button').forEach((b) => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    }));
+    sync();
+  })();
+</script>
+</body>
+</html>

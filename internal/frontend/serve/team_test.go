@@ -2,6 +2,7 @@ package serve
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 
 	"reasonix/internal/base/testenv"
 	"reasonix/internal/contract/config"
+	"reasonix/internal/runtime/team"
 	"reasonix/internal/session/control"
 	"reasonix/internal/state/teamboard"
 )
@@ -193,5 +195,117 @@ func TestRepomapRoute(t *testing.T) {
 	}
 	if m.Schema == 0 || m.Root != ctrl.WorkspaceRoot() {
 		t.Fatalf("repomap = %+v, want a stamped map of the workspace", m)
+	}
+}
+
+func putJSON(t *testing.T, url string, body any) *http.Response {
+	t.Helper()
+	data, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequest(http.MethodPut, url, strings.NewReader(string(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("content-type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
+func TestTeamTemplatesProfilesAndProjectSave(t *testing.T) {
+	root := testenv.TempDir(t)
+	ctrl := control.New(control.Options{WorkspaceRoot: root})
+	t.Cleanup(ctrl.Close)
+	ctrl.SetSessionPath(filepath.Join(testenv.TempDir(t), "s.jsonl"))
+	s := New(ctrl, NewBroadcaster(), config.ServeConfig{})
+	srv := httptest.NewServer(operatorHandler(s))
+	t.Cleanup(srv.Close)
+
+	resp, err := http.Get(srv.URL + "/team/templates")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var catalog struct {
+		Templates []team.Template      `json:"templates"`
+		Profiles  []team.ProfileOption `json:"profiles"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&catalog); err != nil {
+		t.Fatalf("catalog decode: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || len(catalog.Profiles) == 0 {
+		t.Fatalf("templates catalog = %+v", catalog)
+	}
+	var tmpl team.Template
+	for _, candidate := range catalog.Templates {
+		if candidate.ID == "default" {
+			tmpl = candidate
+		}
+	}
+	if len(tmpl.Roles) != 10 {
+		t.Fatalf("default template roles = %d, want 10", len(tmpl.Roles))
+	}
+	tmpl.Roles = append(tmpl.Roles, team.Role{
+		ID: "security-auditor", Name: "安全审计", Description: "security checks",
+		Profile: "security-review", Grant: team.GrantRead,
+	})
+	resp = putJSON(t, srv.URL+"/team/templates/default", tmpl)
+	var saved team.Template
+	if err := json.NewDecoder(resp.Body).Decode(&saved); err != nil {
+		t.Fatalf("saved decode: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK || len(saved.Roles) != 11 {
+		t.Fatalf("PUT template = %d %+v", resp.StatusCode, saved)
+	}
+
+	// The saved custom role is immediately usable for a run, and only that
+	// enabled role becomes a board task.
+	resp, err = http.Post(srv.URL+"/team/run", "application/json",
+		strings.NewReader(`{"goal":"audit it","templateId":"default","roles":["security-auditor"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("team/run custom role = %d, want 204", resp.StatusCode)
+	}
+	board := ctrl.TeamBoard()
+	if len(board.Tasks) != 1 || board.Tasks[0].Role != "security-auditor" || board.Tasks[0].Profile != "security-review" {
+		t.Fatalf("board after custom role run = %+v", board)
+	}
+
+	for _, tc := range []struct {
+		body string
+		code string
+	}{
+		{`{"goal":"g","templateId":"default","roles":["cto"]}`, "team.role_unknown"},
+		{`{"goal":"g","templateId":"default","roles":[]}`, "team.no_roles"},
+	} {
+		resp, err = http.Post(srv.URL+"/team/run", "application/json", strings.NewReader(tc.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest || reasonOf(t, raw).Code != tc.code {
+			t.Fatalf("team/run %s = %d %s, want 400 %s", tc.body, resp.StatusCode, raw, tc.code)
+		}
+	}
+}
+
+func TestTeamTemplateSaveRequiresWorkspace(t *testing.T) {
+	srv, _ := teamServer(t)
+	resp := putJSON(t, srv.URL+"/team/templates/default", team.Template{
+		ID: "default", Roles: []team.Role{{ID: "explore", Profile: "explore"}},
+	})
+	raw, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest || reasonOf(t, raw).Code != "team.workspace_missing" {
+		t.Fatalf("PUT without workspace = %d %s, want 400 team.workspace_missing", resp.StatusCode, raw)
 	}
 }

@@ -33,17 +33,22 @@ const Schema = 1
 
 // Task is one delegated item on the board.
 type Task struct {
-	ID         string   `json:"id"`
-	Title      string   `json:"title"`
-	Role       string   `json:"role"`
-	RoleInvalid bool    `json:"roleInvalid,omitempty"`
-	Profile    string   `json:"profile"`
-	State      State    `json:"state"`
-	NodeID     string   `json:"nodeId,omitempty"`
-	Attempt    int      `json:"attempt,omitempty"`
-	RetryOf    string   `json:"retryOf,omitempty"`
-	CheckIDs   []string `json:"checkIds,omitempty"`
-	UpdatedAt  int64    `json:"updatedAt"`
+	ID          string   `json:"id"`
+	Title       string   `json:"title"`
+	Role        string   `json:"role"`
+	RoleInvalid bool     `json:"roleInvalid,omitempty"`
+	Profile     string   `json:"profile"`
+	State       State    `json:"state"`
+	NodeID      string   `json:"nodeId,omitempty"`
+	Attempt     int      `json:"attempt,omitempty"`
+	RetryOf     string   `json:"retryOf,omitempty"`
+	CheckIDs    []string `json:"checkIds,omitempty"`
+	// Ref is the sub-agent reference the role's run persisted; Result is a
+	// bounded preview of its final answer and Error why a failed run stopped.
+	Ref       string `json:"ref,omitempty"`
+	Result    string `json:"result,omitempty"`
+	Error     string `json:"error,omitempty"`
+	UpdatedAt int64  `json:"updatedAt"`
 }
 
 // Board is the whole board for one session.

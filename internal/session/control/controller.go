@@ -207,8 +207,7 @@ type Controller struct {
 	inbox inboxState
 	// peers is this controller's side of messages between sessions; nil-safe off.
 	peers *peerMail
-	// teamTemplates is the session's team template registry (built-in plus
-	// user/project templates); nil reads the built-in registry.
+	// teamTemplates is the session's team template registry; nil reads the built-in one.
 	teamTemplates *team.Registry
 	// sessionHost is the optional frontend session graph (create/fork/send/
 	// wait/interrupt across panes); nil leaves the local fallbacks.
@@ -296,6 +295,7 @@ type Options struct {
 	// TeamTemplates is the session's team template registry (built-in plus the
 	// user's and project's custom templates). Nil reads the built-in registry.
 	TeamTemplates *team.Registry
+	TeamRunner    TeamRunner // executes enabled team-role tasks in the background
 	Host          *plugin.Host
 	Commands      []command.Command
 	Skills        []skill.Skill
@@ -450,7 +450,7 @@ func New(opts Options) *Controller {
 		externalFolders:    externalFolders{toolRefs: opts.ExternalFolderToolRefs},
 		providerResolver:   opts.ProviderResolver,
 		runtimeGeneration:  opts.RuntimeGeneration,
-		teamTemplates:      opts.TeamTemplates,
+		teamTemplates:      teamRegistryOrDefault(opts.TeamTemplates),
 		offpeakDir:         opts.OffPeakDir,
 	}
 	if c.executor != nil {

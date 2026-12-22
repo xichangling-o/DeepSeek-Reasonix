@@ -8,9 +8,7 @@ import { ErrorBar } from "./ErrorBar";
 import { t } from "../i18n";
 import { hasPendingDecision, posture, runState } from "./decisions";
 import { createPortal } from "react-dom";
-import type { Checkpoint, ContextBreakdown, JobEntry, McpEntry, SessionStatus, TeamBoard, WorkspaceChanges, WorkspaceGit } from "../port/port";
-import { HttpError } from "../port/port";
-import type { ChipCall } from "../port/port";
+import type { Checkpoint, ContextBreakdown, JobEntry, McpEntry, SessionStatus, WorkspaceChanges, WorkspaceGit } from "../port/port";
 import type { TrajectoryRead } from "../port/wire";
 import { chipLabel, initialState, reduce } from "../state/session";
 import { usePanePark } from "./usePanePark";
@@ -59,6 +57,8 @@ import { Find } from "./Find";
 import { useFind } from "./usefind";
 import { RunAnalysis } from "./RunAnalysis";
 import { TeamView } from "./team/TeamView";
+import { TeamRoleSettingsDialog } from "./team/TeamRoleSettingsDialog";
+import { useTeamWorkbench } from "./team/useTeamWorkbench";
 import { useBrowserTabs } from "./BrowserPanel";
 import { useWorkspaceInfo } from "./useWorkspaceInfo";
 import { useRevealAgentPages, useRevealBrowserOpen } from "./browserreveal";
@@ -116,17 +116,9 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
   const [git, setGit] = useState<WorkspaceGit | null>(null);
   const [ctx, setCtx] = useState<ContextBreakdown | null>(null);
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
-  // The Team workbench reads the task board when its view opens; the read is
-  // one folded port call (POST /team/fold), refreshed by the view's own button.
-  const [teamBoard, setTeamBoard] = useState<TeamBoard | null>(null);
-  const refreshTeamBoard = useCallback(() => {
-    port.teamBoard().then(setTeamBoard).catch(() => {});
-  }, [port]);
-  useEffect(() => {
-    if (tab === "team") {
-      refreshTeamBoard();
-    }
-  }, [tab, refreshTeamBoard]);
+  const { board: teamBoard, catalog: teamCatalog, template: teamTemplate, activeRoles: activeTeamRoles,
+    active: teamActive, rolesOpen: teamRolesOpen, refreshBoard: refreshTeamBoard, openRoles: openTeamRoles,
+    closeRoles: closeTeamRoles, saveTemplate: saveTeamTemplate, teamError, startRun: startTeamRun } = useTeamWorkbench(port, tab);
   const pages = useBrowserTabs(port, s.browserTabsMoved);
   const revealBrowser = useCallback(() => onManualBrowser?.(true), [onManualBrowser]);
   useRevealAgentPages(pages, active && !rt.host, revealBrowser);
@@ -212,6 +204,9 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
   const readJob = useCallback((id: string) => port.jobOutput(id), [port]);
   const readProcesses = useCallback(() => port.processes(), [port]);
   const refreshStatus = useStatusRefresh(port, applyStatus, statusRead);
+  useEffect(() => {
+    if (tab === "team") refreshStatus();
+  }, [tab, teamActive, refreshStatus]);
 
   const [wallet, refreshWallet] = useWallet(port, accountOf(status?.modelRef));
   const hideAmounts = useHidesAmounts();
@@ -454,22 +449,15 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
 
   const submit = useSubmit({ port, running, dispatch, trajDispatch, refreshStatus, fail });
 
-  // Team mode send: start the run (goal + board), then submit the text as the
-  // turn that works the goal. The form is invalidated once a run starts; the
-  // board is read again as soon as the view opens.
-  const submitTeam = useCallback(async (text: string, chips?: ChipCall): Promise<Submitted> => {
-    try {
-      await port.startTeamRun({ goal: text, templateId: "default" });
-    } catch (e) {
-      // 400 is the registry refusing the template; anything else falls through
-      // to the normal error path.
-      fail(e instanceof HttpError && e.status === 400 ? t("team.error.template_unknown") : e);
-      return false;
-    }
+  // Team mode send: the kernel assigns and runs each enabled role's task in
+  // the background, so there is no ordinary parent turn to submit here.
+  const submitTeam = useCallback(async (text: string): Promise<Submitted> => {
+    const started = await startTeamRun(text);
+    if (!started.ok) { fail(started.error); return false; }
     refreshTeamBoard();
     showView("team");
-    return submit(text, chips);
-  }, [port, fail, refreshTeamBoard, showView, submit]);
+    return true;
+  }, [fail, refreshTeamBoard, showView, startTeamRun]);
 
   const [inserted, setInserted] = useState<{ n: number; text: string; session?: { id: string; title: string } }>({ n: 0, text: "" });
   // Guidance said from this window stands in the transcript as its own bubble
@@ -648,15 +636,17 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
       <div className="scroll" data-pane="team" hidden={tab !== "team"}>
         {tab === "team" && (
           <TeamView
-            goal={status?.goal ?? ""}
+            goal={status?.goal || teamBoard?.goal || ""}
             goalStatus={status?.goalStatus ?? ""}
             board={teamBoard}
-            canAct={ready && !running && !rt.readOnly}
+            canAct={ready && !running && !rt.readOnly && !teamActive}
+            template={teamTemplate}
+            enabledRoles={activeTeamRoles}
+            onOpenRoles={openTeamRoles}
             onRefresh={refreshTeamBoard}
             onRetry={(taskId) => {
               void port.retryTeamTask(taskId).then(refreshTeamBoard).catch((e: unknown) => {
-                // 409 is the kernel saying this session never bound a template.
-                notify(e instanceof HttpError && e.status === 409 ? t("team.error.not_bound") : e);
+                notify(teamError(e));
               });
             }}
             onBack={() => showView("flow")}
@@ -743,7 +733,7 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
         {alert && <div className="cmpalert">{alert}</div>}
         <RootMissingBanner items={s.items} onPick={onOpenProject} />
         {pill && <ChangedFilesPill changes={tree?.changes ?? []} onOpen={openChanges} />}
-        <Composer queueStrip={<Queue queue={queue} running={running} shown={steerShown} onSendNow={onQueueSendNow} onToSteer={onQueueToSteer} onCancel={onQueueCancel} onRetry={onQueueRetry} onPause={onQueuePause} />} queued={waiting(queue).length > 0} worktreeTarget={worktreeTarget} onWorktreePhase={setWorktreePhase} port={port} workspace={workspace} fresh={ready && !historyPaging.hasMore && !historyPaging.busy && !historyPaging.failed && !rt.host && s.items.length === 0} status={status} running={running} quote={quote} restore={restored} inject={inserted} focus={askFocus} onSubmit={submit} onTeamSubmit={submitTeam} onChanged={refreshStatus} onError={notify} onSettings={onSettings} side={sideAsk} onSide={() => setSideAsk((on) => !on)} sidePanel={sideAsk ? <SidePanel port={port} onClose={() => setSideAsk(false)} onQuote={(text) => setInserted((was) => ({ n: was.n + 1, text }))} /> : null} changeCount={changeCount} countElsewhere={pill} git={git} onTreeChanged={refreshTree} pulse={pulse} draftKey={draftKey(rt.host ?? "", rt.root, rt.sessionPath || status?.sessionPath || "")} />
+        <Composer queueStrip={<Queue queue={queue} running={running} shown={steerShown} onSendNow={onQueueSendNow} onToSteer={onQueueToSteer} onCancel={onQueueCancel} onRetry={onQueueRetry} onPause={onQueuePause} />} queued={waiting(queue).length > 0} worktreeTarget={worktreeTarget} onWorktreePhase={setWorktreePhase} port={port} workspace={workspace} fresh={ready && !historyPaging.hasMore && !historyPaging.busy && !historyPaging.failed && !rt.host && s.items.length === 0} status={status} running={running} quote={quote} restore={restored} inject={inserted} focus={askFocus} onSubmit={submit} onTeamSubmit={submitTeam} team={teamTemplate ? { templateId: teamTemplate.id, enabled: teamTemplate.roles.filter((role) => activeTeamRoles.includes(role.id)).length, total: teamTemplate.roles.length, onOpenSettings: openTeamRoles } : null} onChanged={refreshStatus} onError={notify} onSettings={onSettings} side={sideAsk} onSide={() => setSideAsk((on) => !on)} sidePanel={sideAsk ? <SidePanel port={port} onClose={() => setSideAsk(false)} onQuote={(text) => setInserted((was) => ({ n: was.n + 1, text }))} /> : null} changeCount={changeCount} countElsewhere={pill} git={git} onTreeChanged={refreshTree} pulse={pulse} draftKey={draftKey(rt.host ?? "", rt.root, rt.sessionPath || status?.sessionPath || "")} />
         <MeterRail
           tps={tps} trail={trail} running={running} speed={speed} metrics={s.metrics} ctx={ctx} mcp={mcp} compact={compact} cost={cost} turnCost={s.metrics.coverage === "none" ? NO_COST : s.metrics.turn}
           wallet={wallet} hideAmounts={hideAmounts} tasks={rail.tasks} jobs={jobs} onSettings={onSettings}
@@ -805,6 +795,9 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
           />,
           sideHost,
         )}
+      {teamRolesOpen && teamTemplate && (
+        <TeamRoleSettingsDialog template={teamTemplate} profiles={teamCatalog?.profiles ?? []} onSave={saveTeamTemplate} onClose={closeTeamRoles} />
+      )}
     </section>
   );
 }

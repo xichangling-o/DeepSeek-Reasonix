@@ -104,3 +104,83 @@ func TestValidateRejectsMalformedTemplates(t *testing.T) {
 		t.Fatalf("Validate(valid) = %v", err)
 	}
 }
+
+func TestSaveProjectTemplateRoundTripsCustomRolesAndDisabledFlags(t *testing.T) {
+	root := testenv.TempDir(t)
+	tmpl := Template{ID: DefaultTemplateID, Roles: []Role{
+		{ID: "explore", Profile: "explore", Grant: GrantRead},
+		{ID: "audit", Name: "安全审计", Description: "security checks", Profile: "security-review", Grant: GrantRead, Disabled: true},
+	}}
+	saved, err := SaveProjectTemplate(root, tmpl)
+	if err != nil {
+		t.Fatalf("SaveProjectTemplate: %v", err)
+	}
+	if len(saved.Roles) != 2 || saved.Roles[1].Name != "安全审计" {
+		t.Fatalf("saved = %+v", saved)
+	}
+	path := filepath.Join(root, ".reasonix", "teams", "default.json")
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("project template missing: %v", err)
+	}
+	reg, warnings := Load(Options{WorkspaceRoot: root, HomeDir: testenv.TempDir(t)})
+	if len(warnings) != 0 {
+		t.Fatalf("warnings = %v", warnings)
+	}
+	loaded, ok := reg.LookupTemplate(DefaultTemplateID)
+	if !ok || len(loaded.Roles) != 2 {
+		t.Fatalf("loaded = %+v, %v", loaded, ok)
+	}
+	role, ok := loaded.LookupRole("audit")
+	if !ok || role.Name != "安全审计" || !role.Disabled || role.Profile != "security-review" {
+		t.Fatalf("custom role = %+v, %v", role, ok)
+	}
+	enabled := loaded.EnabledRoles()
+	if len(enabled) != 1 || enabled[0].ID != "explore" {
+		t.Fatalf("enabled roles = %+v, want only explore", enabled)
+	}
+}
+
+func TestSaveProjectTemplateRefusesMissingWorkspaceAndInvalidTemplate(t *testing.T) {
+	if _, err := SaveProjectTemplate("", Template{ID: "t", Roles: []Role{{ID: "a", Profile: "p"}}}); err == nil {
+		t.Fatal("missing workspace root was accepted")
+	}
+	if _, err := SaveProjectTemplate(testenv.TempDir(t), Template{ID: "t"}); err == nil {
+		t.Fatal("template without roles was accepted")
+	}
+}
+
+func TestRegistryUpsertHotUpdatesLookups(t *testing.T) {
+	reg := NewRegistry()
+	if _, ok := reg.LookupTemplate("ops"); ok {
+		t.Fatal("fresh registry unexpectedly has ops")
+	}
+	updated, err := reg.UpsertTemplate(Template{ID: "ops", Roles: []Role{{ID: "triage", Name: "Triage", Profile: "diagnose", Grant: GrantRead}}})
+	if err != nil {
+		t.Fatalf("UpsertTemplate: %v", err)
+	}
+	if updated.Roles[0].Grant != GrantRead || updated.Roles[0].Name != "Triage" {
+		t.Fatalf("normalized template = %+v", updated)
+	}
+	got, ok := reg.LookupTemplate("ops")
+	if !ok || len(got.Roles) != 1 || got.Roles[0].Profile != "diagnose" {
+		t.Fatalf("LookupTemplate after upsert = %+v, %v", got, ok)
+	}
+	if _, err := reg.UpsertTemplate(Template{ID: "bad"}); err == nil {
+		t.Fatal("invalid template was accepted by UpsertTemplate")
+	}
+}
+
+func TestProfilesListCoversCustomRoleChoices(t *testing.T) {
+	seen := map[string]bool{}
+	for _, p := range Profiles() {
+		if p.ID == "" || seen[p.ID] {
+			t.Fatalf("profile option invalid or duplicated: %+v", p)
+		}
+		seen[p.ID] = true
+	}
+	for _, want := range []string{"explore", "review", "test", "locate", "research", "plan", "write-up", "verify", "coder", "refactor", "diagnose", "security-review", DefaultProfile} {
+		if !seen[want] {
+			t.Fatalf("Profiles() missing %q", want)
+		}
+	}
+}

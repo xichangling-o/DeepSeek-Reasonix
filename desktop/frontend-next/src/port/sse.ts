@@ -6,7 +6,7 @@ import { HttpError, type CommitProposal, type CommitRequest, type CommitResult, 
 import { SseTerminal } from "./sse_terminal";
 import type { StoragePlan, StorageQuery, StorageState } from "./storage";
 import type { ExecutionGraphRead, TrajectoryRead, WireEvent } from "./wire";
-import type { TeamBoard, TeamRunSpec } from "./team";
+import type { TeamBoard, TeamRunSpec, TeamTemplate, TeamTemplatesResponse } from "./team";
 import { host } from "./host";
 import { current } from "../i18n";
 import { subscribeStream } from "./sse_subscribe";
@@ -641,5 +641,11 @@ export class SsePort extends SseTerminal implements AgentPort {
   }
   retryTeamTask(taskId: string) {
     return this.post("/team/retry", { taskId });
+  }
+  teamTemplates() {
+    return this.get<TeamTemplatesResponse>("/team/templates");
+  }
+  saveTeamTemplate(template: TeamTemplate) {
+    return this.put0<TeamTemplate>(`/team/templates/${encodeURIComponent(template.id)}`, template);
   }
 }
