@@ -58,6 +58,8 @@ export const SETTINGS: Messages = {
   "settings.gone_from_the_next_launch": { zh: "下次启动时不再显示，本次仍保留", en: "Gone from the next launch on; still here for this one" },
   "settings.hooks": { zh: "钩子", en: "Hooks" },
   "settings.hooks_hint": { zh: "在工具调用前后运行你自己的命令", en: "Run your own commands before and after tool calls" },
+  "settings.team_roles": { zh: "团队角色", en: "Team roles" },
+  "settings.team_roles_hint": { zh: "启用预设角色或新建自定义角色，团队任务会按启用角色分配并执行", en: "Enable preset roles or add custom roles; team runs assign and execute work by the enabled roles" },
   "settings.how_it_thinks_how_it": { zh: "它怎么想、怎么问你、怎么协作", en: "How it thinks, how it asks you, how it works with others" },
   "settings.icon_rail": { zh: "图标栏", en: "Icon rail" },
   "settings.idle_page_sleep": { zh: "空闲网页休眠", en: "Idle page sleep" },

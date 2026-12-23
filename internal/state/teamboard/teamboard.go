@@ -74,12 +74,12 @@ func Path(sessionPath string) string {
 func Load(sessionPath string) (Board, error) {
 	path := Path(sessionPath)
 	if path == "" {
-		return Board{Schema: Schema}, nil
+		return emptyBoard(), nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return Board{Schema: Schema}, nil
+			return emptyBoard(), nil
 		}
 		return Board{}, err
 	}
@@ -90,9 +90,18 @@ func Load(sessionPath string) (Board, error) {
 	if b.Schema != Schema {
 		// A board from a different schema is not half-read: the writer and
 		// reader disagree about the shape, so the next Save rebuilds it.
-		return Board{Schema: Schema}, nil
+		return emptyBoard(), nil
+	}
+	if b.Tasks == nil {
+		// An empty board answers with [] rather than null so every reader can
+		// iterate it without a nil check.
+		b.Tasks = []Task{}
 	}
 	return b, nil
+}
+
+func emptyBoard() Board {
+	return Board{Schema: Schema, Tasks: []Task{}}
 }
 
 // Save writes the board for a session, atomically: a reader never sees a

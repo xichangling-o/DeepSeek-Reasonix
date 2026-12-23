@@ -17,4 +17,5 @@ export const TEAM_ACTIONS: UIAction[] = [
   { id: "team.roles-form-save", kind: "view", target: "none", proof: "interaction" },
   { id: "team.roles-save", kind: "kernel-mutation", target: "none", proof: "authority-effect" },
   { id: "team.roles-cancel", kind: "view", target: "none", proof: "interaction" },
+  { id: "settings.team-roles", kind: "view", target: "none", proof: "interaction" },
 ];

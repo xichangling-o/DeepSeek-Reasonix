@@ -618,7 +618,7 @@ func truncateTeamText(s string, limit int) string {
 func (c *Controller) TeamBoard() teamboard.Board {
 	board, err := teamboard.Load(c.SessionPath())
 	if err != nil {
-		return teamboard.Board{Schema: teamboard.Schema}
+		return teamboard.Board{Schema: teamboard.Schema, Tasks: []teamboard.Task{}}
 	}
 	return board
 }

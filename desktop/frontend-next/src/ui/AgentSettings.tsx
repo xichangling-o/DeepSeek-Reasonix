@@ -14,6 +14,7 @@ import { ProgressWatch } from "./ProgressWatch";
 import { SectionCard } from "./SectionCard";
 import { SessionRef } from "./SessionRef";
 import { SubagentClaims } from "./SubagentClaims";
+import { TeamRolesSetting } from "./team/TeamRolesSetting";
 import { TurnNarrationSetting } from "./TurnNarrationSetting";
 
 interface Props {
@@ -67,6 +68,7 @@ export function AgentSettings({ port, hub, persona, onPersona, onChanged }: Prop
       <SectionCard title={t("settings.collaboration")}>
         <SessionRef port={port} />
         <SubagentClaims port={port} onChanged={onChanged} />
+        <TeamRolesSetting port={port} />
         <PeersSection port={port} hub={hub} />
       </SectionCard>
       <SectionCard title={t("settings.automation")}>

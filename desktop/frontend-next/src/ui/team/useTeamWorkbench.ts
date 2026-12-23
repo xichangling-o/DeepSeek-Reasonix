@@ -19,7 +19,7 @@ export function useTeamWorkbench(port: AgentPort, tab: string) {
   }, [port]);
   const template = useMemo(() => findTemplate(catalog), [catalog]);
   const activeRoles = useMemo(() => enabled ?? enabledRoleIds(template), [enabled, template]);
-  const active = !!board?.tasks.some((task) => task.state === "queued" || task.state === "running");
+  const active = !!board?.tasks?.some((task) => task.state === "queued" || task.state === "running");
 
   const loadCatalog = useCallback(() => {
     port.teamTemplates().then((res) => {

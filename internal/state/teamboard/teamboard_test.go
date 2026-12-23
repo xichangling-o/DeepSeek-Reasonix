@@ -1,10 +1,10 @@
 package teamboard
 
 import (
-	"reasonix/internal/base/testenv"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reasonix/internal/base/testenv"
 	"testing"
 )
 
@@ -105,6 +105,28 @@ func TestLoadDiscardsSchemaMismatch(t *testing.T) {
 	}
 	if len(b.Tasks) != 0 {
 		t.Fatalf("schema-mismatched board loaded %+v, want it dropped", b.Tasks)
+	}
+}
+
+func TestLoadNormalizesNilTasksToEmptySlice(t *testing.T) {
+	dir := testenv.TempDir(t)
+	path := filepath.Join(dir, "session.jsonl")
+	if err := os.WriteFile(path, []byte(`{"schema":1,"sessionId":"s","tasks":null}`), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	b, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if b.Tasks == nil || len(b.Tasks) != 0 {
+		t.Fatalf("tasks = %#v, want a non-nil empty slice", b.Tasks)
+	}
+	missing, err := Load(filepath.Join(dir, "missing.jsonl"))
+	if err != nil {
+		t.Fatalf("Load missing: %v", err)
+	}
+	if missing.Tasks == nil {
+		t.Fatal("missing board tasks is nil, want an empty slice for JSON []")
 	}
 }
 
