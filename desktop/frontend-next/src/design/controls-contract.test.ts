@@ -13,6 +13,16 @@ describe("the shared control families live in one contract", () => {
     ]) expect(contract, fragment).toContain(fragment);
   });
 
+  it("lets two-line scope options wrap inside their buttons", () => {
+    const scope = contract.match(/:root \.seg\.scope button \{[^}]+\}/)?.[0] ?? "";
+    expect(scope).toContain("flex: 1 1 auto");
+    expect(scope).toContain("height: auto");
+    expect(scope).toContain("white-space: normal");
+    expect(scope).toContain("overflow-wrap: anywhere");
+    const desc = contract.match(/:root \.seg\.scope button i \{[^}]+\}/)?.[0] ?? "";
+    expect(desc).toContain("white-space: normal");
+  });
+
   it("keeps earlier sheets from redrawing those controls", () => {
     const forbidden: [string, string][] = [
       ["../styles/studio.css", ".switch-control"],

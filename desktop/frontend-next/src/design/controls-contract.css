@@ -25,9 +25,13 @@
 :root .seg button:disabled { color: var(--ghost); cursor: default; }
 :root .seg button[data-locked] { color: var(--ghost); cursor: not-allowed; }
 :root .seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-:root .seg.scope { display: flex; }
-:root .seg.scope button { flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 7px 11px; text-align: start; }
-:root .seg.scope button i { color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.3 var(--ui); font-style: normal; }
+:root .seg.scope { display: flex; align-items: stretch; }
+:root .seg.scope button {
+  flex: 1 1 auto; min-width: 0; height: auto; min-height: 26px;
+  flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+  padding: 7px 11px; text-align: start; white-space: normal; overflow-wrap: anywhere;
+}
+:root .seg.scope button i { display: block; max-width: 100%; color: var(--faint); font: var(--w-reg) var(--fs-meta)/1.3 var(--ui); font-style: normal; white-space: normal; }
 
 /* ---------- Option cards (radio choices outside a segmented control) ---------- */
 :root :is(.onb-service, .onb-model, .onb-protocols button) {

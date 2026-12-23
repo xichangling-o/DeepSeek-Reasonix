@@ -35,8 +35,8 @@
 .prefs-card > .grp .hint { margin: 2px 0 0; font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); color: var(--faint); max-width: none; }
 .prefs-card > .grp .apply { margin: 2px 0 0; font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); color: var(--faint); }
 .prefs-card .seg { padding: 2px; gap: 2px; border-radius: var(--r-sm); background: var(--overlay); }
-.prefs-card .seg button { height: 26px; min-height: 26px; padding: 0 10px; border-radius: var(--r-xs); font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--muted); }
-.prefs-card .seg button[aria-pressed="true"], .prefs-card .seg button[aria-checked="true"] { background: var(--accent-wash); color: var(--accent-ink); font-weight: var(--w-med); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+.prefs-card .seg:not(.scope) button { height: 26px; min-height: 26px; padding: 0 10px; border-radius: var(--r-xs); font: var(--w-reg) var(--fs-meta) var(--ui); color: var(--muted); }
+.prefs-card .seg:not(.scope) button[aria-pressed="true"], .prefs-card .seg:not(.scope) button[aria-checked="true"] { background: var(--accent-wash); color: var(--accent-ink); font-weight: var(--w-med); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
 .prefs-card select { width: 140px; height: 30px; padding: 0 30px 0 10px; overflow: hidden; white-space: nowrap; border-radius: var(--r-sm); border: 1px solid var(--control-edge); background-color: var(--surface); font: var(--w-reg) var(--fs-ui) var(--ui); } .prefs-card .usage-pick { width: 100%; max-width: 100%; text-overflow: ellipsis; }
 .prefs-card select.peerfield { width: 100%; text-overflow: ellipsis; white-space: nowrap; }
 .prefs-card .addp select { width: 100%; height: 32px; }
@@ -74,8 +74,8 @@
 .srow-more { padding: 0 0 6px; }
 .srow-more .lrow { padding: 8px 0 8px 16px; border-top: 1px solid var(--hair); }
 .apply::before { display: none; }
-.prefs-col .prefs-card .seg button { font-weight: var(--w-reg); }
-.prefs-col .prefs-card .seg button[aria-pressed="true"], .prefs-col .prefs-card .seg button[aria-checked="true"] { font-weight: var(--w-med); }
+.prefs-col .prefs-card .seg:not(.scope) button { font-weight: var(--w-reg); }
+.prefs-col .prefs-card .seg:not(.scope) button[aria-pressed="true"], .prefs-col .prefs-card .seg:not(.scope) button[aria-checked="true"] { font-weight: var(--w-med); }
 .prefs-main { grid-row: 1 / span 3; }
 .prefs-pagetitle { padding-right: 0; }
 .prefs-hd h1 { padding: 14px 18px 10px; }
