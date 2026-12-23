@@ -81,6 +81,20 @@ describe("the charts, as the Usage-Page board lays them out", () => {
     expect(spend.querySelectorAll(":scope > .ucard")).toHaveLength(2);
     const row1 = document.querySelector(".urow1")!;
     expect([...row1.children].map((c) => c.className)).toEqual(["utiles", "ucard ustack-card"]);
+    expect(row1.querySelector(".utile-paid .m-list")).toBeTruthy();
+  });
+
+  it("drops panels that have no data source instead of rendering empty placeholder cards", async () => {
+    const report = { ...REPORT, composition: [{ key: "cache_hit", tokens: 2_000 }, { key: "cache_miss", tokens: 468 }] };
+    render(<Usage port={makePort({ usage: vi.fn().mockResolvedValue(report) })} />);
+    await screen.findByRole("table", { name: t("usage.daily_details") });
+
+    expect(document.querySelector(".uph")).toBeNull();
+    expect(document.querySelector(".uquad")).toBeNull();
+    expect(screen.queryByText("数据源待接入：需要回合记录的跨存储聚合")).toBeNull();
+    const overview = document.querySelector(".udonuts")!;
+    expect([...overview.children].map((c) => c.className)).toEqual(["ucard udonut", "ucard uheat"]);
+    expect(overview.querySelector(".uheat-legend")).toBeTruthy();
   });
 });
 

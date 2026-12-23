@@ -354,17 +354,19 @@ export function Usage({ port }: { port: AgentPort }) {
                 ))
               : "—"}
           </div>
-          {spend.rest.length > 0 && <div className="m">{t("usage.unconverted_remainder", { list: moneyList(spend.rest) })}</div>}
-          {spend.rest.length === 0 && report.cost && report.cost.length > 1 && <div className="m">{t("usage.per_currency_note")}</div>}
-          {report.estimateCost?.length ? <div className="m uest">{t("usage.api_priced_estimate")} {moneyList(report.estimateCost)} · {t("usage.subscription_use_priced_at_api_2")}</div> : null}
-          {pricedFrom && <div className="m">{t("usage.from_day_n_days_recorded", { day: pricedFrom.slice(5), n: priced.length })}</div>}
-          {report.costEstimated && <div className="m">{t("usage.includes_estimates")}</div>}
-          {report.costIncomplete && (
-            <div className="m">
-              {t("usage.unpriced_calls_not_included")}
-              {report.unpricedCalls ? ` · ${t("usage.n_calls_unpriced", { n: report.unpricedCalls })}` : null}
-            </div>
-          )}
+          <div className="m-list">
+            {spend.rest.length > 0 && <div className="m">{t("usage.unconverted_remainder", { list: moneyList(spend.rest) })}</div>}
+            {spend.rest.length === 0 && report.cost && report.cost.length > 1 && <div className="m">{t("usage.per_currency_note")}</div>}
+            {report.estimateCost?.length ? <div className="m uest">{t("usage.api_priced_estimate")} {moneyList(report.estimateCost)} · {t("usage.subscription_use_priced_at_api_2")}</div> : null}
+            {pricedFrom && <div className="m">{t("usage.from_day_n_days_recorded", { day: pricedFrom.slice(5), n: priced.length })}</div>}
+            {report.costEstimated && <div className="m">{t("usage.includes_estimates")}</div>}
+            {report.costIncomplete && (
+              <div className="m">
+                {t("usage.unpriced_calls_not_included")}
+                {report.unpricedCalls ? ` · ${t("usage.n_calls_unpriced", { n: report.unpricedCalls })}` : null}
+              </div>
+            )}
+          </div>
         </div>
         <div className="utile"><div className="k">{t("usage.input")}</div><div className="v">{fmtTokens(input)}</div>
           <div className="m">{t("usage.n_turns", { n: fmtTokens(report.turns) })}</div></div>
@@ -375,7 +377,7 @@ export function Usage({ port }: { port: AgentPort }) {
         <div className="utile"><div className="k">{t("usage.sessions_tile")}</div><div className="v">{sessionCount ?? "—"}</div>
           <div className="m">{t("usage.sessions_current_workspace")}</div></div>
         <div className="utile"><div className="k">{t("usage.cache_hit_tile")}</div><div className="v">{hitRate.toFixed(1)}%</div>
-          <div className="m">{t("usage.cache_priced_note")} · {t("usage.cache_hit_rate_note", { rate: hitRate.toFixed(1) })}</div></div>
+          <div className="m">{t("usage.cache_hit_rate_note", { rate: hitRate.toFixed(1) })}</div></div>
       </div>
       <section className="ucard ustack-card">
         <div className="ucard-h"><h3>{hourView ? t("usage.hourly_usage") : t("usage.daily_usage")}</h3><span className="hint">{hourView ? t("usage.hover_for_an_hour") : t("usage.hover_for_a_day")}</span></div>
@@ -413,14 +415,7 @@ export function Usage({ port }: { port: AgentPort }) {
 
       <div className="udonuts">
         {report.composition?.length ? <UsageDonut parts={report.composition} /> : null}
-        <UsagePlaceholder title={t("usage.timing_stats")} note={t("usage.awaiting_turn_records")} />
-      </div>
-
-      <div className="uquad">
         <UsageHeatmap days={report.daily} />
-        <UsagePlaceholder title={t("usage.skill_loads")} note={t("usage.awaiting_turn_records")} />
-        <UsagePlaceholder title={t("usage.tool_calls")} note={t("usage.awaiting_turn_records")} />
-        <UsagePlaceholder title={t("usage.command_execs")} note={t("usage.awaiting_turn_records")} />
       </div>
 
       <BreakdownTable rows={hourView ? hourRows : dayRows} hourly={hourView} />
@@ -493,25 +488,29 @@ function UsageDonut({ parts }: { parts: { key: string; tokens: number }[] }) {
 function UsageHeatmap({ days }: { days: UsageDay[] }) {
   const max = Math.max(...days.map((d) => d.total), 1);
   const level = (v: number) => (v <= 0 ? 0 : Math.min(4, 1 + Math.round((v / max) * 3)));
+  // Ranges up to five weeks read best as a compact block of larger cells that
+  // fills the card; a year keeps the dense week-column strip and scrolls.
+  const dense = days.length > 35;
+  const rows = days.length <= 8 ? 1 : days.length <= 14 ? 2 : 3;
+  const cols = Math.max(1, Math.ceil(days.length / rows));
+  const cell = rows === 1 ? 60 : 47;
+  const maxWidth = cols * (cell + 4) - 4;
+  const wideStyle = { "--uheat-cols": cols, "--uheat-max": `${maxWidth}px` } as CSSProperties;
   return (
     <section className="ucard uheat">
       <div className="ucard-h"><h3>{t("usage.activity")}</h3><span className="hint">{t("usage.n_active_days", { n: days.filter((d) => d.total > 0).length })}</span></div>
-      <div className="uheat-grid" role="img" aria-label={t("usage.activity")}>
-        {days.map((d) => (
-          <i key={d.day} data-l={level(d.total)} title={`${d.day} · ${fmtTokens(d.total)} · ${count(d.requests)}`} />
-        ))}
+      <div className="uheat-body">
+        <div className="uheat-grid" data-wide={dense ? undefined : ""} style={dense ? undefined : wideStyle} role="img" aria-label={t("usage.activity")}>
+          {days.map((d) => (
+            <i key={d.day} data-l={level(d.total)} title={`${d.day} · ${fmtTokens(d.total)} · ${count(d.requests)}`} />
+          ))}
+        </div>
       </div>
-    </section>
-  );
-}
-
-// Panels whose aggregates live in turn records rather than usage stats render
-// as honest placeholders until the cross-store aggregation lands.
-function UsagePlaceholder({ title, note }: { title: string; note: string }) {
-  return (
-    <section className="ucard uph">
-      <div className="ucard-h"><h3>{title}</h3></div>
-      <p className="uph-note">{note}</p>
+      <div className="uheat-legend" aria-hidden="true">
+        <span>{t("usage.activity_less")}</span>
+        {[0, 1, 2, 3, 4].map((l) => <i key={l} data-l={l} />)}
+        <span>{t("usage.activity_more")}</span>
+      </div>
     </section>
   );
 }

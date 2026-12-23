@@ -223,12 +223,12 @@
 .ds-row { transition: background var(--m-line), color var(--m-line); }
 
 /* ---------- 用量页卡片：交错入场 ---------- */
-.usage .urow1 .utile, .usage .ucharts-spend .ucard, .usage .udonuts > *, .usage .uquad > * {
+.usage .urow1 .utile, .usage .ucharts-spend .ucard, .usage .udonuts > * {
   animation: m-card .3s var(--ease-out) both;
 }
-.usage .urow1 .utile:nth-child(2), .usage .ucharts-spend .ucard:nth-child(2), .usage .udonuts > :nth-child(2), .usage .uquad > :nth-child(2) { animation-delay: 45ms; }
-.usage .urow1 .utile:nth-child(3), .usage .ucharts-spend .ucard:nth-child(3), .usage .uquad > :nth-child(3) { animation-delay: 90ms; }
-.usage .urow1 .utile:nth-child(4), .usage .ucharts-spend .ucard:nth-child(4), .usage .uquad > :nth-child(4) { animation-delay: 135ms; }
+.usage .urow1 .utile:nth-child(2), .usage .ucharts-spend .ucard:nth-child(2), .usage .udonuts > :nth-child(2) { animation-delay: 45ms; }
+.usage .urow1 .utile:nth-child(3), .usage .ucharts-spend .ucard:nth-child(3) { animation-delay: 90ms; }
+.usage .urow1 .utile:nth-child(4), .usage .ucharts-spend .ucard:nth-child(4) { animation-delay: 135ms; }
 .usage .urow1 .utile:nth-child(5) { animation-delay: 180ms; }
 .usage .urow1 .utile:nth-child(6) { animation-delay: 225ms; }
 
