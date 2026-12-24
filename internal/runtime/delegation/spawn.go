@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"reasonix/internal/contract/event"
 	"reasonix/internal/runtime/team"
+	"reasonix/internal/state/checkpoint"
 )
 
 const (
@@ -20,16 +22,26 @@ const (
 	spawnHeadMax     = 2000
 	spawnTitleRunes  = 80
 	spawnReadToolRef = "read_subagent_result"
+	// maxSpawnTimeoutSeconds bounds one task's wall-clock limit (two hours).
+	maxSpawnTimeoutSeconds = 7200
 )
 
 type Spawner struct{ runner *Runner }
 
 func NewSpawner(runner *Runner) *Spawner { return &Spawner{runner: runner} }
 
+// SetMutationObserver forwards the parent's checkpoint observer to the shared
+// runner, so writes children make enter the parent's rewind history.
+func (s *Spawner) SetMutationObserver(obs *checkpoint.MutationObserver) {
+	if s != nil && s.runner != nil {
+		s.runner.SetMutationObserver(obs)
+	}
+}
+
 func (*Spawner) Name() string { return SpawnToolName }
 
 func (*Spawner) Description() string {
-	return "Run independent tasks in parallel, each in its own fresh session that does not see this conversation. A plain sub-agent has three tools: read_file, write_file and bash; a task given a role adopts that role's skill prompt and allowed tools. In plan mode it can only read. Give each task a short title and a self-contained task. A task may set `model` and `effort` explicitly (see list_models) and may set `continue_from` to a prior sa_... reference to continue that sub-agent's conversation. Siblings in one call can message each other with send_subagent_message (address a sibling by its title) and read_subagent_messages; messages addressed to \"parent\" come back in this result's `messages`. Every sub-agent's full answer is archived; you get back its title, a reference, and the opening of its answer. When an answer is cut off, read the rest with " + spawnReadToolRef + " using the reference. Each result also lists the files the sub-agent read and wrote, so you can open the exact ones yourself. Do not delegate reading a file you are about to edit: read it yourself. Use sub-agents for broad searches, for questions that need only a conclusion, and for independent work that can run in parallel. Sub-agents cannot start sub-agents."
+	return "Run independent tasks in parallel, each in its own fresh session that does not see this conversation. A plain sub-agent has three tools: read_file, write_file and bash; a task given a role adopts that role's skill prompt and allowed tools. In plan mode it can only read. Give each task a short title and a self-contained task. A task may set `model` and `effort` explicitly (see list_models), may set `continue_from` to a prior sa_... reference to continue that sub-agent's conversation, and may set `timeout_seconds` to bound its wall-clock time. Siblings in one call can message each other with send_subagent_message (address a sibling by its title) and read_subagent_messages; messages addressed to \"parent\" come back in this result's `messages`. Every sub-agent's full answer is archived; you get back its title, a reference, and the opening of its answer. When an answer is cut off, read the rest with " + spawnReadToolRef + " using the reference. Each result also carries a host-observed `status`, and when it produced no answer a `failure` class (no_task, depth_exceeded, no_tools, model_unresolved, timeout, cancelled, continuation_invalid, store, internal) so you can retry, switch role or escalate instead of guessing from the error text. Each result also reports the host-measured `usage` (tokens, requests, toolCalls, wallMs) and lists the files the sub-agent read and wrote, so you can open the exact ones yourself. Do not delegate reading a file you are about to edit: read it yourself. Use sub-agents for broad searches, for questions that need only a conclusion, and for independent work that can run in parallel. Sub-agents cannot start sub-agents."
 }
 
 func (s *Spawner) Schema() json.RawMessage {
@@ -40,7 +52,7 @@ func (s *Spawner) Schema() json.RawMessage {
     "type":"array",
     "minItems":1,
     "maxItems":8,
-    "description":"Independent tasks to run at the same time.",
+    "description":"Independent tasks to run at the same time. At most 8 per call; beyond the session concurrency limit the extras wait in the slot queue rather than failing.",
     "items":{
       "type":"object",
       "properties":{
@@ -50,7 +62,8 @@ func (s *Spawner) Schema() json.RawMessage {
         "role":{"type":"string","enum":` + roleEnumJSON(s.templates().RoleIDs()) + `,"description":"Role id from the bound team template; the worker loads that role's skill prompt and tool scope. Omit for the plain worker profile."},
         "model":{"type":"string","description":"Optional provider/model reference for this task, as returned by list_models (e.g. \"deepseek/deepseek-chat\"). Omit to inherit the sub-agent default."},
         "effort":{"type":"string","description":"Optional reasoning effort for the chosen model (e.g. low, medium, high, max). Omit for the model default."},
-        "continue_from":{"type":"string","description":"Optional sa_... reference from a previous spawn_agents result: continue that sub-agent's conversation with this task instead of starting fresh."}
+        "continue_from":{"type":"string","description":"Optional sa_... reference from a previous spawn_agents result: continue that sub-agent's conversation with this task instead of starting fresh."},
+        "timeout_seconds":{"type":"integer","minimum":1,"maximum":7200,"description":"Optional wall-clock limit for this task in seconds; when it expires the task stops with failure class timeout. Omit for the session default."}
       },
       "required":["title","task"],
       "additionalProperties":false
@@ -98,28 +111,18 @@ func (*Spawner) ResolveProfile(args json.RawMessage) *event.Profile {
 }
 
 type spawnTask struct {
-	Title        string   `json:"title"`
-	Task         string   `json:"task"`
-	Tools        []string `json:"tools"`
-	Role         string   `json:"role"`
-	Model        string   `json:"model"`
-	Effort       string   `json:"effort"`
-	ContinueFrom string   `json:"continue_from"`
+	Title          string   `json:"title"`
+	Task           string   `json:"task"`
+	Tools          []string `json:"tools"`
+	Role           string   `json:"role"`
+	Model          string   `json:"model"`
+	Effort         string   `json:"effort"`
+	ContinueFrom   string   `json:"continue_from"`
+	TimeoutSeconds int      `json:"timeout_seconds"`
 }
 
-type spawnResult struct {
-	Title       string   `json:"title"`
-	Ref         string   `json:"ref,omitempty"`
-	Chars       int      `json:"chars"`
-	Head        string   `json:"head,omitempty"`
-	More        bool     `json:"more,omitempty"`
-	Read        []string `json:"read,omitempty"`
-	Wrote       []string `json:"wrote,omitempty"`
-	Role        string   `json:"role,omitempty"`
-	Profile     string   `json:"profile,omitempty"`
-	RoleInvalid bool     `json:"roleInvalid,omitempty"`
-	Error       string   `json:"error,omitempty"`
-}
+// Results reuse ResultEnvelope: the parent needs the run's status and failure
+// class to choose a next step, not just the opening of an answer.
 
 func (s *Spawner) Execute(ctx context.Context, args json.RawMessage) (string, error) {
 	if s == nil || s.runner == nil {
@@ -141,6 +144,9 @@ func (s *Spawner) Execute(ctx context.Context, args json.RawMessage) (string, er
 		if strings.TrimSpace(t.Task) == "" {
 			return "", fmt.Errorf("task %d has no task text", i+1)
 		}
+		if t.TimeoutSeconds < 0 || t.TimeoutSeconds > maxSpawnTimeoutSeconds {
+			return "", fmt.Errorf("task %d timeout_seconds must be 1..%d (0 uses the session default)", i+1, maxSpawnTimeoutSeconds)
+		}
 	}
 	head := min(max(spawnHeadBudget/len(p.Tasks), spawnHeadMin), spawnHeadMax)
 	// Sibling messaging only exists for a real group: a single task keeps the
@@ -154,7 +160,7 @@ func (s *Spawner) Execute(ctx context.Context, args json.RawMessage) (string, er
 			mailbox.Register(addresses[i])
 		}
 	}
-	results := make([]spawnResult, len(p.Tasks))
+	results := make([]ResultEnvelope, len(p.Tasks))
 	var wg sync.WaitGroup
 	for i, t := range p.Tasks {
 		taskCtx := ctx
@@ -186,26 +192,17 @@ func spawnAddress(t spawnTask, index int) string {
 	return fmt.Sprintf("task-%d", index+1)
 }
 
-func (s *Spawner) one(ctx context.Context, index int, t spawnTask, head int) spawnResult {
+func (s *Spawner) one(ctx context.Context, index int, t spawnTask, head int) ResultEnvelope {
 	title := truncateRunes(strings.TrimSpace(t.Title), spawnTitleRunes)
 	// The kernel assigns the profile: the model names a role from the bound
 	// template, and the registry maps it. A role outside the template does not
 	// break the turn — it falls back to the default profile and is flagged.
 	role := strings.TrimSpace(t.Role)
 	profile, roleInvalid := mapProfile(ctx, s.runner, role)
-	res := spawnResult{Title: title, Role: role, Profile: profile, RoleInvalid: roleInvalid}
-	out, err := s.runner.Run(ctx, RunSpec{Title: title, Task: t.Task, Kind: "task", Name: title, Tools: t.Tools, Model: strings.TrimSpace(t.Model), Effort: strings.TrimSpace(t.Effort), Index: index, Role: role, Profile: profile, ContinueFrom: strings.TrimSpace(t.ContinueFrom)})
-	res.Ref = out.Ref
-	if err != nil {
-		res.Error = err.Error()
-		return res
-	}
-	answer := strings.TrimSpace(out.Answer)
-	res.Chars = utf8.RuneCountInString(answer)
-	res.Head = truncateRunes(answer, head)
-	res.More = res.Chars > head
-	res.Read, res.Wrote = out.Read, out.Wrote
-	return res
+	out, err := s.runner.Run(ctx, RunSpec{Title: title, Task: t.Task, Kind: "task", Name: title, Tools: t.Tools, Model: strings.TrimSpace(t.Model), Effort: strings.TrimSpace(t.Effort), Index: index, Role: role, Profile: profile, ContinueFrom: strings.TrimSpace(t.ContinueFrom), Timeout: time.Duration(t.TimeoutSeconds) * time.Second})
+	env := Envelope(title, out, err, head)
+	env.Role, env.Profile, env.RoleInvalid = role, profile, roleInvalid
+	return env
 }
 
 func truncateRunes(s string, n int) string {

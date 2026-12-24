@@ -7,6 +7,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
 
 	"reasonix/internal/contract/event"
 	"reasonix/internal/contract/provider"
@@ -14,6 +17,7 @@ import (
 	"reasonix/internal/runtime/agent"
 	"reasonix/internal/runtime/team"
 	"reasonix/internal/runtime/usecap"
+	"reasonix/internal/state/checkpoint"
 	"reasonix/internal/state/execjournal"
 	"reasonix/internal/state/teamboard"
 )
@@ -38,11 +42,91 @@ type RunnerOptions struct {
 	// Templates is the session's team template registry (built-in plus the
 	// user's and project's custom templates). Nil uses the built-in registry.
 	Templates *team.Registry
+	// DefaultTimeout bounds one sub-agent run when its spec names none.
+	DefaultTimeout time.Duration
+	// StallTimeout stops a run that emits no event for this long; zero disables it.
+	StallTimeout time.Duration
 }
 
-type Runner struct{ RunnerOptions }
+// Runner executes sub-agent runs and owns the host-side state they attach to:
+// the running steerers the host can address by ref and the checkpoint observer
+// inherited from the parent session.
+type Runner struct {
+	RunnerOptions
+	mu       sync.Mutex
+	steerers map[string]*steerHandle
+	observer *checkpoint.MutationObserver
+}
 
-func NewRunner(opts RunnerOptions) *Runner { return &Runner{opts} }
+type steerHandle struct{ s agent.Steerer }
+
+func NewRunner(opts RunnerOptions) *Runner { return &Runner{RunnerOptions: opts} }
+
+// SetMutationObserver gives every later child run the host's checkpoint
+// observer, so a child's writes enter the same rewind history as its parent's.
+func (r *Runner) SetMutationObserver(obs *checkpoint.MutationObserver) {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	r.observer = obs
+	r.mu.Unlock()
+}
+
+func (r *Runner) mutationObserver() *checkpoint.MutationObserver {
+	if r == nil {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.observer
+}
+
+func (r *Runner) setSteerer(ref string, s agent.Steerer) func() {
+	if r == nil || strings.TrimSpace(ref) == "" || s == nil {
+		return func() {}
+	}
+	h := &steerHandle{s: s}
+	r.mu.Lock()
+	if r.steerers == nil {
+		r.steerers = map[string]*steerHandle{}
+	}
+	r.steerers[ref] = h
+	r.mu.Unlock()
+	return func() {
+		r.mu.Lock()
+		if r.steerers[ref] == h {
+			delete(r.steerers, ref)
+		}
+		r.mu.Unlock()
+	}
+}
+
+func (r *Runner) steererFor(ref string) agent.Steerer {
+	if r == nil {
+		return nil
+	}
+	r.mu.Lock()
+	h := r.steerers[strings.TrimSpace(ref)]
+	r.mu.Unlock()
+	if h == nil {
+		return nil
+	}
+	return h.s
+}
+
+// Steer sends user guidance to a running sub-agent by its sa_... reference.
+// It reports false when that run is no longer executing.
+func (r *Runner) Steer(ref, text string) bool {
+	s := r.steererFor(ref)
+	return s != nil && s.Steer(text)
+}
+
+// SteerHostNotice sends runtime-authored guidance to a running sub-agent.
+func (r *Runner) SteerHostNotice(ref, text string) bool {
+	s := r.steererFor(ref)
+	return s != nil && s.SteerHostNotice(text)
+}
 
 // templateRegistry is the registry this runner resolves roles against.
 func (r *Runner) templateRegistry() *team.Registry {
@@ -86,6 +170,8 @@ type RunSpec struct {
 	// child keeps its context. Both are mutually exclusive.
 	ContinueFrom string
 	ForkFrom     string
+	// Timeout bounds this run; zero uses RunnerOptions.DefaultTimeout.
+	Timeout time.Duration
 }
 
 type RunOutput struct {
@@ -93,6 +179,7 @@ type RunOutput struct {
 	Answer string
 	Read   []string
 	Wrote  []string
+	Usage  EnvelopeUsage
 }
 
 func (r *Runner) steps(own int) int {
@@ -122,45 +209,33 @@ func (r *Runner) runtimeFor(ctx context.Context, spec RunSpec) (provider.Provide
 
 func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	if strings.TrimSpace(spec.Task) == "" {
-		return RunOutput{}, fmt.Errorf("task is required")
+		return RunOutput{}, Refuse(FailureNoTask, errors.New("task is required"))
 	}
 	childDepth := agent.SubagentDepth(ctx) + 1
 	if childDepth > r.MaxDepth {
-		return RunOutput{}, fmt.Errorf("sub-agents cannot start more sub-agents here (max_subagent_depth=%d)", r.MaxDepth)
+		return RunOutput{}, Refuse(FailureDepthExceeded, fmt.Errorf("sub-agents cannot start more sub-agents here (max_subagent_depth=%d)", r.MaxDepth))
 	}
+	timeout := spec.Timeout
+	if timeout <= 0 {
+		timeout = r.DefaultTimeout
+	}
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	if timeout > 0 {
+		var cancelTimeout context.CancelFunc
+		runCtx, cancelTimeout = context.WithTimeout(runCtx, timeout)
+		defer cancelTimeout()
+	}
+	ctx = runCtx
 	ctx = agent.BindTaskImages(ctx, spec.Task)
 	prov, price, window, modelRef, effortRef, err := r.runtimeFor(ctx, spec)
 	if err != nil {
-		return RunOutput{}, fmt.Errorf("sub-agent model: %w", err)
+		return RunOutput{}, Refuse(FailureModel, fmt.Errorf("sub-agent model: %w", err))
 	}
 	profile, hasProfile := r.profileFor(spec)
-	scoped := hasProfile && len(profile.AllowedTools) > 0
-	readOnly := spec.ReadOnly || agent.PlanModeFromContext(ctx) || (hasProfile && profile.ReadOnly)
-	var names []string
-	if scoped {
-		names = narrowProfileTools(profile.AllowedTools, spec.Tools)
-		// An empty intersection must never fall through to FilterRegistry's
-		// "empty list = every tool" meaning; refuse instead.
-		if len(names) == 0 {
-			return RunOutput{}, fmt.Errorf("sub-agent has no tools available")
-		}
-	}
-	var subReg *tool.Registry
-	if readOnly {
-		if !scoped {
-			names = spec.Tools
-			if len(names) == 0 {
-				names = subagentBaseTools
-			}
-		}
-		subReg = agent.ReadOnlySubagentToolRegistryForDepthWithRuntime(r.Registry, names, childDepth, r.MaxDepth, r.CapRuntime)
-	} else if scoped {
-		subReg = agent.SubagentToolRegistryForDepthWithRuntime(r.Registry, names, childDepth, r.MaxDepth, r.CapRuntime)
-	} else {
-		subReg = agent.SubagentToolRegistryForDepthWithRuntime(r.Registry, baseTools(spec.Tools), childDepth, r.MaxDepth, r.CapRuntime)
-	}
-	if subReg.Len() == 0 {
-		return RunOutput{}, fmt.Errorf("sub-agent has no tools available")
+	subReg, readOnly, err := r.childRegistry(ctx, spec, profile, hasProfile, childDepth)
+	if err != nil {
+		return RunOutput{}, err
 	}
 	attachMailboxTools(subReg, ctx)
 	system := firstNonEmpty(spec.SystemPrompt, r.SystemPrompt)
@@ -170,21 +245,36 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	system = agent.ChildCompositionPrompt(ctx, system)
 	run, err := r.prepare(ctx, spec, system, subReg, modelRef, effortRef)
 	if err != nil {
-		return RunOutput{}, err
+		return RunOutput{}, Refuse(FailureStore, err)
 	}
 	defer run.Release()
 	if err := r.applyContinuation(ctx, run, spec); err != nil {
-		return RunOutput{}, err
+		return RunOutput{}, Refuse(FailureContinuation, err)
 	}
 	if err := agent.BindChildComposition(ctx, run.Session, false); err != nil {
-		return RunOutput{}, err
+		return RunOutput{}, Refuse(FailureInternal, err)
 	}
 	if err := r.Store.MarkRunning(run); err != nil {
-		return RunOutput{}, err
+		return RunOutput{}, Refuse(FailureStore, err)
 	}
-	opts := r.RunOptions(ctx, r.steps(spec.MaxSteps), price, window, childDepth)
+	opts := agent.Options{}
+	if r.RunOptions != nil {
+		opts = r.RunOptions(ctx, r.steps(spec.MaxSteps), price, window, childDepth)
+	}
 	if r.Identity != nil {
 		opts.ModelRef, _ = r.Identity(modelRef, effortRef)
+	}
+	if opts.MutationObserver == nil {
+		opts.MutationObserver = r.mutationObserver()
+	}
+	unregister := func() {}
+	defer func() { unregister() }()
+	prevOnStart := opts.OnStart
+	opts.OnStart = func(s agent.Steerer) {
+		if prevOnStart != nil {
+			prevOnStart(s)
+		}
+		unregister = r.setSteerer(run.Ref, s)
 	}
 	parentID, parent, _, _ := agent.CallContext(ctx)
 	childCtx := agent.WithUserImages(ctx, agent.SubagentImageCandidates(ctx))
@@ -192,15 +282,57 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	if readOnly {
 		runChild = agent.RunReadOnlySubAgentWithSession
 	}
-	answer, err := runChild(childCtx, prov, subReg, run.Session, agent.SubagentImageNote(ctx)+spec.Task, opts, childSink(parentID, spec.Index, parent))
+	metrics := newRunMetrics(r.StallTimeout > 0)
+	watchdog := startStallWatchdog(ctx, r.StallTimeout, metrics, cancel)
+	defer watchdog.stop()
+	started := time.Now()
+	answer, err := runChild(childCtx, prov, subReg, run.Session, agent.SubagentImageNote(ctx)+spec.Task, opts, childSink(parentID, spec.Index, parent, metrics))
+	usage := metrics.snapshot(time.Since(started))
 	if err != nil {
-		return RunOutput{Ref: run.Ref}, joinErr(err, r.Store.SaveFailed(run))
+		err = classifyRunError(ctx, err, watchdog.stalled.Load())
+		return RunOutput{Ref: run.Ref, Usage: usage}, joinErr(err, r.Store.SaveFailed(run))
 	}
 	if err := r.Store.SaveCompleted(run); err != nil {
-		return RunOutput{Ref: run.Ref, Answer: answer}, err
+		return RunOutput{Ref: run.Ref, Answer: answer, Usage: usage}, Refuse(FailureStore, err)
 	}
 	read, wrote := touchedPaths(run.Session.Snapshot())
-	return RunOutput{Ref: run.Ref, Answer: answer, Read: read, Wrote: wrote}, nil
+	return RunOutput{Ref: run.Ref, Answer: answer, Read: read, Wrote: wrote, Usage: usage}, nil
+}
+
+// childRegistry builds the tool registry one child run sees: a profile's
+// narrowed scope, the base trio for an unscoped worker, read-only when plan
+// mode or the profile demands it.
+func (r *Runner) childRegistry(ctx context.Context, spec RunSpec, profile ProfileDefinition, hasProfile bool, childDepth int) (*tool.Registry, bool, error) {
+	scoped := hasProfile && len(profile.AllowedTools) > 0
+	readOnly := spec.ReadOnly || agent.PlanModeFromContext(ctx) || (hasProfile && profile.ReadOnly)
+	var names []string
+	if scoped {
+		names = narrowProfileTools(profile.AllowedTools, spec.Tools)
+		// An empty intersection must never fall through to FilterRegistry's
+		// "empty list = every tool" meaning; refuse instead.
+		if len(names) == 0 {
+			return nil, readOnly, Refuse(FailureNoTools, errors.New("sub-agent has no tools available"))
+		}
+	}
+	var subReg *tool.Registry
+	switch {
+	case readOnly:
+		if !scoped {
+			names = spec.Tools
+			if len(names) == 0 {
+				names = subagentBaseTools
+			}
+		}
+		subReg = agent.ReadOnlySubagentToolRegistryForDepthWithRuntime(r.Registry, names, childDepth, r.MaxDepth, r.CapRuntime)
+	case scoped:
+		subReg = agent.SubagentToolRegistryForDepthWithRuntime(r.Registry, names, childDepth, r.MaxDepth, r.CapRuntime)
+	default:
+		subReg = agent.SubagentToolRegistryForDepthWithRuntime(r.Registry, baseTools(spec.Tools), childDepth, r.MaxDepth, r.CapRuntime)
+	}
+	if subReg.Len() == 0 {
+		return nil, readOnly, Refuse(FailureNoTools, errors.New("sub-agent has no tools available"))
+	}
+	return subReg, readOnly, nil
 }
 
 func (r *Runner) prepare(ctx context.Context, spec RunSpec, system string, subReg *tool.Registry, modelRef, effortRef string) (*SubagentRun, error) {
@@ -336,16 +468,26 @@ type childEvents struct {
 	parentID string
 	prefix   string
 	parent   event.Sink
+	metrics  *runMetrics
 }
 
-func childSink(parentID string, index int, parent event.Sink) event.Sink {
+func childSink(parentID string, index int, parent event.Sink, metrics *runMetrics) event.Sink {
 	if parent == nil {
-		return event.Discard
+		parent = event.Discard
 	}
-	return childEvents{AuditForwarder: event.AuditForwarder{Inner: parent}, parentID: parentID, prefix: parentID + "/" + strconv.Itoa(index), parent: parent}
+	return childEvents{
+		AuditForwarder: event.AuditForwarder{Inner: parent},
+		parentID:       parentID,
+		prefix:         parentID + "/" + strconv.Itoa(index),
+		parent:         parent,
+		metrics:        metrics,
+	}
 }
 
 func (s childEvents) Emit(e event.Event) {
+	if s.metrics != nil {
+		s.metrics.observe(e)
+	}
 	switch e.Kind {
 	case event.ToolDispatch, event.ToolResult, event.ToolProgress:
 		e.Tool.ParentID = s.parentID
@@ -358,4 +500,115 @@ func (s childEvents) Emit(e event.Event) {
 		}
 		s.parent.Emit(e)
 	}
+}
+
+// runMetrics observes one child's event stream: provider usage and tool calls
+// for its envelope, and the last event time for the stall watchdog. It records
+// before the forwarding filter drops presentation events.
+type runMetrics struct {
+	mu     sync.Mutex
+	usage  EnvelopeUsage
+	last   atomic.Int64
+	active atomic.Bool
+}
+
+func newRunMetrics(watch bool) *runMetrics {
+	m := &runMetrics{}
+	m.active.Store(watch)
+	m.last.Store(time.Now().UnixNano())
+	return m
+}
+
+func (m *runMetrics) observe(e event.Event) {
+	if m == nil {
+		return
+	}
+	if m.active.Load() {
+		m.last.Store(time.Now().UnixNano())
+	}
+	switch e.Kind {
+	case event.Usage:
+		m.mu.Lock()
+		m.usage.add(e.Usage)
+		m.mu.Unlock()
+	case event.ToolDispatch:
+		m.mu.Lock()
+		m.usage.ToolCalls++
+		m.mu.Unlock()
+	}
+}
+
+func (m *runMetrics) snapshot(wall time.Duration) EnvelopeUsage {
+	if m == nil {
+		return EnvelopeUsage{WallMs: wall.Milliseconds()}
+	}
+	m.mu.Lock()
+	u := m.usage
+	m.mu.Unlock()
+	u.WallMs = wall.Milliseconds()
+	return u
+}
+
+// stallWatchdog cancels a child whose event stream goes quiet for the
+// configured window. It runs only when a stall window is set.
+type stallWatchdog struct {
+	stalled atomic.Bool
+	stop    func()
+}
+
+func startStallWatchdog(ctx context.Context, stall time.Duration, m *runMetrics, cancel context.CancelFunc) *stallWatchdog {
+	w := &stallWatchdog{stop: func() {}}
+	if stall <= 0 || cancel == nil || m == nil {
+		return w
+	}
+	m.active.Store(true)
+	m.last.Store(time.Now().UnixNano())
+	interval := stall / 4
+	if interval < 50*time.Millisecond {
+		interval = 50 * time.Millisecond
+	}
+	if interval > time.Second {
+		interval = time.Second
+	}
+	done := make(chan struct{})
+	var once sync.Once
+	w.stop = func() { once.Do(func() { close(done) }) }
+	go func() {
+		t := time.NewTicker(interval)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if time.Since(time.Unix(0, m.last.Load())) >= stall {
+					w.stalled.Store(true)
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	return w
+}
+
+// classifyRunError keeps the failure class the run's own context decided: a
+// timeout or cancellation is matched by errors.Is, and a stalled child is a
+// timeout even though its context reports a plain cancellation.
+func classifyRunError(ctx context.Context, err error, stalled bool) error {
+	if err == nil {
+		return nil
+	}
+	if stalled {
+		return Refuse(FailureTimeout, err)
+	}
+	if FailureOf(err) != FailureInternal {
+		return err
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return Refuse(FailureOf(ctxErr), err)
+	}
+	return err
 }

@@ -18,6 +18,11 @@ export interface TeamTask {
   ref?: string;
   result?: string;
   error?: string;
+  failure?: string;
+  read?: string[];
+  wrote?: string[];
+  tokens?: number;
+  wallMs?: number;
   updatedAt: number;
 }
 

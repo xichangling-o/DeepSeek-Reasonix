@@ -133,6 +133,8 @@ var table = []Entry{
 	{ID: "agent.subagent_claims", Class: Guarded, Effect: OnOpen},
 	{ID: "agent.write_lease", Class: Elevated, Effect: OnOpen},
 	{ID: "agent.write_lease_max_wait_minutes", Class: Guarded, Effect: OnOpen},
+	{ID: "agent.subagent_timeout_seconds", Class: Guarded, Effect: OnOpen},
+	{ID: "agent.subagent_stall_seconds", Class: Guarded, Effect: OnOpen},
 	{ID: "agent.plan_approval", Class: Guarded, Effect: OnOpen},
 	{ID: "agent.default_mode", Class: Preference, Effect: OnOpen},
 	{ID: "agent.goal_auto_retry", Class: Guarded, Effect: OnOpen},

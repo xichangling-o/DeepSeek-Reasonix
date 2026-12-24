@@ -55,31 +55,47 @@ This is a real isolated subagent run, not prompt text inserted into the parent
 agent. The parent conversation retains the task and the child's final answer,
 not the child's full working context.
 
-The parent model can also select a profile at call time without listing profile
-names in the tool schema (prompt-cache stability):
+The parent model selects a profile per task through `spawn_agents`, whose schema
+does not list profile names (prompt-cache stability):
 
 ```text
-task(profile="doc-rewriter", prompt="rewrite docs/01.md", write_paths=["docs/01.md"])
-fleet(tasks=[
-  {profile="doc-rewriter", prompt="rewrite docs/01.md", write_paths=["docs/01.md"]},
-  {profile="doc-rewriter", prompt="rewrite docs/02.md", write_paths=["docs/02.md"]}
+spawn_agents(tasks=[
+  {title="review-01", role="review", task="review docs/01.md"},
+  {title="review-02", role="review", task="review docs/02.md"}
 ])
 ```
 
-- `profile` on `task` / `fleet` items resolves a `runAs: subagent` Skill by name
-  (explicit names may call `invocation: manual` profiles).
+- `role` on a task resolves a team role to the profile the kernel assigned it;
+  a `runAs: subagent` Skill can also be named directly.
 - The profile body becomes the **full** child system prompt — no implicit
   concise default is stacked on top.
-- `write_paths` declares non-overlapping write targets so parallel writers can
-  share one workspace.
-- A writer that omits `write_paths` reserves nothing up front and holds only
-  the path it is writing (the default, `optimistic`). With `[agent] write_lease =
-  "strict"` in the user config it claims the whole workspace instead,
-  serializing against every other writer claim.
-- In `fleet`, multiple whole-workspace claims or any path overlap fail
-  preflight and start nothing.
+- `task` and `fleet` are retired model-facing tool names. Only `spawn_agents` is
+  registered; `task`, `read_only_task`, `parallel_tasks` and `fleet` survive as
+  Claude Code hook compatibility aliases in `agent.child_registry` and the
+  doctor, and no tool by those names exists.
+- Write targets are claimed by `runtime/writeclaim`: a writer declaring nothing
+  holds only the path it is writing (default `optimistic`); with `write_lease =
+  "strict"` it claims the whole workspace. Overlapping claims fail preflight.
 - Session defaults: `agent.max_subagent_concurrency = 6`,
   `agent.max_parallel_writers = 3` (both configurable 1–32; writers ≤ total).
+  One call accepts up to 8 tasks; tasks above the session concurrency wait in
+  the slot queue rather than failing.
+- Each task may set `timeout_seconds` (1–7200); an expired child stops with
+  `failure: "timeout"` while its siblings keep running.
+- `agent.subagent_timeout_seconds` bounds every child by default (0 waits).
+  `agent.subagent_stall_seconds` stops a child whose event stream goes quiet
+  for that long (0 disables the watchdog). Both are user-file only.
+- Every result carries a host-observed envelope: `status`, a `failure` class
+  when it produced no answer, measured `usage` (tokens, requests, toolCalls,
+  wallMs), `read`/`wrote` paths and a bounded `head`/`error` preview.
+- Failure classes are `no_task`, `depth_exceeded`, `no_tools`,
+  `model_unresolved`, `timeout`, `cancelled`, `continuation_invalid`, `store`
+  and `internal`. `workflow_run` reports them plus usage per task and in total.
+- A running child can be steered by its `sa_...` reference through
+  `delegation.Runner.Steer` / `SteerHostNotice` or `Controller.SteerSubagent`;
+  guidance is read at the child's next tool boundary.
+- Children inherit the parent session's checkpoint mutation observer, so their
+  writes enter the same rewind history.
 
 For scripts and other headless use, choose an explicit command:
 

@@ -8,11 +8,22 @@ import "fmt"
 // file decides all of them.
 type agentLimits struct {
 	concurrency, writers, depth, sideSessions, queuedInputs, providerRetries, leaseMaxWait int
+	subagentTimeout, subagentStall                                                         int
 }
 
 func holdAgentLimits(c *Config) agentLimits {
 	a := c.Agent
-	return agentLimits{a.MaxSubagentConcurrency, a.MaxParallelWriters, a.MaxSubagentDepth, a.MaxSideSessions, a.MaxQueuedInputs, a.MaxProviderRetries, a.WriteLeaseMaxWaitMinutes}
+	return agentLimits{
+		concurrency:     a.MaxSubagentConcurrency,
+		writers:         a.MaxParallelWriters,
+		depth:           a.MaxSubagentDepth,
+		sideSessions:    a.MaxSideSessions,
+		queuedInputs:    a.MaxQueuedInputs,
+		providerRetries: a.MaxProviderRetries,
+		leaseMaxWait:    a.WriteLeaseMaxWaitMinutes,
+		subagentTimeout: a.SubagentTimeoutSeconds,
+		subagentStall:   a.SubagentStallSeconds,
+	}
 }
 
 func (h heldScope) narrowAgentLimits(c *Config) {
@@ -28,6 +39,8 @@ func (h heldScope) narrowAgentLimits(c *Config) {
 		{"agent.max_queued_inputs", &c.Agent.MaxQueuedInputs, h.limits.queuedInputs},
 		{"agent.max_provider_retries", &c.Agent.MaxProviderRetries, h.limits.providerRetries},
 		{"agent.write_lease_max_wait_minutes", &c.Agent.WriteLeaseMaxWaitMinutes, h.limits.leaseMaxWait},
+		{"agent.subagent_timeout_seconds", &c.Agent.SubagentTimeoutSeconds, h.limits.subagentTimeout},
+		{"agent.subagent_stall_seconds", &c.Agent.SubagentStallSeconds, h.limits.subagentStall},
 	} {
 		if *l.now != l.held {
 			c.ignoreProject(l.key, fmt.Sprint(*l.now), ProjectUserOnly)

@@ -1106,11 +1106,11 @@ type AgentConfig struct {
 	DefaultMode        string `toml:"default_mode"`    // "normal" (default) or "plan": how a new conversation starts; the user file only
 	GoalAutoRetry      int    `toml:"goal_auto_retry"` // 0 (default) stops at an unavailable completion check; N retries it up to N times in a row; the user file only
 
-	// WriteLeaseMaxWaitMinutes bounds one wait behind another session's write
-	// claim; 0, the default, waits for as long as the turn lasts. The user file only.
+	// WriteLeaseMaxWaitMinutes bounds one wait behind another session's write claim; 0 waits. The user file only.
 	WriteLeaseMaxWaitMinutes int `toml:"write_lease_max_wait_minutes"`
-	// OutputStyle selects built-in tone guidance or .reasonix/output-styles/<name>.md.
-	// Empty leaves the prompt unmodified.
+	SubagentTimeoutSeconds   int `toml:"subagent_timeout_seconds"` // 0 waits; user file only
+	SubagentStallSeconds     int `toml:"subagent_stall_seconds"`   // 0 disables the watchdog; user file only
+	// OutputStyle selects built-in tone guidance or .reasonix/output-styles/<name>.md; empty leaves the prompt unmodified.
 	OutputStyle string        `toml:"output_style"`
 	Persona     PersonaConfig `toml:"persona"`
 	// Deprecated compatibility field. Automatic plan mode was retired in config

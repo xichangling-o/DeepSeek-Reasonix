@@ -32,6 +32,7 @@ const stagesSchema = `{
             "model":{"type":"string","description":"Optional provider/model ref from list_models."},
             "effort":{"type":"string","description":"Optional reasoning effort for model."},
             "continue_from":{"type":"string","description":"Optional sa_... reference from a previous sub-agent result: continue that conversation instead of starting fresh."},
+            "timeout_seconds":{"type":"integer","minimum":1,"maximum":7200,"description":"Optional wall-clock limit for this task in seconds; when it expires the task stops with failure class timeout."},
             "retries":{"type":"integer","minimum":0,"maximum":3,"description":"Extra attempts after a failure or result-schema mismatch (default 0)."},
             "result":{
               "type":"object",
@@ -70,7 +71,7 @@ func NewRunTool(runner TaskRunner, root, home string) *RunTool {
 func (*RunTool) Name() string { return "workflow_run" }
 
 func (*RunTool) Description() string {
-	return "Run a multi-stage sub-agent workflow and return one aggregated report. Stages run in order; tasks inside a stage run concurrently, each in an isolated sub-agent with a self-contained task. Later tasks can interpolate earlier answers with {{task_id}} or typed fields with {{task_id.field}}. Give a task a `result` JSON schema to require its final answer to be a JSON value: the runtime parses and validates it, retries up to `retries` times on a mismatch, and exposes its fields to later stages. `retries` also recovers a failed sub-agent call; `on_failure` decides whether a failed stage stops the workflow or lets later stages run. Every task's full answer is archived: the report carries its head and a `ref` for read_subagent_result. Use for an explicit workflow request or a genuinely staged multi-agent job; a single delegation or a few independent lookups belong to spawn_agents."
+	return "Run a multi-stage sub-agent workflow and return one aggregated report. Stages run in order; tasks inside a stage run concurrently, each in an isolated sub-agent with a self-contained task. Later tasks can interpolate earlier answers with {{task_id}} or typed fields with {{task_id.field}}. Give a task a `result` JSON schema to require its final answer to be a JSON value: the runtime parses and validates it, retries up to `retries` times on a mismatch, and exposes its fields to later stages. `retries` also recovers a failed sub-agent call; `on_failure` decides whether a failed stage stops the workflow or lets later stages run; `timeout_seconds` bounds one task's wall-clock time. A failed task reports its `failure` class (no_task, depth_exceeded, no_tools, model_unresolved, timeout, cancelled, continuation_invalid, store, internal) and every task reports host-measured `usage` (tokens, requests, toolCalls, wallMs), with the report carrying the aggregate. Every task's full answer is archived: the report carries its head and a `ref` for read_subagent_result. Use for an explicit workflow request or a genuinely staged multi-agent job; a single delegation or a few independent lookups belong to spawn_agents."
 }
 
 func (*RunTool) Schema() json.RawMessage {

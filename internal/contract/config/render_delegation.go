@@ -90,4 +90,6 @@ func renderAgentDelegation(b *strings.Builder, c *Config) {
 	} else {
 		b.WriteString("# goal_token_budget = 200000   # what a /goal loop may spend before it stops\n")
 	}
+	agentSetting(b, "subagent_timeout_seconds", c.Agent.SubagentTimeoutSeconds, 0, "seconds one sub-agent run may take before it stops with failure class timeout; 0 waits (default); user file only")
+	agentSetting(b, "subagent_stall_seconds", c.Agent.SubagentStallSeconds, 0, "seconds a sub-agent may emit no event before it is stopped as stalled; 0 disables the watchdog (default); user file only")
 }

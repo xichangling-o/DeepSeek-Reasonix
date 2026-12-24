@@ -45,10 +45,17 @@ type Task struct {
 	CheckIDs    []string `json:"checkIds,omitempty"`
 	// Ref is the sub-agent reference the role's run persisted; Result is a
 	// bounded preview of its final answer and Error why a failed run stopped.
-	Ref       string `json:"ref,omitempty"`
-	Result    string `json:"result,omitempty"`
-	Error     string `json:"error,omitempty"`
-	UpdatedAt int64  `json:"updatedAt"`
+	Ref    string `json:"ref,omitempty"`
+	Result string `json:"result,omitempty"`
+	Error  string `json:"error,omitempty"`
+	// Failure is the host failure class; Read, Wrote, Tokens and WallMs are
+	// derived from the run's result envelope rather than reported by the worker.
+	Failure   string   `json:"failure,omitempty"`
+	Read      []string `json:"read,omitempty"`
+	Wrote     []string `json:"wrote,omitempty"`
+	Tokens    int      `json:"tokens,omitempty"`
+	WallMs    int64    `json:"wallMs,omitempty"`
+	UpdatedAt int64    `json:"updatedAt"`
 }
 
 // Board is the whole board for one session.

@@ -38,7 +38,7 @@ func NewSubagentResultTool(store *SubagentStore, workspaceRoot string) *Subagent
 func (*SubagentResultTool) Name() string { return "read_subagent_result" }
 
 func (*SubagentResultTool) Description() string {
-	return "Read a completed sub-agent's full final answer by the Subagent reference returned from task, parallel_tasks, or fleet. Results are scoped to the current conversation lineage and paged by UTF-8 byte offset so large answers remain lossless without overflowing one tool result."
+	return "Read a completed sub-agent's full final answer by the Subagent reference returned from spawn_agents (or read_subagent_result itself, for the next page). Results are scoped to the current conversation lineage and paged by UTF-8 byte offset so large answers remain lossless without overflowing one tool result."
 }
 
 func (*SubagentResultTool) Schema() json.RawMessage {

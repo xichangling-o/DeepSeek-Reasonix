@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 
 	"reasonix/internal/runtime/delegation"
@@ -65,16 +66,17 @@ const (
 
 // Task is one isolated sub-agent call inside a stage.
 type Task struct {
-	ID           string      `json:"id,omitempty"`
-	Title        string      `json:"title,omitempty"`
-	Task         string      `json:"task"`
-	Role         string      `json:"role,omitempty"`
-	Tools        []string    `json:"tools,omitempty"`
-	Model        string      `json:"model,omitempty"`
-	Effort       string      `json:"effort,omitempty"`
-	Retries      int         `json:"retries,omitempty"`
-	Result       *ResultSpec `json:"result,omitempty"`
-	ContinueFrom string      `json:"continue_from,omitempty"`
+	ID             string      `json:"id,omitempty"`
+	Title          string      `json:"title,omitempty"`
+	Task           string      `json:"task"`
+	Role           string      `json:"role,omitempty"`
+	Tools          []string    `json:"tools,omitempty"`
+	Model          string      `json:"model,omitempty"`
+	Effort         string      `json:"effort,omitempty"`
+	Retries        int         `json:"retries,omitempty"`
+	Result         *ResultSpec `json:"result,omitempty"`
+	ContinueFrom   string      `json:"continue_from,omitempty"`
+	TimeoutSeconds int         `json:"timeout_seconds,omitempty"`
 }
 
 // ResultSpec is the JSON-Schema subset a typed task must return. Supported
@@ -88,13 +90,14 @@ type ResultSpec struct {
 }
 
 // Report is what workflow_run returns and what the engine aggregates: every
-// task's status, typed result, answer preview and error.
+// task's status, typed result, answer preview, error and measured cost.
 type Report struct {
 	Name     string                       `json:"name,omitempty"`
 	Status   string                       `json:"status"` // completed | failed | partial
 	Error    string                       `json:"error,omitempty"`
 	Stages   []StageReport                `json:"stages"`
 	Messages []delegation.SubagentMessage `json:"messages,omitempty"`
+	Usage    *delegation.EnvelopeUsage    `json:"usage,omitempty"`
 }
 
 // StageReport is the settled state of one stage.
@@ -106,18 +109,20 @@ type StageReport struct {
 
 // TaskReport is the settled state of one task.
 type TaskReport struct {
-	ID       string   `json:"id"`
-	Title    string   `json:"title,omitempty"`
-	Status   string   `json:"status"` // completed | failed | skipped
-	Ref      string   `json:"ref,omitempty"`
-	Head     string   `json:"head,omitempty"`
-	Chars    int      `json:"chars,omitempty"`
-	More     bool     `json:"more,omitempty"`
-	Result   any      `json:"result,omitempty"`
-	Attempts int      `json:"attempts,omitempty"`
-	Read     []string `json:"read,omitempty"`
-	Wrote    []string `json:"wrote,omitempty"`
-	Error    string   `json:"error,omitempty"`
+	ID       string                    `json:"id"`
+	Title    string                    `json:"title,omitempty"`
+	Status   string                    `json:"status"` // completed | failed | skipped
+	Failure  string                    `json:"failure,omitempty"`
+	Ref      string                    `json:"ref,omitempty"`
+	Head     string                    `json:"head,omitempty"`
+	Chars    int                       `json:"chars,omitempty"`
+	More     bool                      `json:"more,omitempty"`
+	Result   any                       `json:"result,omitempty"`
+	Attempts int                       `json:"attempts,omitempty"`
+	Read     []string                  `json:"read,omitempty"`
+	Wrote    []string                  `json:"wrote,omitempty"`
+	Error    string                    `json:"error,omitempty"`
+	Usage    *delegation.EnvelopeUsage `json:"usage,omitempty"`
 }
 
 type taskOutcome struct {
@@ -182,6 +187,9 @@ func Validate(def Definition) error {
 			}
 			if t.Retries < 0 || t.Retries > MaxRetries {
 				return fmt.Errorf("task %q retries %d must be 0..%d", t.ID, t.Retries, MaxRetries)
+			}
+			if t.TimeoutSeconds < 0 || t.TimeoutSeconds > 7200 {
+				return fmt.Errorf("task %q timeout_seconds must be 1..7200 (0 uses the session default)", t.ID)
 			}
 			if t.Result != nil {
 				if err := validateResultSpec(*t.Result, "result"); err != nil {
@@ -323,6 +331,17 @@ func Run(ctx context.Context, runner TaskRunner, def Definition) (Report, error)
 	default:
 		report.Status = "completed"
 	}
+	var total delegation.EnvelopeUsage
+	for _, st := range report.Stages {
+		for _, task := range st.Tasks {
+			if task.Usage != nil {
+				total = total.Add(*task.Usage)
+			}
+		}
+	}
+	if !total.IsZero() {
+		report.Usage = &total
+	}
 	return report, nil
 }
 
@@ -345,9 +364,17 @@ func runTask(ctx context.Context, runner TaskRunner, roleMapper RoleMapper, task
 	}
 	attempts := 1 + task.Retries
 	var lastErr string
+	var usage delegation.EnvelopeUsage
+	usagePtr := func() *delegation.EnvelopeUsage {
+		if usage.IsZero() {
+			return nil
+		}
+		u := usage
+		return &u
+	}
 	for attempt := 1; attempt <= attempts; attempt++ {
 		if err := ctx.Err(); err != nil {
-			out.report = TaskReport{ID: task.ID, Title: title, Status: "failed", Attempts: attempt - 1, Error: "cancelled: " + err.Error()}
+			out.report = TaskReport{ID: task.ID, Title: title, Status: "failed", Failure: string(delegation.FailureOf(err)), Attempts: attempt - 1, Error: "cancelled: " + err.Error(), Usage: usagePtr()}
 			return out
 		}
 		callText := text
@@ -359,11 +386,13 @@ func runTask(ctx context.Context, runner TaskRunner, roleMapper RoleMapper, task
 			Tools: task.Tools, Model: strings.TrimSpace(task.Model), Effort: strings.TrimSpace(task.Effort),
 			Role: strings.TrimSpace(task.Role), Profile: profile,
 			ContinueFrom: strings.TrimSpace(task.ContinueFrom),
+			Timeout:      time.Duration(task.TimeoutSeconds) * time.Second,
 		})
+		usage = usage.Add(res.Usage)
 		if err != nil {
 			lastErr = err.Error()
 			if attempt == attempts {
-				out.report = TaskReport{ID: task.ID, Title: title, Status: "failed", Ref: res.Ref, Attempts: attempt, Error: err.Error()}
+				out.report = TaskReport{ID: task.ID, Title: title, Status: "failed", Failure: string(delegation.FailureOf(err)), Ref: res.Ref, Attempts: attempt, Error: err.Error(), Usage: usagePtr()}
 				return out
 			}
 			continue
@@ -377,7 +406,7 @@ func runTask(ctx context.Context, runner TaskRunner, roleMapper RoleMapper, task
 				if attempt == attempts {
 					out.report = TaskReport{ID: task.ID, Title: title, Status: "failed", Ref: res.Ref, Attempts: attempt,
 						Head: truncateRunes(answer, HeadRunes), Chars: utf8.RuneCountInString(answer), More: utf8.RuneCountInString(answer) > HeadRunes,
-						Error: "result schema mismatch: " + parseErr.Error()}
+						Error: "result schema mismatch: " + parseErr.Error(), Usage: usagePtr()}
 					return out
 				}
 				continue
@@ -387,12 +416,12 @@ func runTask(ctx context.Context, runner TaskRunner, roleMapper RoleMapper, task
 		chars := utf8.RuneCountInString(answer)
 		out.report = TaskReport{
 			ID: task.ID, Title: title, Status: "completed", Ref: res.Ref, Head: truncateRunes(answer, HeadRunes),
-			Chars: chars, More: chars > HeadRunes, Result: value, Attempts: attempt, Read: res.Read, Wrote: res.Wrote,
+			Chars: chars, More: chars > HeadRunes, Result: value, Attempts: attempt, Read: res.Read, Wrote: res.Wrote, Usage: usagePtr(),
 		}
 		out.answer, out.value, out.ok = answer, value, true
 		return out
 	}
-	out.report = TaskReport{ID: task.ID, Title: title, Status: "failed", Error: lastErr}
+	out.report = TaskReport{ID: task.ID, Title: title, Status: "failed", Error: lastErr, Usage: usagePtr()}
 	return out
 }
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"reasonix/internal/contract/tool"
 	"strings"
+	"time"
 
 	"reasonix/internal/contract/ablation"
 	"reasonix/internal/contract/config"
@@ -39,21 +40,28 @@ type delegationInputs struct {
 }
 
 func (w roleWiring) delegation(in delegationInputs) (*delegation.Runner, *skillSubagents) {
+	var defaultTimeout, stallTimeout time.Duration
+	if w.cfg != nil {
+		defaultTimeout = time.Duration(max(w.cfg.Agent.SubagentTimeoutSeconds, 0)) * time.Second
+		stallTimeout = time.Duration(max(w.cfg.Agent.SubagentStallSeconds, 0)) * time.Second
+	}
 	runner := delegation.NewRunner(delegation.RunnerOptions{
-		Registry:      w.reg,
-		Provider:      in.exec,
-		Price:         in.entry.Price,
-		ContextWindow: in.entry.ContextWindow,
-		Store:         in.store,
-		WorkspaceRoot: in.root,
-		MaxDepth:      in.sub.maxDepth,
-		MaxSteps:      in.maxSteps,
-		SystemPrompt:  delegation.DefaultReadOnlyTaskSystemPrompt,
-		Resolve:       in.sub.resolveProvider,
-		Identity:      in.sub.identity,
-		RunOptions:    w.skillRunOptions(in),
-		ProfileLookup: in.sub.profileLookup,
-		Templates:     in.teamTemplates,
+		Registry:       w.reg,
+		Provider:       in.exec,
+		Price:          in.entry.Price,
+		ContextWindow:  in.entry.ContextWindow,
+		Store:          in.store,
+		WorkspaceRoot:  in.root,
+		MaxDepth:       in.sub.maxDepth,
+		MaxSteps:       in.maxSteps,
+		SystemPrompt:   delegation.DefaultReadOnlyTaskSystemPrompt,
+		Resolve:        in.sub.resolveProvider,
+		Identity:       in.sub.identity,
+		RunOptions:     w.skillRunOptions(in),
+		ProfileLookup:  in.sub.profileLookup,
+		Templates:      in.teamTemplates,
+		DefaultTimeout: defaultTimeout,
+		StallTimeout:   stallTimeout,
 	})
 	if !in.opts.Ablation.Off(ablation.Subagent) {
 		addDelegationTools(w.reg, runner, in.store, in.root, w.roots.Home(), w.cfg)

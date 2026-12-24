@@ -432,6 +432,7 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 	if err := ctx.Err(); err != nil {
 		_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
 			t.State = teamboard.StateFailed
+			t.Failure = string(delegation.FailureCancelled)
 			t.Error = "team run cancelled: " + err.Error()
 		})
 		return
@@ -442,6 +443,9 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 		t.Ref = ""
 		t.Result = ""
 		t.Error = ""
+		t.Failure = ""
+		t.Read, t.Wrote = nil, nil
+		t.Tokens, t.WallMs = 0, 0
 	})
 
 	sink := event.Sink(event.Discard)
@@ -460,14 +464,16 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 		ReadOnly: role.Grant != team.GrantWrite,
 		Index:    0,
 	})
+	env := delegation.Envelope(teamRoleTitle(role), out, err, 0)
 	if err != nil {
-		msg := strings.TrimSpace(err.Error())
+		msg := strings.TrimSpace(env.Error)
 		if ctx.Err() != nil {
 			msg = "team run cancelled: " + ctx.Err().Error()
 		}
 		_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
 			t.State = teamboard.StateFailed
 			t.Error = truncateTeamText(msg, 1000)
+			applyTeamEnvelope(t, env)
 		})
 		c.finishTeamGoal(sessionPath, goal)
 		return
@@ -475,11 +481,37 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 	result := truncateTeamText(strings.TrimSpace(out.Answer), 2000)
 	_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
 		t.State = teamboard.StateDone
-		t.Ref = out.Ref
+		t.Ref = env.Ref
 		t.Result = result
 		t.Error = ""
+		applyTeamEnvelope(t, env)
 	})
 	c.finishTeamGoal(sessionPath, goal)
+}
+
+// SteerSubagent sends mid-run guidance to a running team or spawned sub-agent
+// by its sa_... reference, when the wired runner supports steering.
+func (c *Controller) SteerSubagent(ref, text string) bool {
+	c.mu.Lock()
+	r := c.teamRunner
+	c.mu.Unlock()
+	if s, ok := r.(interface{ Steer(string, string) bool }); ok {
+		return s.Steer(strings.TrimSpace(ref), text)
+	}
+	return false
+}
+
+// applyTeamEnvelope copies the host-derived outcome fields into a board task:
+// failure class, touched paths and measured usage all come from the envelope.
+func applyTeamEnvelope(t *teamboard.Task, env delegation.ResultEnvelope) {
+	t.Failure = string(env.Failure)
+	t.Read, t.Wrote = env.Read, env.Wrote
+	if env.Usage != nil {
+		t.Tokens = env.Usage.TotalTokens
+		t.WallMs = env.Usage.WallMs
+	} else {
+		t.Tokens, t.WallMs = 0, 0
+	}
 }
 
 // finishTeamGoal settles the session's goal once every board task has left
@@ -570,6 +602,7 @@ func (c *Controller) failQueuedTeamTasks(sessionPath string, cause error) {
 			continue
 		}
 		board.Tasks[i].State = teamboard.StateFailed
+		board.Tasks[i].Failure = string(delegation.FailureCancelled)
 		board.Tasks[i].Error = reason
 		board.Tasks[i].UpdatedAt = time.Now().UnixMilli()
 		changed = true

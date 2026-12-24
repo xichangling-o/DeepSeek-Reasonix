@@ -280,9 +280,14 @@ func (f *fakeTeamRunner) Run(ctx context.Context, spec delegation.RunSpec) (dele
 		}
 	}
 	if fail {
-		return delegation.RunOutput{}, errors.New("role failed on purpose")
+		return delegation.RunOutput{Usage: delegation.EnvelopeUsage{TotalTokens: 7, WallMs: 3}}, errors.New("role failed on purpose")
 	}
-	return delegation.RunOutput{Ref: "sa_" + spec.Role, Answer: "result for " + spec.Role}, nil
+	return delegation.RunOutput{
+		Ref: "sa_" + spec.Role, Answer: "result for " + spec.Role,
+		Read:  []string{"read-" + spec.Role + ".go"},
+		Wrote: []string{"wrote-" + spec.Role + ".go"},
+		Usage: delegation.EnvelopeUsage{PromptTokens: 2, CompletionTokens: 3, TotalTokens: 5, Requests: 1, ToolCalls: 1, WallMs: 12},
+	}, nil
 }
 
 func waitTeamBoard(t *testing.T, c *Controller, done func(teamboard.Board) bool) teamboard.Board {
@@ -297,6 +302,36 @@ func waitTeamBoard(t *testing.T, c *Controller, done func(teamboard.Board) bool)
 			t.Fatalf("timed out waiting for board state: %+v", board)
 		}
 		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// steeringTeamRunner exposes the optional Steer method the controller reaches
+// through a type assertion, so the host can correct a running sub-agent.
+type steeringTeamRunner struct {
+	fakeTeamRunner
+	ref, text string
+}
+
+func (s *steeringTeamRunner) Steer(ref, text string) bool {
+	s.ref, s.text = ref, text
+	return ref == "sa_x"
+}
+
+func TestControllerSteerSubagentDelegatesToTheWiredRunner(t *testing.T) {
+	c := teamController(t)
+	if c.SteerSubagent("sa_x", "slow down") {
+		t.Fatal("steering without a wired runner must report false")
+	}
+	runner := &steeringTeamRunner{}
+	c.teamRunner = runner
+	if !c.SteerSubagent(" sa_x ", "slow down") {
+		t.Fatal("SteerSubagent = false for the wired runner")
+	}
+	if runner.ref != "sa_x" || runner.text != "slow down" {
+		t.Fatalf("steer = (%q, %q), want trimmed ref and guidance", runner.ref, runner.text)
+	}
+	if c.SteerSubagent("sa_other", "x") {
+		t.Fatal("SteerSubagent must forward the runner's refusal")
 	}
 }
 
@@ -341,6 +376,12 @@ func TestStartTeamRunDispatchesRolesThroughRunner(t *testing.T) {
 		}
 		if task.NodeID != "team/"+task.Role+"/1/0" {
 			t.Fatalf("task %+v node id = %q, want the role execution id", task, task.NodeID)
+		}
+		if task.Tokens != 5 || task.WallMs != 12 || task.Failure != "" {
+			t.Fatalf("task %+v usage/failure = %d/%d/%q, want 5/12/none", task, task.Tokens, task.WallMs, task.Failure)
+		}
+		if len(task.Read) != 1 || task.Read[0] != "read-"+task.Role+".go" || len(task.Wrote) != 1 || task.Wrote[0] != "wrote-"+task.Role+".go" {
+			t.Fatalf("task %+v touched paths = %v/%v, want the run's files", task, task.Read, task.Wrote)
 		}
 	}
 	fake.mu.Lock()
@@ -387,6 +428,9 @@ func TestRetryTeamTaskRedispatchesFailedRole(t *testing.T) {
 	})
 	if !strings.Contains(failed.Tasks[0].Error, "role failed on purpose") {
 		t.Fatalf("failed task error = %q", failed.Tasks[0].Error)
+	}
+	if failed.Tasks[0].Failure != string(delegation.FailureInternal) || failed.Tasks[0].Tokens != 7 || failed.Tasks[0].WallMs != 3 {
+		t.Fatalf("failed task = %+v, want internal failure with measured usage", failed.Tasks[0])
 	}
 	if err := c.RetryTeamTask(t.Context(), "task/review"); err != nil {
 		t.Fatalf("RetryTeamTask: %v", err)
