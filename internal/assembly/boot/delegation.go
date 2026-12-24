@@ -46,22 +46,24 @@ func (w roleWiring) delegation(in delegationInputs) (*delegation.Runner, *skillS
 		stallTimeout = time.Duration(max(w.cfg.Agent.SubagentStallSeconds, 0)) * time.Second
 	}
 	runner := delegation.NewRunner(delegation.RunnerOptions{
-		Registry:       w.reg,
-		Provider:       in.exec,
-		Price:          in.entry.Price,
-		ContextWindow:  in.entry.ContextWindow,
-		Store:          in.store,
-		WorkspaceRoot:  in.root,
-		MaxDepth:       in.sub.maxDepth,
-		MaxSteps:       in.maxSteps,
-		SystemPrompt:   delegation.DefaultReadOnlyTaskSystemPrompt,
-		Resolve:        in.sub.resolveProvider,
-		Identity:       in.sub.identity,
-		RunOptions:     w.skillRunOptions(in),
-		ProfileLookup:  in.sub.profileLookup,
-		Templates:      in.teamTemplates,
-		DefaultTimeout: defaultTimeout,
-		StallTimeout:   stallTimeout,
+		Registry:             w.reg,
+		Provider:             in.exec,
+		Price:                in.entry.Price,
+		ContextWindow:        in.entry.ContextWindow,
+		Store:                in.store,
+		WorkspaceRoot:        in.root,
+		MaxDepth:             in.sub.maxDepth,
+		MaxSteps:             in.maxSteps,
+		SystemPrompt:         delegation.DefaultReadOnlyTaskSystemPrompt,
+		Resolve:              in.sub.resolveProvider,
+		Identity:             in.sub.identity,
+		RunOptions:           w.skillRunOptions(in),
+		ProfileLookup:        in.sub.profileLookup,
+		Templates:            in.teamTemplates,
+		DefaultTimeout:       defaultTimeout,
+		StallTimeout:         stallTimeout,
+		Scheduler:            in.sub.scheduler,
+		SubagentClaimsStrict: w.cfg != nil && !w.cfg.SubagentClaimsOptimistic(),
 	})
 	if !in.opts.Ablation.Off(ablation.Subagent) {
 		addDelegationTools(w.reg, runner, in.store, in.root, w.roots.Home(), w.cfg)
@@ -89,6 +91,7 @@ func (w roleWiring) skillRunOptions(in delegationInputs) func(context.Context, i
 	return func(sctx context.Context, steps int, price *provider.Pricing, ctxWin, childDepth int) agent.Options {
 		return agent.Options{
 			MaxSteps:            steps,
+			ToolTimeout:         w.cfg.ToolTimeout(),
 			Temperature:         w.cfg.Agent.Temperature,
 			Pricing:             price,
 			UsageSource:         event.UsageSourceSubagent,

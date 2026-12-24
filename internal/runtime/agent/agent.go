@@ -258,7 +258,7 @@ type ToolHooks interface {
 	// streaming reasoning live when none is wired up.
 	PostLLMCall(ctx context.Context, reasoning string, turn int) string
 	HasPostLLMCall() bool
-	// SubagentStart/Stop bracket a foreground `task`. PreCompact returns its hooks'
+	// SubagentStart/Stop bracket a foreground delegation call. PreCompact returns its hooks'
 	// stdout as summary guidance for the next compaction; "" when none contributes.
 	SubagentStart(ctx context.Context, callID string, args json.RawMessage)
 	SubagentStop(ctx context.Context, callID, last string, err error)
@@ -679,6 +679,7 @@ func New(prov provider.Provider, tools *tool.Registry, session *sessionstore.Ses
 			perseverationGuard:      perseverationGuard,
 			perseverationMaxRetries: perseverationMaxRetries,
 			maxOutputTokens:         opts.MaxOutputTokens,
+			toolTimeout:             max(opts.ToolTimeout, 0),
 			temperature:             opts.Temperature,
 			usageSource:             usageSourceOrDefault(opts.UsageSource, event.UsageSourceExecutor),
 			modelRef:                strings.TrimSpace(opts.ModelRef),
@@ -1069,17 +1070,16 @@ func (a *Agent) streamWithFrozen(ctx context.Context, turn int, sink event.Sink,
 	// Reuse a parent attempt counter when present so stream retries accumulate
 	// into one RequestCount; otherwise install a fresh counter for this call.
 	ctx = provider.WithRequestAttemptCounter(ctx)
-	// A stream can terminate locally before the provider channel closes (for
-	// example when the client-side reasoning guard fires). Own a child context
-	// here so every return path aborts the HTTP request and releases the provider
-	// reader instead of leaving generation and billing running in the background.
+	// A stream can end locally before the channel closes (e.g. a reasoning-guard
+	// cut). Own a child context so every return path aborts the request and
+	// releases the provider reader instead of leaving generation running.
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	var req provider.Request
 	var err error
 	if frozen != nil {
-		req = freezeProviderRequest(frozen.req)
+		req = frozen.req
 	} else {
 		prepared, perr := a.prepareSamplingRequest(ctx)
 		if perr != nil {

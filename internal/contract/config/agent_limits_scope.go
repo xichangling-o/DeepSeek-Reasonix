@@ -8,7 +8,7 @@ import "fmt"
 // file decides all of them.
 type agentLimits struct {
 	concurrency, writers, depth, sideSessions, queuedInputs, providerRetries, leaseMaxWait int
-	subagentTimeout, subagentStall                                                         int
+	subagentTimeout, subagentStall, toolTimeout                                            int
 }
 
 func holdAgentLimits(c *Config) agentLimits {
@@ -23,6 +23,7 @@ func holdAgentLimits(c *Config) agentLimits {
 		leaseMaxWait:    a.WriteLeaseMaxWaitMinutes,
 		subagentTimeout: a.SubagentTimeoutSeconds,
 		subagentStall:   a.SubagentStallSeconds,
+		toolTimeout:     a.ToolTimeoutSeconds,
 	}
 }
 
@@ -41,6 +42,7 @@ func (h heldScope) narrowAgentLimits(c *Config) {
 		{"agent.write_lease_max_wait_minutes", &c.Agent.WriteLeaseMaxWaitMinutes, h.limits.leaseMaxWait},
 		{"agent.subagent_timeout_seconds", &c.Agent.SubagentTimeoutSeconds, h.limits.subagentTimeout},
 		{"agent.subagent_stall_seconds", &c.Agent.SubagentStallSeconds, h.limits.subagentStall},
+		{"agent.tool_timeout_seconds", &c.Agent.ToolTimeoutSeconds, h.limits.toolTimeout},
 	} {
 		if *l.now != l.held {
 			c.ignoreProject(l.key, fmt.Sprint(*l.now), ProjectUserOnly)

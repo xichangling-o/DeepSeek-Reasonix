@@ -71,6 +71,20 @@ func TestSubagentRegistryCarriesDisabledMCPPolicy(t *testing.T) {
 	}
 }
 
+func TestSubagentRegistryHidesSpawnAgents(t *testing.T) {
+	parent := tool.NewRegistry()
+	parent.Add(subagentRegistryTool{name: "read_file", readOnly: true})
+	parent.Add(subagentRegistryTool{name: "spawn_agents", readOnly: false})
+	parent.Add(subagentRegistryTool{name: "workflow_run", readOnly: false})
+	sub := SubagentToolRegistryForDepth(parent, nil, 1, 8)
+	if _, ok := sub.Get("spawn_agents"); ok {
+		t.Fatal("subagent registry must never expose spawn_agents")
+	}
+	if _, ok := sub.Get("workflow_run"); ok {
+		t.Fatal("subagent registry must never expose workflow_run")
+	}
+}
+
 func TestRestrictedProxyRefusesInspectOfUnauthorizedID(t *testing.T) {
 	inner := usecap.NewUseCapabilityTool(context.Background(), nil, []plugin.Spec{
 		{Name: "secret-db", Authorized: true},

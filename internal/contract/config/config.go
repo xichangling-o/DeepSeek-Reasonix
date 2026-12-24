@@ -1110,13 +1110,12 @@ type AgentConfig struct {
 	WriteLeaseMaxWaitMinutes int `toml:"write_lease_max_wait_minutes"`
 	SubagentTimeoutSeconds   int `toml:"subagent_timeout_seconds"` // 0 waits; user file only
 	SubagentStallSeconds     int `toml:"subagent_stall_seconds"`   // 0 disables the watchdog; user file only
+	ToolTimeoutSeconds       int `toml:"tool_timeout_seconds"`     // 0 disables the generic per-tool cap; user file only
 	// OutputStyle selects built-in tone guidance or .reasonix/output-styles/<name>.md; empty leaves the prompt unmodified.
 	OutputStyle string        `toml:"output_style"`
 	Persona     PersonaConfig `toml:"persona"`
-	// Deprecated compatibility field. Automatic plan mode was retired in config
-	// version 5; old TOML remains readable, but loading normalizes it to "off"
-	// and rendering omits it. Plan mode remains available as an explicit user
-	// choice.
+	// Deprecated compatibility field: automatic plan mode was retired in config
+	// version 5; old TOML loads but normalizes to "off" and rendering omits it.
 	AutoPlan string `toml:"auto_plan"`
 	// ReasoningLanguage controls the preferred language for visible reasoning
 	// text. Empty/auto follows the conversation language. Applied as transient

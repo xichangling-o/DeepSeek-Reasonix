@@ -25,6 +25,9 @@ type samplingRequest struct {
 	// sent is what the visible view held when this request was built, the basis
 	// the provider's reported size is later anchored to.
 	sent usageAnchor
+	// bodyChain is the frozen message chain's cumulative hashes, computed once
+	// per round so every stream retry reuses it instead of re-serializing history.
+	bodyChain []string
 }
 
 func (a *Agent) streamProviderRequest(ctx context.Context, req provider.Request) (<-chan provider.Chunk, error) {
@@ -70,42 +73,61 @@ func (a *Agent) handleSamplingError(
 // Output budgets are resolved only here and never change the compact_ratio
 // trigger. Physical overflow may attempt at most one recovery summary.
 func (a *Agent) prepareSamplingRequest(ctx context.Context) (samplingRequest, error) {
-	frozen, err := a.buildSamplingRequest(ctx, CompactionTriggerPressure)
+	return a.prepareSamplingRequestWith(ctx, nil)
+}
+
+// prepareSamplingRequestWith is prepareSamplingRequest using the schemas the
+// turn already fetched; nil fetches them again for direct callers.
+func (a *Agent) prepareSamplingRequestWith(ctx context.Context, schemas []provider.ToolSchema) (samplingRequest, error) {
+	frozen, err := a.buildSamplingRequestWith(ctx, CompactionTriggerPressure, schemas)
 	if err != nil {
 		return samplingRequest{}, err
 	}
-	if budget, clipped, budgetErr := a.window().effectiveOutputBudget(frozen.req); budgetErr != nil {
+	shape := a.window().requestCalibrationShape(frozen.req)
+	if budget, clipped, budgetErr := a.window().effectiveOutputBudgetForShape(frozen.req, shape); budgetErr != nil {
 		// One-shot physical overflow recovery. Do not loop.
 		if _, perr := a.window().contextManager().Prepare(ctx, ContextPreparePolicy{
 			Trigger: CompactionTriggerOverflow,
 		}); perr != nil {
 			return samplingRequest{}, budgetErr
 		}
-		rebuilt, rerr := a.buildSamplingRequest(ctx, CompactionTriggerPressure)
+		rebuilt, rerr := a.buildSamplingRequestWith(ctx, CompactionTriggerPressure, schemas)
 		if rerr != nil {
 			return samplingRequest{}, rerr
 		}
-		if _, _, budgetErr2 := a.window().effectiveOutputBudget(rebuilt.req); budgetErr2 != nil {
+		rebuiltShape := a.window().requestCalibrationShape(rebuilt.req)
+		budget2, clipped2, budgetErr2 := a.window().effectiveOutputBudgetForShape(rebuilt.req, rebuiltShape)
+		if budgetErr2 != nil {
 			return samplingRequest{}, budgetErr2
 		}
 		// Re-apply clipping on the recovered view.
-		if budget2, clipped2, err2 := a.window().effectiveOutputBudget(rebuilt.req); err2 == nil && clipped2 {
+		if clipped2 {
 			rebuilt.req.MaxTokens = budget2
 		}
-		shape := a.window().requestCalibrationShape(rebuilt.req)
-		a.sess.output.activeReqShape.Store(&shape)
+		a.sess.output.activeReqShape.Store(&rebuiltShape)
 		a.sess.output.usageAnchor.Store(&rebuilt.sent)
-		return samplingRequest{req: freezeProviderRequest(rebuilt.req), sent: rebuilt.sent}, nil
+		return freezeSamplingRound(rebuilt), nil
 	} else if clipped {
 		frozen.req.MaxTokens = budget
 	}
-	shape := a.window().requestCalibrationShape(frozen.req)
 	a.sess.output.activeReqShape.Store(&shape)
 	a.sess.output.usageAnchor.Store(&frozen.sent)
-	return samplingRequest{req: freezeProviderRequest(frozen.req), sent: frozen.sent}, nil
+	return freezeSamplingRound(frozen), nil
+}
+
+// freezeSamplingRound freezes the request once and derives its body chain, so
+// retries replay the same bytes without re-copying or re-hashing history.
+func freezeSamplingRound(prepared samplingRequest) samplingRequest {
+	prepared.req = freezeProviderRequest(prepared.req)
+	prepared.bodyChain = BodyChain(prepared.req.Messages)
+	return prepared
 }
 
 func (a *Agent) buildSamplingRequest(ctx context.Context, trigger string) (samplingRequest, error) {
+	return a.buildSamplingRequestWith(ctx, trigger, nil)
+}
+
+func (a *Agent) buildSamplingRequestWith(ctx context.Context, trigger string, schemas []provider.ToolSchema) (samplingRequest, error) {
 	// CreatedAt is durable UI metadata, not model input. Strip it from the
 	// transport copy so wall-clock differences never invalidate the provider's
 	// prompt-cache prefix (and custom providers cannot accidentally send it).
@@ -127,9 +149,13 @@ func (a *Agent) buildSamplingRequest(ctx context.Context, trigger string) (sampl
 	if err != nil {
 		return samplingRequest{}, err
 	}
+	tools := schemas
+	if tools == nil {
+		tools = a.svc.tools.ProviderSchemas(ctx)
+	}
 	req := provider.Request{
 		Messages:       requestMessages,
-		Tools:          a.svc.tools.ProviderSchemas(ctx),
+		Tools:          tools,
 		MaxTokens:      a.maxOutputTokens,
 		Temperature:    provider.OptionalTemperature(a.temperature),
 		ResponseFormat: responseFormatFromRequest(ctx),

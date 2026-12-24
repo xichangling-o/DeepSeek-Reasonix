@@ -32,6 +32,11 @@ type WriteGrant struct {
 	granted  []string
 }
 
+// NewWriteGrant returns a grant whose declared scope is claim.
+func NewWriteGrant(declared WritePathSet) *WriteGrant {
+	return &WriteGrant{declared: declared}
+}
+
 // Declared returns the up-front claim, which is what scheduling reads. A path
 // granted mid-run is deliberately absent: it was cleared against the runs that
 // were live at the time, not against the ones that had yet to start.

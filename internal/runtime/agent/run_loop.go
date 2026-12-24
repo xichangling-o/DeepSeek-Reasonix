@@ -222,7 +222,7 @@ func (a *Agent) runToolLoop(ctx context.Context, state *turnRuntime) error {
 		// whole attempt lifecycle — stream retries must not rewrite session
 		// history mid-round, so the shape stays stable across body replays.
 		authority := a.plan().State() // before sampling: a mid-round move cannot admit this
-		streamed := a.streamWithSamplingRecovery(ctx, step+1)
+		streamed := a.streamWithSamplingRecovery(ctx, step+1, schemas)
 		text, reasoning, signature, calls, responsesItems, usage := streamed.text, streamed.reasoning, streamed.signature, streamed.calls, streamed.responsesItems, streamed.usage
 		partialCalls, err := streamed.partialCalls, streamed.err
 		prefixShape.BodyChain = streamed.bodyChain // what actually went out
@@ -334,8 +334,8 @@ func (a *Agent) recordTruncationFact(boundary responseBoundary) bool {
 // maxSamplingAttempts body attempts, and only commit after a clean terminal.
 // Failed attempts never write Session state or execute tools. missing-reasoning
 // repair shares this lifecycle (at most one extra exact replay).
-func (a *Agent) streamWithSamplingRecovery(ctx context.Context, turn int) streamedTurn {
-	frozen, err := a.prepareSamplingRequest(ctx)
+func (a *Agent) streamWithSamplingRecovery(ctx context.Context, turn int, schemas []provider.ToolSchema) streamedTurn {
+	frozen, err := a.prepareSamplingRequestWith(ctx, schemas)
 	if err != nil {
 		return streamedTurn{err: err}
 	}
@@ -349,7 +349,7 @@ func (a *Agent) streamWithSamplingRecovery(ctx context.Context, turn int) stream
 	runAttempt := func(attemptID string, sink event.Sink) streamedTurn {
 		before := provider.RequestAttemptCount(ctx)
 		result := a.streamWithFrozen(ctx, turn, sink, &frozen, attemptID)
-		result.attemptID, result.bodyChain = attemptID, BodyChain(frozen.req.Messages)
+		result.attemptID, result.bodyChain = attemptID, frozen.bodyChain
 		delta := max(provider.RequestAttemptCount(ctx)-before, 0)
 		// httpRequests=0 means the provider does not use SendWithRetry
 		// (extension/custom), or it failed before issuing an HTTP request.

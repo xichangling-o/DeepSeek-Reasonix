@@ -84,6 +84,14 @@ func NormalizeWritePaths(workspaceRoot string, raw []string) (WritePathSet, erro
 
 type subagentWriteClaimKey struct{}
 
+// WithSubagentWriteGrant attaches one delegated run's write grant to ctx.
+func WithSubagentWriteGrant(ctx context.Context, grant *WriteGrant) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, subagentWriteClaimKey{}, grant)
+}
+
 // SubagentWriteGrant returns the running child's grant, or nil outside one.
 func SubagentWriteGrant(ctx context.Context) *WriteGrant {
 	grant, _ := ctx.Value(subagentWriteClaimKey{}).(*WriteGrant)
@@ -104,6 +112,16 @@ func WholeWorkspaceWriteClaim(workspaceRoot string) (WritePathSet, error) {
 		return WritePathSet{}, err
 	}
 	return WritePathSet{WholeWorkspace: true, WorkspaceRoot: root}, nil
+}
+
+// OptimisticWorkspaceWriteClaim scopes a writer to the workspace without
+// reserving the tree up front: each concrete write claims its own path instead.
+func OptimisticWorkspaceWriteClaim(workspaceRoot string) (WritePathSet, error) {
+	root, err := normalizeExistingRoot(workspaceRoot)
+	if err != nil {
+		return WritePathSet{}, err
+	}
+	return WritePathSet{WholeWorkspace: true, WorkspaceRoot: root, Optimistic: true}, nil
 }
 
 // Overlaps reports whether two write claims conflict (identical, parent/child,

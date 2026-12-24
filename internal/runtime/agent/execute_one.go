@@ -679,7 +679,7 @@ func (a *Agent) finishToolExecution(ctx context.Context, plan *toolCallPlan) too
 	if a.role.plannerMCPExecution && isMCPExecutionTarget(runTool, permName) && tool.IsMCPServerAuthorized(runTool) && !tool.HasMCPDestructiveHint(runTool) {
 		cctx = tool.WithNonDestructiveMCPExecutionIntent(cctx)
 	}
-	if a.svc.hooks != nil && call.Name == "task" && !isBackgroundTaskCall(call.ExecutionArguments()) {
+	if a.svc.hooks != nil && hooksSubagentCall(call.Name, call.ExecutionArguments()) {
 		a.svc.hooks.SubagentStart(ctx, call.ID, json.RawMessage(call.ExecutionArguments()))
 		// Stop answers every exit after Start, including a cancelled turn, whose
 		// ctx would otherwise kill the hook before it runs.
@@ -740,11 +740,27 @@ func (a *Agent) finishToolExecution(ctx context.Context, plan *toolCallPlan) too
 	return out
 }
 
+// errToolTimedOut is the cancellation cause of the generic per-tool timeout.
+var errToolTimedOut = errors.New("tool execution timed out")
+
+// genericToolTimeoutApplies keeps the generic call cap off tools that already
+// enforce their own timeout semantics (foreground shell, direct MCP calls).
+func genericToolTimeoutApplies(name string) bool {
+	return name != "bash" && !strings.HasPrefix(name, tool.MCPNamePrefix)
+}
+
 // executeStoppable runs the call under a context CancelToolCall can end alone.
 func (a *Agent) executeStoppable(turn, cctx context.Context, plan *toolCallPlan) (result string, media toolMedia, execution *tool.ShellExecution, err error) {
 	runTool, runArgs := plan.runTool, plan.runArgs
 	cctx, endCall := a.stops.begin(cctx, plan.call.ID)
 	defer endCall()
+	timed := false
+	if a.toolTimeout > 0 && genericToolTimeoutApplies(plan.call.Name) {
+		var cancel context.CancelFunc
+		cctx, cancel = context.WithTimeoutCause(cctx, a.toolTimeout, errToolTimedOut)
+		defer cancel()
+		timed = true
+	}
 	if de, ok := runTool.(tool.DetailedExecutor); ok {
 		var detailed tool.DetailedResult
 		detailed, err = de.ExecuteDetailed(cctx, runArgs)
@@ -770,6 +786,13 @@ func (a *Agent) executeStoppable(turn, cctx context.Context, plan *toolCallPlan)
 		result, media, err = run(cctx, runArgs)
 	} else {
 		result, err = runTool.Execute(cctx, runArgs)
+	}
+	if timed && errors.Is(context.Cause(cctx), errToolTimedOut) {
+		if err == nil {
+			err = fmt.Errorf("%w after %s", errToolTimedOut, a.toolTimeout)
+		} else {
+			err = fmt.Errorf("%w after %s: %v", errToolTimedOut, a.toolTimeout, err)
+		}
 	}
 	return result, media, execution, stoppedByUser(turn, cctx, err)
 }

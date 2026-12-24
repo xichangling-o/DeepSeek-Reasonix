@@ -15,6 +15,7 @@ import (
 	"reasonix/internal/state/workspacelease"
 	"reasonix/internal/tools/jobs"
 	"strings"
+	"time"
 )
 
 // Steerer is how the host speaks to a running sub-agent. Both methods report
@@ -44,7 +45,10 @@ type Options struct {
 	// budget. Zero delegates to the provider; a negative value asks optional
 	// protocols to omit the budget (Anthropic still requires max_tokens).
 	MaxOutputTokens int
-	Temperature     float64
+	// ToolTimeout caps one tool execution; zero disables the generic cap.
+	// Bash and direct MCP tools keep their own timeouts.
+	ToolTimeout time.Duration
+	Temperature float64
 	// TaskBudget bounds a task's spend; zero uses DefaultTaskBudget.
 	TaskBudget  TaskBudget
 	Pricing     *provider.Pricing // optional, for per-turn cost display

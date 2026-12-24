@@ -533,6 +533,7 @@ func (b *builder) executor() *agent.Agent {
 	ag := agent.New(b.execProv, t.reg, newObservedSession(b.prompt.prompt), agent.Options{
 		MaxSteps:       t.maxSteps,
 		MaxStepsKey:    b.opts.MaxStepsKey,
+		ToolTimeout:    cfg.ToolTimeout(),
 		Temperature:    cfg.Agent.Temperature,
 		ProgressWatch:  control.ProgressWatchFromConfig(cfg),
 		Pricing:        entry.Price,

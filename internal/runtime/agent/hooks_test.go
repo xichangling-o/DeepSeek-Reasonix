@@ -147,6 +147,26 @@ func (s scriptedTask) Execute(ctx context.Context, _ json.RawMessage) (string, e
 	return s.run(ctx)
 }
 
+// TestSubagentHooksFireForCurrentDelegationTools covers the tools that now
+// dispatch sub-agents: spawn_agents and workflow_run keep the same bracket.
+func TestSubagentHooksFireForCurrentDelegationTools(t *testing.T) {
+	for _, name := range []string{"spawn_agents", "workflow_run"} {
+		t.Run(name, func(t *testing.T) {
+			reg := tool.NewRegistry()
+			reg.Add(okTool{name: name})
+			h := &stubHooks{}
+			a := New(nil, reg, sessionstore.NewSession(""), Options{Hooks: h}, event.Discard)
+			a.executeBatch(context.Background(), &a.turn, []provider.ToolCall{{ID: "call-1", Name: name, Arguments: `{}`}})
+			if len(h.subagentStarts) != 1 || len(h.subagentSeen) != 1 {
+				t.Fatalf("%s hook bracket = starts %d stops %d, want 1/1", name, len(h.subagentStarts), len(h.subagentSeen))
+			}
+			if stop := h.subagentStops[0]; stop.startID != "call-1" || stop.stopID != "call-1" {
+				t.Fatalf("%s call ids = %q/%q, want call-1", name, stop.startID, stop.stopID)
+			}
+		})
+	}
+}
+
 // TestSubagentStartPairsWithSubagentStop checks every foreground `task` call
 // that announces a start also announces a stop, whether the sub-agent answers,
 // fails, is cancelled, or refuses its own call; background tasks fire neither.

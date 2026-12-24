@@ -17,6 +17,7 @@ import (
 	"reasonix/internal/runtime/agent"
 	"reasonix/internal/runtime/team"
 	"reasonix/internal/runtime/usecap"
+	"reasonix/internal/runtime/writeclaim"
 	"reasonix/internal/state/checkpoint"
 	"reasonix/internal/state/execjournal"
 	"reasonix/internal/state/teamboard"
@@ -46,6 +47,12 @@ type RunnerOptions struct {
 	DefaultTimeout time.Duration
 	// StallTimeout stops a run that emits no event for this long; zero disables it.
 	StallTimeout time.Duration
+	// Scheduler bounds concurrent children and keeps their write claims apart.
+	// Nil disables admission control (tests, unassembled callers).
+	Scheduler *writeclaim.SubagentScheduler
+	// SubagentClaimsStrict makes a writer claim the whole workspace up front,
+	// serializing writers instead of claiming each written path on demand.
+	SubagentClaimsStrict bool
 }
 
 // Runner executes sub-agent runs and owns the host-side state they attach to:
@@ -237,6 +244,18 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	if err != nil {
 		return RunOutput{}, err
 	}
+	claim, err := r.slotClaim(readOnly)
+	if err != nil {
+		return RunOutput{}, Refuse(FailureStore, fmt.Errorf("sub-agent write claim: %w", err))
+	}
+	releaseSlot, err := r.Scheduler.Acquire(ctx, writeclaim.AcquireRequest{Writer: !readOnly, WritePaths: claim, Label: spec.Title})
+	if err != nil {
+		return RunOutput{}, Refuse(FailureOf(err), fmt.Errorf("sub-agent slot: %w", err))
+	}
+	defer releaseSlot()
+	if !readOnly {
+		ctx = writeclaim.WithSubagentWriteGrant(ctx, writeclaim.NewWriteGrant(claim))
+	}
 	attachMailboxTools(subReg, ctx)
 	system := firstNonEmpty(spec.SystemPrompt, r.SystemPrompt)
 	if hasProfile && strings.TrimSpace(spec.SystemPrompt) == "" && strings.TrimSpace(profile.Body) != "" {
@@ -263,6 +282,12 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	opts := r.RunOptions(ctx, r.steps(spec.MaxSteps), price, window, childDepth)
 	if r.Identity != nil {
 		opts.ModelRef, _ = r.Identity(modelRef, effortRef)
+	}
+	if opts.WriteScheduler == nil {
+		opts.WriteScheduler = r.Scheduler
+	}
+	if strings.TrimSpace(opts.WriteWorkspaceRoot) == "" {
+		opts.WriteWorkspaceRoot = r.WorkspaceRoot
 	}
 	if opts.MutationObserver == nil {
 		if base := r.mutationObserver(); base != nil {
@@ -299,6 +324,22 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	}
 	read, wrote := touchedPaths(run.Session.Snapshot())
 	return RunOutput{Ref: run.Ref, Answer: answer, Read: read, Wrote: wrote, Usage: usage}, nil
+}
+
+// slotClaim is the write claim a run holds in the session scheduler: none for
+// a read-only child, a whole-workspace claim for a writer, optimistic unless
+// strict claims were configured.
+func (r *Runner) slotClaim(readOnly bool) (writeclaim.WritePathSet, error) {
+	if readOnly {
+		return writeclaim.WritePathSet{}, nil
+	}
+	if strings.TrimSpace(r.WorkspaceRoot) == "" {
+		return writeclaim.WritePathSet{WholeWorkspace: true, Optimistic: !r.SubagentClaimsStrict}, nil
+	}
+	if r.SubagentClaimsStrict {
+		return writeclaim.WholeWorkspaceWriteClaim(r.WorkspaceRoot)
+	}
+	return writeclaim.OptimisticWorkspaceWriteClaim(r.WorkspaceRoot)
 }
 
 // childRegistry builds the tool registry one child run sees: a profile's

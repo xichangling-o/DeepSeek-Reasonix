@@ -277,6 +277,13 @@ func isCJKRune(r rune) bool {
 // effectiveOutputBudget clips completion tokens at send time only; it never
 // moves compact_ratio. Exhausted windows fail locally before HTTP 400.
 func (a *contextWindow) effectiveOutputBudget(req provider.Request) (int, bool, error) {
+	return a.effectiveOutputBudgetForShape(req, a.requestCalibrationShape(req))
+}
+
+// effectiveOutputBudgetForShape is effectiveOutputBudget with the request's
+// calibration shape already computed, so callers that also need the shape pay
+// for one scan of the context instead of two.
+func (a *contextWindow) effectiveOutputBudgetForShape(req provider.Request, shape requestCalibrationShape) (int, bool, error) {
 	window := a.effectiveContextWindow()
 	if window <= 0 || !sharesContextWindow(a.svc.prov) {
 		return 0, false, nil
@@ -285,7 +292,7 @@ func (a *contextWindow) effectiveOutputBudget(req provider.Request) (int, bool, 
 	if budget <= 0 {
 		return 0, false, nil
 	}
-	est := a.estimatedRequestTokens(req)
+	est := a.estimatedShapeTokens(shape)
 	available := window - est - outputBudgetReserveFor(window)
 	if available <= 0 {
 		return 0, false, fmt.Errorf("%w: estimated prompt %d leaves no shared-window output budget", ErrCompactionRequired, est)

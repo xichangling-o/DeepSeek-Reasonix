@@ -1,5 +1,7 @@
 package agent
 
+import "time"
+
 // agentConfig is everything New fixes for an Agent's lifetime; nothing writes
 // it afterwards, which agent_config_test.go enforces. Embedded rather than
 // nested so access stays flat, as perTurnState already does. Separating it lets
@@ -15,9 +17,11 @@ type agentConfig struct {
 	perseverationGuard      bool
 	perseverationMaxRetries int
 	maxOutputTokens         int
-	temperature             float64
-	usageSource             string
-	modelRef                string
+	// toolTimeout caps one tool execution when positive; zero disables it.
+	toolTimeout time.Duration
+	temperature float64
+	usageSource string
+	modelRef    string
 	// workspaceID is a prompt-cache lineage component, so it must not move
 	// while an agent lives — a change would silently rekey the cache.
 	workspaceID string

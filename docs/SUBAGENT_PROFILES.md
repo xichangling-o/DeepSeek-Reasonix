@@ -73,18 +73,19 @@ spawn_agents(tasks=[
   registered; `task`, `read_only_task`, `parallel_tasks` and `fleet` survive as
   Claude Code hook compatibility aliases in `agent.child_registry` and the
   doctor, and no tool by those names exists.
-- Write targets are claimed by `runtime/writeclaim`: a writer declaring nothing
-  holds only the path it is writing (default `optimistic`); with `write_lease =
-  "strict"` it claims the whole workspace. Overlapping claims fail preflight.
-- Session defaults: `agent.max_subagent_concurrency = 6`,
-  `agent.max_parallel_writers = 3` (both configurable 1–32; writers ≤ total).
-  One call accepts up to 8 tasks; tasks above the session concurrency wait in
-  the slot queue rather than failing.
+- Write targets are claimed by `runtime/writeclaim`: with `subagent_claims =
+  "optimistic"` (default) each write reserves its path; `"strict"` claims the
+  whole workspace. Overlapping writes fail with `write.path_busy`.
+- `agent.max_subagent_concurrency` bounds running children and
+  `agent.max_parallel_writers` bounds writers (0 = no limit, the default);
+  extras wait in the slot queue. One call accepts up to 8 tasks.
 - Each task may set `timeout_seconds` (1–7200); an expired child stops with
   `failure: "timeout"` while its siblings keep running.
 - `agent.subagent_timeout_seconds` bounds every child by default (0 waits).
   `agent.subagent_stall_seconds` stops a child whose event stream goes quiet
   for that long (0 disables the watchdog). Both are user-file only.
+- `agent.tool_timeout_seconds` caps one non-bash, non-MCP tool call; 0 disables
+  the generic cap (default).
 - Every result carries a host-observed envelope: `status`, a `failure` class
   when it produced no answer, measured `usage` (tokens, requests, toolCalls,
   wallMs), `read`/`wrote` paths and a bounded `head`/`error` preview.
