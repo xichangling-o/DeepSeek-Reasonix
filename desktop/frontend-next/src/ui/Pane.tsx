@@ -640,15 +640,14 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
             goalStatus={status?.goalStatus ?? ""}
             board={teamBoard}
             canAct={ready && !running && !rt.readOnly && !teamActive}
+            canControl={ready && !rt.readOnly}
             template={teamTemplate}
             enabledRoles={activeTeamRoles}
             onOpenRoles={openTeamRoles}
             onRefresh={refreshTeamBoard}
-            onRetry={(taskId) => {
-              void port.retryTeamTask(taskId).then(refreshTeamBoard).catch((e: unknown) => {
-                notify(teamError(e));
-              });
-            }}
+            onRetry={(taskId) => { void port.retryTeamTask(taskId).then(refreshTeamBoard).catch((e: unknown) => { notify(teamError(e)); }); }}
+            onSteer={(taskId, text) => { void port.steerTeamTask(taskId, text).then(refreshTeamBoard).catch((e: unknown) => { notify(teamError(e)); }); }}
+            onStop={(taskId) => { void port.stopTeamTask(taskId).then(refreshTeamBoard).catch((e: unknown) => { notify(teamError(e)); }); }}
             onBack={() => showView("flow")}
           />
         )}

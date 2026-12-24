@@ -89,8 +89,8 @@ func (r *Runner) mutationObserver() *checkpoint.MutationObserver {
 	return r.observer
 }
 
-func (r *Runner) setSteerer(ref string, s agent.Steerer) func() {
-	if r == nil || strings.TrimSpace(ref) == "" || s == nil {
+func (r *Runner) setSteerer(keys []string, s agent.Steerer) func() {
+	if r == nil || s == nil {
 		return func() {}
 	}
 	h := &steerHandle{s: s}
@@ -98,12 +98,27 @@ func (r *Runner) setSteerer(ref string, s agent.Steerer) func() {
 	if r.steerers == nil {
 		r.steerers = map[string]*steerHandle{}
 	}
-	r.steerers[ref] = h
+	added := make([]string, 0, len(keys))
+	seen := make(map[string]bool, len(keys))
+	for _, key := range keys {
+		key = strings.TrimSpace(key)
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		r.steerers[key] = h
+		added = append(added, key)
+	}
 	r.mu.Unlock()
+	if len(added) == 0 {
+		return func() {}
+	}
 	return func() {
 		r.mu.Lock()
-		if r.steerers[ref] == h {
-			delete(r.steerers, ref)
+		for _, key := range added {
+			if r.steerers[key] == h {
+				delete(r.steerers, key)
+			}
 		}
 		r.mu.Unlock()
 	}
@@ -179,6 +194,12 @@ type RunSpec struct {
 	ForkFrom     string
 	// Timeout bounds this run; zero uses RunnerOptions.DefaultTimeout.
 	Timeout time.Duration
+	// SteerKey is an optional host address for steering this live run in
+	// addition to its sa_... reference (team tasks pass their board task id).
+	SteerKey string
+	// OnRef is called once the run's sa_... reference exists, before the child
+	// starts, so a host can show the live reference on a running card.
+	OnRef func(ref string)
 }
 
 type RunOutput struct {
@@ -267,6 +288,9 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 		return RunOutput{}, Refuse(FailureStore, err)
 	}
 	defer run.Release()
+	if spec.OnRef != nil && run.Ref != "" {
+		spec.OnRef(run.Ref)
+	}
 	if err := r.applyContinuation(ctx, run, spec); err != nil {
 		return RunOutput{}, Refuse(FailureContinuation, err)
 	}
@@ -301,7 +325,7 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 		if prevOnStart != nil {
 			prevOnStart(s)
 		}
-		unregister = r.setSteerer(run.Ref, s)
+		unregister = r.setSteerer([]string{run.Ref, spec.SteerKey}, s)
 	}
 	parentID, parent, _, _ := agent.CallContext(ctx)
 	childCtx := agent.WithUserImages(ctx, agent.SubagentImageCandidates(ctx))

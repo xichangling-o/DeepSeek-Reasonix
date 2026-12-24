@@ -309,3 +309,40 @@ func TestTeamTemplateSaveRequiresWorkspace(t *testing.T) {
 		t.Fatalf("PUT without workspace = %d %s, want 400 team.workspace_missing", resp.StatusCode, raw)
 	}
 }
+
+func TestTeamSteerAndStopRoutesRefuseNonRunningTasks(t *testing.T) {
+	srv, _ := teamServer(t)
+
+	resp, err := http.Post(srv.URL+"/team/run", "application/json",
+		strings.NewReader(`{"goal":"g","templateId":"default","roles":["review"]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("team/run = %d, want 204", resp.StatusCode)
+	}
+
+	for _, tc := range []struct {
+		path   string
+		body   string
+		status int
+		code   string
+	}{
+		{"/team/steer", `{"taskId":"task/review","text":"   "}`, http.StatusBadRequest, "team.steer_empty"},
+		{"/team/steer", `{"taskId":"task/review","text":"focus"}`, http.StatusConflict, "team.task_not_running"},
+		{"/team/steer", `{"taskId":"task/missing","text":"focus"}`, http.StatusBadRequest, "team.task_unknown"},
+		{"/team/stop", `{"taskId":"task/review"}`, http.StatusConflict, "team.task_not_running"},
+		{"/team/stop", `{"taskId":"task/missing"}`, http.StatusBadRequest, "team.task_unknown"},
+	} {
+		resp, err := http.Post(srv.URL+tc.path, "application/json", strings.NewReader(tc.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != tc.status || reasonOf(t, raw).Code != tc.code {
+			t.Fatalf("%s %s = %d %s, want %d %s", tc.path, tc.body, resp.StatusCode, raw, tc.status, tc.code)
+		}
+	}
+}

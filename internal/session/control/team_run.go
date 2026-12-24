@@ -58,6 +58,10 @@ var (
 	ErrTeamTaskUnknown = errors.New("team task is not on this board")
 	// ErrTeamTaskNotFailed reports a retry on a task that is not failed.
 	ErrTeamTaskNotFailed = errors.New("team task is not failed")
+	// ErrTeamTaskNotRunning reports steering or stopping a task with no live run.
+	ErrTeamTaskNotRunning = errors.New("team task is not running")
+	// ErrTeamSteerEmpty reports an empty steering message.
+	ErrTeamSteerEmpty = errors.New("team steering message is empty")
 )
 
 // teamRunState tracks the team executions this controller still owns, so a
@@ -67,6 +71,7 @@ type teamRunState struct {
 	active  int
 	seq     int
 	cancels map[int]context.CancelFunc
+	tasks   map[string]*taskCancel
 	closed  bool
 }
 
@@ -341,6 +346,7 @@ func (c *Controller) RetryTeamTask(ctx context.Context, taskID string) error {
 	board.Tasks[index].UpdatedAt = time.Now().UnixMilli()
 	task := board.Tasks[index]
 	goal := board.Goal
+	peers := teamBoardPeers(board, role.ID)
 
 	var runID int
 	var runCtx context.Context
@@ -365,9 +371,11 @@ func (c *Controller) RetryTeamTask(ctx context.Context, taskID string) error {
 	if c.teamRunner == nil {
 		return nil
 	}
+	mailbox := newTeamMailbox(tmpl.Roles)
 	go func() {
 		defer c.teamRun.end(runID, cancel)
-		c.executeTeamRole(runCtx, sessionPath, parentSession, goal, role, task)
+		c.executeTeamRole(runCtx, sessionPath, parentSession, goal, role, task, mailbox, peers)
+		c.recordTeamMessages(sessionPath, mailbox.Drain("parent"))
 	}()
 	return nil
 }
@@ -389,12 +397,13 @@ func (c *Controller) executeTeamRun(ctx context.Context, sessionPath, parentSess
 			reads = append(reads, role)
 		}
 	}
+	mailbox := newTeamMailbox(roles)
 	for _, role := range writes {
 		if ctx.Err() != nil {
 			c.failQueuedTeamTasks(sessionPath, ctx.Err())
 			return
 		}
-		c.executeTeamRole(ctx, sessionPath, parentSession, goal, role, byRole[role.ID])
+		c.executeTeamRole(ctx, sessionPath, parentSession, goal, role, byRole[role.ID], mailbox, teamRolePeers(roles, role.ID))
 	}
 	var wg sync.WaitGroup
 	for _, role := range reads {
@@ -405,10 +414,11 @@ func (c *Controller) executeTeamRun(ctx context.Context, sessionPath, parentSess
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			c.executeTeamRole(ctx, sessionPath, parentSession, goal, role, byRole[role.ID])
+			c.executeTeamRole(ctx, sessionPath, parentSession, goal, role, byRole[role.ID], mailbox, teamRolePeers(roles, role.ID))
 		}()
 	}
 	wg.Wait()
+	c.recordTeamMessages(sessionPath, mailbox.Drain("parent"))
 	if ctx.Err() != nil {
 		c.failQueuedTeamTasks(sessionPath, ctx.Err())
 	}
@@ -417,7 +427,7 @@ func (c *Controller) executeTeamRun(ctx context.Context, sessionPath, parentSess
 
 // executeTeamRole runs one role's task through the delegation runner and keeps
 // the board task's state, node, reference, result and error in step.
-func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSession, goal string, role team.Role, task teamboard.Task) {
+func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSession, goal string, role team.Role, task teamboard.Task, mailbox *delegation.Mailbox, peers []string) {
 	if c.teamRunner == nil {
 		return
 	}
@@ -437,6 +447,12 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 		})
 		return
 	}
+	taskCtx, cancelTask := context.WithCancel(ctx)
+	untrackTask := c.teamRun.trackTask(taskID, cancelTask)
+	defer func() {
+		untrackTask()
+		cancelTask()
+	}()
 	_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
 		t.State = teamboard.StateRunning
 		t.NodeID = nodeID
@@ -452,23 +468,30 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 	if c.sink != nil {
 		sink = teamUsageSink{AuditForwarder: event.AuditForwarder{Inner: c.sink}}
 	}
-	runCtx := agent.WithParentSession(ctx, parentSession)
+	runCtx := agent.WithParentSession(taskCtx, parentSession)
+	if mailbox != nil {
+		runCtx = delegation.WithMailbox(runCtx, mailbox, role.ID)
+	}
 	runCtx = agent.WithToolCallContext(runCtx, callID, sink, c, false)
 	out, err := c.teamRunner.Run(runCtx, delegation.RunSpec{
 		Title:    teamRoleTitle(role),
-		Task:     teamRoleTaskPrompt(goal, role),
+		Task:     teamRoleTaskPrompt(goal, role, peers),
 		Kind:     "team",
 		Name:     role.ID,
 		Role:     role.ID,
 		Profile:  role.Profile,
 		ReadOnly: role.Grant != team.GrantWrite,
 		Index:    0,
+		SteerKey: taskID,
+		OnRef:    func(ref string) { _ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) { t.Ref = ref }) },
 	})
 	env := delegation.Envelope(teamRoleTitle(role), out, err, 0)
 	if err != nil {
 		msg := strings.TrimSpace(env.Error)
 		if ctx.Err() != nil {
 			msg = "team run cancelled: " + ctx.Err().Error()
+		} else if taskCtx.Err() != nil {
+			msg = "stopped by user"
 		}
 		_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
 			t.State = teamboard.StateFailed
@@ -490,7 +513,7 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 }
 
 // SteerSubagent sends mid-run guidance to a running team or spawned sub-agent
-// by its sa_... reference, when the wired runner supports steering.
+// by its sa_... reference or steer key, when the runner supports steering.
 func (c *Controller) SteerSubagent(ref, text string) bool {
 	c.mu.Lock()
 	r := c.teamRunner
@@ -606,7 +629,7 @@ func teamRoleTitle(role team.Role) string {
 	return role.ID
 }
 
-func teamRoleTaskPrompt(goal string, role team.Role) string {
+func teamRoleTaskPrompt(goal string, role team.Role, peers []string) string {
 	var b strings.Builder
 	b.WriteString("Team goal:\n")
 	b.WriteString(goal)
@@ -618,6 +641,11 @@ func teamRoleTaskPrompt(goal string, role team.Role) string {
 	if desc := strings.TrimSpace(role.Description); desc != "" {
 		b.WriteString("\nRole responsibility: ")
 		b.WriteString(desc)
+	}
+	if len(peers) > 0 {
+		b.WriteString("\nTeammates you can message with send_subagent_message: ")
+		b.WriteString(strings.Join(peers, ", "))
+		b.WriteString(". Address the coordinator as \"parent\".")
 	}
 	b.WriteString("\n\nComplete the part of the team goal that belongs to this role. Return a concise, evidence-backed result the coordinator can merge with the other roles' results.")
 	if role.Grant != team.GrantWrite {

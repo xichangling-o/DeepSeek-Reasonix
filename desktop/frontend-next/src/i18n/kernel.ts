@@ -837,6 +837,8 @@ const SAID: Record<string, string> = {
   "team.not_bound": "team.error.not_bound",
   "team.task_unknown": "team.error.task_unknown",
   "team.task_not_failed": "team.error.not_failed",
+  "team.task_not_running": "team.error.task_not_running",
+  "team.steer_empty": "team.error.steer_empty",
 };
 
 /** Reason is what a refused request answers with. `error` is English fallback

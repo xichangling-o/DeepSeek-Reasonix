@@ -6,7 +6,7 @@ import { HttpError } from "./port";
 import type { AccountState, AgentPort, Completion, CompletionItem, DeviceGrant, DisplayCurrencySettings, StudioLogs, VersionHub, VersionNotes, ApprovalMode, ApprovalVerdict, Checkpoint, RewindPlan, RewindResult, RewindUndo, RewindScope, HistoryMessage, HostTodo, BrowserTab, ModelEntry, Preset, ProviderSetup, RoleAssignments, RoleOverride, SessionEntry, SessionStatus, WalletReading, MemoryCatalog, MemoryEdit, UsageReport, UploadReport, MemoryEntry, WorkspaceInfo, Attachment, DroppedRef, Queue, QueueItem, Queued, ChipCall, NotifyPrefs, TrayPrefs, UsageQuery } from "./port";
 import type { ExecutionGraphRead, TrajectoryRead, WireEvent } from "./wire";
 import type { TeamBoard, TeamRunSpec, TeamTemplate, TeamTemplatesResponse } from "./team";
-import { cloneMockTeamTemplate, defaultMockTeamTemplate, mockTeamProfiles, mockTeamRunBoard } from "./mock_team";
+import { cloneMockTeamTemplate, defaultMockTeamTemplate, mockTeamProfiles, mockTeamRunBoard, mockSteerTeamTask, mockStopTeamTask } from "./mock_team";
 import { MockWorkspace, mockWorkspaces, mockWorktreeSources, MockPreparations } from "./mock_workspace";
 import { SCRIPT, mockMsgIndex, mockTurnStart } from "./fixture";
 import { MockExecutionHold, mockExecutionGraph } from "./mock_graph";
@@ -813,4 +813,6 @@ export class MockPort extends MockWorkspace implements AgentPort {
       tasks: this.mockBoard.tasks.map((task) => task.id === taskId ? { ...task, state: "queued", attempt: (task.attempt ?? 0) + 1, retryOf: taskId } : task),
     };
   }
+  async steerTeamTask(taskId: string, text: string) { this.mockBoard = mockSteerTeamTask(this.mockBoard, taskId, text); }
+  async stopTeamTask(taskId: string) { this.mockBoard = mockStopTeamTask(this.mockBoard, taskId); }
 }

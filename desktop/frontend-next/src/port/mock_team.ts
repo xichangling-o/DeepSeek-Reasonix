@@ -2,6 +2,7 @@
 // mock.ts so the port class stays within its file-size budget.
 
 import type { TeamBoard, TeamProfile, TeamRunSpec, TeamTemplate } from "./team";
+import { HttpError } from "./port";
 
 export const mockTeamProfiles: TeamProfile[] = [
   { id: "explore", defaultGrant: "read" }, { id: "review", defaultGrant: "read" },
@@ -44,4 +45,30 @@ export function mockTeamRunBoard(template: TeamTemplate, spec: TeamRunSpec): Tea
       state: "queued" as const, updatedAt: Date.now(),
     }));
   return { schema: 1, sessionId: "mock", templateId: spec.templateId, goal: spec.goal, tasks };
+}
+
+export function mockSteerTeamTask(board: TeamBoard, taskId: string, text: string): TeamBoard {
+  const trimmed = text.trim();
+  if (!trimmed) throw new HttpError(400, "team steering message is empty", { code: "team.steer_empty" });
+  const task = board.tasks.find((candidate) => candidate.id === taskId);
+  if (!task) throw new HttpError(400, "team task is not on this board", { code: "team.task_unknown" });
+  if (task.state !== "running") throw new HttpError(409, "team task is not running", { code: "team.task_not_running" });
+  return {
+    ...board,
+    tasks: board.tasks.map((candidate) => candidate.id === taskId
+      ? { ...candidate, messages: [...(candidate.messages ?? []), { from: "user", text: trimmed, at: Date.now() }].slice(-8) }
+      : candidate),
+  };
+}
+
+export function mockStopTeamTask(board: TeamBoard, taskId: string): TeamBoard {
+  const task = board.tasks.find((candidate) => candidate.id === taskId);
+  if (!task) throw new HttpError(400, "team task is not on this board", { code: "team.task_unknown" });
+  if (task.state !== "running") throw new HttpError(409, "team task is not running", { code: "team.task_not_running" });
+  return {
+    ...board,
+    tasks: board.tasks.map((candidate) => candidate.id === taskId
+      ? { ...candidate, state: "failed" as const, failure: "cancelled", error: "stopped by user" }
+      : candidate),
+  };
 }

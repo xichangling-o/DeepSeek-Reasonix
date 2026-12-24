@@ -54,7 +54,7 @@ import type { TerminalPort } from "./terminal";
 import type { StoragePlan, StorageQuery, StorageState } from "./storage";
 import type { FeedbackBoard, FeedbackBoardMe, FeedbackEnv, FeedbackImage, FeedbackLinkedInstall, FeedbackMine, FeedbackReceipt, FeedbackReplyReceipt, FeedbackRequest } from "./feedback";
 import type { PersonaDraft, PersonaSettings, PresentFilesSettings } from "./boundary";
-import type { TeamBoard, TeamRunSpec, TeamTemplate, TeamTemplatesResponse } from "./team";
+import type { TeamPort } from "./team";
 export type * from "./plugin";
 export type * from "./schedule";
 export type * from "./market";
@@ -183,7 +183,7 @@ export interface TrayPrefs {
   closeToTray: boolean;
 }
 
-export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePreviewPort, SessionTailPort, UploadUsagePort, TerminalPort {
+export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePreviewPort, SessionTailPort, UploadUsagePort, TerminalPort, TeamPort {
   providerSetup(): Promise<ProviderSetup | null>;
   saveProviderKey(apiKey: string): Promise<void>;
   // The models that answer the job asked about; "chat" when none is named.
@@ -791,10 +791,4 @@ export interface AgentPort extends RunningWorkPort, MemoryHoldPort, WorkspacePre
   setModelMode(mode: string): Promise<void>;
   compaction(): Promise<CompactionSettings>;
   setGoal(text: string): Promise<void>;
-  // The Team workbench (WS1): board, run/retry, and the template catalog.
-  teamBoard(): Promise<TeamBoard>;
-  startTeamRun(spec: TeamRunSpec): Promise<void>;
-  retryTeamTask(taskId: string): Promise<void>;
-  teamTemplates(): Promise<TeamTemplatesResponse>;
-  saveTeamTemplate(template: TeamTemplate): Promise<TeamTemplate>;
 }

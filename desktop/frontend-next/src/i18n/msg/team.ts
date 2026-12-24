@@ -6,6 +6,10 @@ import type { Messages } from "./types";
 export const TEAM: Messages = {
   "team.action.refresh": { zh: "刷新", en: "Refresh" },
   "team.action.retry": { zh: "重试", en: "Retry" },
+  "team.action.steer": { zh: "发送", en: "Send" },
+  "team.action.stop": { zh: "停止", en: "Stop" },
+  "team.steer_placeholder": { zh: "给该成员发消息或纠偏…", en: "Message or steer this member…" },
+  "team.msg.you": { zh: "你", en: "You" },
   "team.action.start": { zh: "开始团队任务", en: "Start the team run" },
   "team.action.roles": { zh: "角色", en: "Roles" },
   "team.attempts": { zh: "{n} 次尝试", en: "{n} attempts" },
@@ -119,4 +123,6 @@ export const TEAM: Messages = {
   "team.error.workspace_missing": { zh: "当前会话没有工作区，无法保存团队模板。", en: "This session has no workspace, so the team template cannot be saved." },
   "team.error.not_failed": { zh: "只有失败的任务可以重试。", en: "Only a failed task can be retried." },
   "team.error.task_unknown": { zh: "任务不存在或已不在任务板上。", en: "That task is not on this board anymore." },
+  "team.error.task_not_running": { zh: "该任务当前未在运行，消息或停止操作未生效。", en: "That task is not running, so the message or stop did not apply." },
+  "team.error.steer_empty": { zh: "纠偏消息不能为空。", en: "The steering message cannot be empty." },
 };

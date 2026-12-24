@@ -18,6 +18,8 @@ import (
 func (s *Server) registerTeamRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /team/run", s.teamRun)
 	mux.HandleFunc("POST /team/retry", s.teamRetry)
+	mux.HandleFunc("POST /team/steer", s.teamSteer)
+	mux.HandleFunc("POST /team/stop", s.teamStop)
 	mux.HandleFunc("GET /team/report", s.teamBoard)
 	mux.HandleFunc("GET /team/templates", s.teamTemplates)
 	mux.HandleFunc("PUT /team/templates/{id}", s.teamSaveTemplate)
@@ -94,6 +96,45 @@ func (s *Server) teamRetry(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (s *Server) teamSteer(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		TaskID string `json:"taskId"`
+		Text   string `json:"text"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		badBody(w)
+		return
+	}
+	if strings.TrimSpace(body.TaskID) == "" {
+		missingField(w, "taskId")
+		return
+	}
+	if err := s.ctl().SteerTeamTask(body.TaskID, body.Text); err != nil {
+		if !teamRefusal(w, err) {
+			writeErr(w, http.StatusBadRequest, err)
+		}
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) teamStop(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		TaskID string `json:"taskId"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.TaskID) == "" {
+		missingField(w, "taskId")
+		return
+	}
+	if err := s.ctl().StopTeamTask(body.TaskID); err != nil {
+		if !teamRefusal(w, err) {
+			writeErr(w, http.StatusBadRequest, err)
+		}
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // teamRefusal maps the controller's team sentinels to dotted refusal codes.
 func teamRefusal(w http.ResponseWriter, err error) bool {
 	switch {
@@ -116,6 +157,10 @@ func teamRefusal(w http.ResponseWriter, err error) bool {
 		refuse(w, http.StatusBadRequest, "team.task_unknown", err.Error(), nil)
 	case errors.Is(err, control.ErrTeamTaskNotFailed):
 		refuse(w, http.StatusBadRequest, "team.task_not_failed", err.Error(), nil)
+	case errors.Is(err, control.ErrTeamTaskNotRunning):
+		refuse(w, http.StatusConflict, "team.task_not_running", err.Error(), nil)
+	case errors.Is(err, control.ErrTeamSteerEmpty):
+		refuse(w, http.StatusBadRequest, "team.steer_empty", err.Error(), nil)
 	default:
 		return false
 	}

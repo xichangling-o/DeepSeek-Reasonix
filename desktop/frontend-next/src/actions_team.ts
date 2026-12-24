@@ -3,6 +3,8 @@ import type { UIAction } from "./actions";
 // Team role settings dialog and roster entries; split out of actions.ts to
 // keep the registry file under its ceiling.
 export const TEAM_ACTIONS: UIAction[] = [
+  { id: "team.steer", kind: "kernel-mutation", target: "entity", proof: "interaction" },
+  { id: "team.stop", kind: "kernel-mutation", target: "entity", proof: "interaction" },
   { id: "team.roles", kind: "view", target: "none", proof: "interaction" },
   { id: "team.roles-close", kind: "view", target: "none", proof: "interaction" },
   { id: "team.roles-all", kind: "view", target: "none", proof: "interaction" },

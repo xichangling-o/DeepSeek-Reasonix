@@ -55,6 +55,27 @@
 .team-state[data-s="queued"] { background: var(--overlay); color: var(--muted); }
 .team-card-foot { display: flex; align-items: center; gap: 6px; color: var(--faint); font: var(--w-reg) var(--fs-micro) var(--ui); }
 .team-card-foot .team-retry { margin-left: auto; height: 22px; padding: 0 8px; }
+.team-card-ref { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1 var(--mono); }
+.team-card-msgs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 150px; overflow-y: auto; }
+.team-msg {
+  padding: 5px 8px; border-radius: var(--r-sm); background: var(--overlay); color: var(--muted);
+  font: var(--w-reg) var(--fs-micro)/1.45 var(--ui); word-break: break-word;
+}
+.team-msg b { margin-right: 5px; color: var(--text); font-weight: var(--w-med); }
+.team-msg[data-from="user"] { background: var(--deleg-wash); color: var(--text); }
+.team-msg[data-from="user"] b { color: var(--deleg); }
+.team-card-ctl { display: flex; align-items: center; gap: 5px; }
+.team-card-ctl .team-steer-input {
+  flex: 1; min-width: 0; height: 26px; box-sizing: border-box; padding: 0 8px;
+  border: 1px solid var(--control-edge); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text); font: var(--w-reg) var(--fs-micro) var(--ui);
+  outline: none;
+}
+.team-card-ctl .team-steer-input:focus {
+  border-color: var(--focus); box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 20%, transparent);
+}
+.team-card-ctl .team-steer-input::placeholder { color: var(--ghost); }
+.team-card-ctl .act { flex: none; height: 22px; padding: 0 8px; }
 
 .team-empty { margin: 40px auto 0; text-align: center; color: var(--muted); }
 .team-empty-title { margin: 0 0 6px; font: var(--w-med) var(--fs-lead) var(--ui); color: var(--text); }

@@ -97,3 +97,39 @@ it("shows the template roster with enabled chips, custom marker and the role set
   fireEvent.click(screen.getByRole("button", { name: "角色" }));
   expect(onOpenRoles).toHaveBeenCalledTimes(2);
 });
+
+it("a running card steers, stops, and shows recorded messages while control is allowed", () => {
+  const onSteer = vi.fn();
+  const onStop = vi.fn();
+  const running = board([task({
+    state: "running",
+    ref: "sa_live_1234",
+    messages: [{ from: "user", text: "focus on parser" }, { from: "explore", text: "found the tests" }],
+  })]);
+  const props = { goal: "g", goalStatus: "running", board: running, canAct: false, onRefresh: () => {}, onRetry: () => {}, onSteer, onStop, onBack: () => {} };
+  const { rerender } = render(<TeamView {...props} canControl />);
+  expect(screen.getByTestId("team-task-messages").textContent).toContain("focus on parser");
+  expect(screen.getByTestId("team-task-messages").textContent).toContain("found the tests");
+  expect(screen.getByText("sa_live_1234")).toBeTruthy();
+  expect(screen.getByText("你")).toBeTruthy();
+
+  const input = screen.getByPlaceholderText("给该成员发消息或纠偏…");
+  expect((screen.getByRole("button", { name: "发送" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(input, { target: { value: "  tighten scope  " } });
+  fireEvent.click(screen.getByRole("button", { name: "发送" }));
+  expect(onSteer).toHaveBeenCalledExactlyOnceWith("task/explore", "tighten scope");
+  expect((input as HTMLInputElement).value).toBe("");
+
+  fireEvent.change(input, { target: { value: "check edge cases" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onSteer).toHaveBeenCalledTimes(2);
+  expect(onSteer).toHaveBeenLastCalledWith("task/explore", "check edge cases");
+
+  fireEvent.click(screen.getByRole("button", { name: "停止" }));
+  expect(onStop).toHaveBeenCalledExactlyOnceWith("task/explore");
+
+  rerender(<TeamView {...props} canControl={false} />);
+  expect(screen.queryByPlaceholderText("给该成员发消息或纠偏…")).toBeNull();
+  expect(screen.queryByRole("button", { name: "发送" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "停止" })).toBeNull();
+});

@@ -272,6 +272,9 @@ func (f *fakeTeamRunner) Run(ctx context.Context, spec delegation.RunSpec) (dele
 		default:
 		}
 	}
+	if spec.OnRef != nil {
+		spec.OnRef("sa_live_" + spec.Role)
+	}
 	if f.block != nil {
 		select {
 		case <-f.block:

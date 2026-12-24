@@ -260,6 +260,39 @@ func TestRunSteersARunningChildByReference(t *testing.T) {
 	}
 }
 
+func TestRunSteersARunningChildBySteerKey(t *testing.T) {
+	p := &scriptedRunProvider{}
+	var runner *Runner
+	p.stream = func(_ context.Context, call int, _ provider.Request) (<-chan provider.Chunk, error) {
+		if call == 0 {
+			if !runner.Steer("task/coder", "focus on tests") {
+				return chunkStream(provider.Chunk{Type: provider.ChunkError, Err: errors.New("no steerer registered for key")}), nil
+			}
+			return chunkStream(
+				provider.Chunk{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "c1", Name: "bash", Arguments: `{"command":"echo one"}`}},
+				provider.Chunk{Type: provider.ChunkDone},
+			), nil
+		}
+		return chunkStream(provider.Chunk{Type: provider.ChunkText, Text: "guided by key"}, provider.Chunk{Type: provider.ChunkDone}), nil
+	}
+	runner = runTestRunner(t, p, RunnerOptions{Store: NewSubagentStore(testenv.TempDir(t)), WorkspaceRoot: testenv.TempDir(t)})
+	ctx := agent.WithParentSession(context.Background(), "parent-session")
+	var liveRef string
+	out, err := runner.Run(ctx, RunSpec{Title: "work", Task: "do it", SteerKey: "task/coder", OnRef: func(ref string) { liveRef = ref }})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if liveRef == "" || liveRef != out.Ref {
+		t.Fatalf("OnRef = %q, out.Ref = %q, want the live reference", liveRef, out.Ref)
+	}
+	if !strings.Contains(requestText(p.request(1)), "focus on tests") {
+		t.Fatalf("second request did not carry the keyed steer:\n%s", requestText(p.request(1)))
+	}
+	if runner.Steer("task/coder", "too late") {
+		t.Fatal("a finished run still admitted guidance by steer key")
+	}
+}
+
 func requestText(req provider.Request) string {
 	var b strings.Builder
 	for _, m := range req.Messages {

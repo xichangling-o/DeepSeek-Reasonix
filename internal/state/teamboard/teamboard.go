@@ -31,6 +31,14 @@ const (
 // schema is discarded and rebuilt rather than half-read.
 const Schema = 1
 
+// TaskMessage is one bounded steering or member message recorded against a
+// board task: the user's guidance or a sibling's note to the coordinator.
+type TaskMessage struct {
+	From string `json:"from"`
+	Text string `json:"text"`
+	At   int64  `json:"at,omitempty"`
+}
+
 // Task is one delegated item on the board.
 type Task struct {
 	ID          string   `json:"id"`
@@ -55,7 +63,10 @@ type Task struct {
 	Wrote     []string `json:"wrote,omitempty"`
 	Tokens    int      `json:"tokens,omitempty"`
 	WallMs    int64    `json:"wallMs,omitempty"`
-	UpdatedAt int64    `json:"updatedAt"`
+	// Messages keeps the most recent bounded steering/member messages so the
+	// workbench shows what was sent without another side channel.
+	Messages  []TaskMessage `json:"messages,omitempty"`
+	UpdatedAt int64         `json:"updatedAt"`
 }
 
 // Board is the whole board for one session.

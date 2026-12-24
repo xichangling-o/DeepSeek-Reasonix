@@ -4,6 +4,12 @@
 
 export type TeamTaskState = "queued" | "running" | "review" | "done" | "failed";
 
+export interface TeamTaskMessage {
+  from: string;
+  text: string;
+  at?: number;
+}
+
 export interface TeamTask {
   id: string;
   title: string;
@@ -23,6 +29,7 @@ export interface TeamTask {
   wrote?: string[];
   tokens?: number;
   wallMs?: number;
+  messages?: TeamTaskMessage[];
   updatedAt: number;
 }
 
@@ -67,4 +74,14 @@ export interface TeamRunSpec {
   templateId: string;
   roles?: string[];
   root?: string;
+}
+
+export interface TeamPort {
+  teamBoard(): Promise<TeamBoard>;
+  startTeamRun(spec: TeamRunSpec): Promise<void>;
+  retryTeamTask(taskId: string): Promise<void>;
+  steerTeamTask(taskId: string, text: string): Promise<void>;
+  stopTeamTask(taskId: string): Promise<void>;
+  teamTemplates(): Promise<TeamTemplatesResponse>;
+  saveTeamTemplate(template: TeamTemplate): Promise<TeamTemplate>;
 }

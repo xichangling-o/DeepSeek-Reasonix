@@ -631,8 +631,8 @@ export class SsePort extends SseTerminal implements AgentPort {
   setGoal(text: string) {
     return this.post("/goal", { goal: text });
   }
-  // The fold+read answers the board as of now; the run and retry are the two
-  // writes the workbench drives.
+  // The fold+read answers the board as of now; the run, retry, steer and stop
+  // are the writes the workbench drives.
   teamBoard() {
     return this.post0<TeamBoard>("/team/fold");
   }
@@ -641,6 +641,12 @@ export class SsePort extends SseTerminal implements AgentPort {
   }
   retryTeamTask(taskId: string) {
     return this.post("/team/retry", { taskId });
+  }
+  steerTeamTask(taskId: string, text: string) {
+    return this.post("/team/steer", { taskId, text });
+  }
+  stopTeamTask(taskId: string) {
+    return this.post("/team/stop", { taskId });
   }
   teamTemplates() {
     return this.get<TeamTemplatesResponse>("/team/templates");

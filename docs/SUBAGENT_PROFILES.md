@@ -92,9 +92,10 @@ spawn_agents(tasks=[
 - Failure classes are `no_task`, `depth_exceeded`, `no_tools`,
   `model_unresolved`, `timeout`, `cancelled`, `continuation_invalid`, `store`
   and `internal`. `workflow_run` reports them plus usage per task and in total.
-- A running child can be steered by its `sa_...` reference through
-  `delegation.Runner.Steer` / `SteerHostNotice` or `Controller.SteerSubagent`;
-  guidance is read at the child's next tool boundary.
+- A running child can be steered by its `sa_...` reference or optional
+  `RunSpec.SteerKey` through `Runner.Steer` / `SteerHostNotice`; team tasks use
+  `Controller.SteerTeamTask` / `StopTeamTask` by board task id, and guidance
+  lands at the next tool boundary.
 - Children inherit the parent session's checkpoint mutation observer, so their
   writes enter the same rewind history.
 

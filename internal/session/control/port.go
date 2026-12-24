@@ -612,6 +612,8 @@ type SessionAPI interface {
 type TeamControl interface {
 	StartTeamRun(ctx context.Context, spec TeamRunSpec) error
 	RetryTeamTask(ctx context.Context, taskID string) error
+	SteerTeamTask(taskID, text string) error
+	StopTeamTask(taskID string) error
 	TeamBoard() teamboard.Board
 	TeamTemplates() []team.Template
 	TeamProfiles() []team.ProfileOption
