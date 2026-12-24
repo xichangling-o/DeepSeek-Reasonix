@@ -940,3 +940,34 @@ describe("what a turn spent against what the session spent", () => {
     expect(s.metrics.turn).toEqual([{ currency: "CNY", amount: 2 }]);
   });
 });
+
+describe("a review_report result becomes a review card of its own", () => {
+  const review = (args: string, err?: string): SessionEvent =>
+    ({ kind: "tool_result", tool: { id: "r1", name: "review_report", args, err, output: "review recorded", readOnly: true } }) as SessionEvent;
+
+  it("parses the structured payload off the call's arguments", () => {
+    const s = run([
+      { kind: "tool_dispatch", tool: { id: "r1", name: "review_report", args: "{}", readOnly: true } } as SessionEvent,
+      review(JSON.stringify({
+        kind: "review", verdict: "warn", reviewed_paths: ["a.go"],
+        findings: [{ severity: "should-fix", summary: "check nil", path: "a.go", line: 9 }],
+      })),
+    ]);
+    const cards = s.items.filter((i): i is Extract<Item, { t: "review" }> => i.t === "review");
+    expect(cards).toHaveLength(1);
+    expect(cards[0].r.verdict).toBe("warn");
+    expect(cards[0].r.findings[0].path).toBe("a.go");
+    expect(cards[0].r.findings[0].line).toBe(9);
+    // The raw tool card is replaced by the review card, not duplicated.
+    expect(tools(s)).toHaveLength(0);
+  });
+
+  it("leaves a failed or unparsable report as an ordinary tool card", () => {
+    const failed = run([review("not json", "invalid review_report JSON")]);
+    expect(failed.items.filter((i) => i.t === "review")).toHaveLength(0);
+    expect(tools(failed)).toHaveLength(1);
+    const junk = run([review('{"verdict":""}')]);
+    expect(junk.items.filter((i) => i.t === "review")).toHaveLength(0);
+    expect(tools(junk)).toHaveLength(1);
+  });
+});

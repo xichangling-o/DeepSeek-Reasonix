@@ -264,3 +264,20 @@
 .md table { width: 100%; table-layout: auto; }
 .md th, .md td { padding-right: 16px; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
 .md td code, .md th code { white-space: normal; overflow-wrap: anywhere; }
+
+/* ---------- 评审卡：review_report 的结构化结论 ---------- */
+.review-findings { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0 22px; }
+.review-group { display: flex; flex-direction: column; gap: 4px; }
+.review-group-h { color: var(--faint); font: var(--w-med) var(--fs-micro)/1.4 var(--ui); }
+.review-group[data-sev="blocking"] .review-group-h { color: var(--err-ink); }
+.review-group[data-sev="should-fix"] .review-group-h { color: var(--warn-ink); }
+.review-finding { display: flex; flex-direction: column; gap: 1px; color: var(--muted); font: var(--w-reg) var(--fs-meta)/1.55 var(--ui); }
+.review-text { overflow-wrap: anywhere; }
+.review-loc {
+  align-self: flex-start; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--accent-ink); font: var(--w-med) var(--fs-micro)/1.5 var(--mono);
+  text-align: start; overflow-wrap: anywhere;
+}
+.review-loc:hover { text-decoration: underline; }
+.review-loc:disabled { color: var(--faint); cursor: default; text-decoration: none; }
+.review-loc:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: var(--r-xs); }

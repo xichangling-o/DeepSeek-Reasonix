@@ -1,8 +1,8 @@
 import { Fragment, memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { t } from "../i18n";
 import { useEarlierFold } from "./EarlierFold";
-import type { Item, Waiting } from "../state/session";
 import type { ExtensionSurface } from "../port/wire";
+import type { Item, Waiting } from "../state/session";
 import type { AgentPort, ApprovalVerdict, Checkpoint, RewindPlan, RewindResult, RewindScope } from "../port/port";
 import { Hero } from "./Hero";
 import { Await } from "./Await";
@@ -25,6 +25,7 @@ import { ReadsCard } from "./cards/ReadsCard";
 import { UserCard } from "./cards/UserCard";
 import { NoticeCard } from "./cards/NoticeCard";
 import { RememberCard } from "./cards/RememberCard";
+import { ReviewCard } from "./cards/ReviewCard";
 import { ExtensionCard } from "./cards/ExtensionCard";
 import { toolChangedFile, toolFailed } from "./cards/outcome";
 import { foldEarlier } from "./activityEarlier";
@@ -782,13 +783,12 @@ const Row = memo(function Row({
       return <><ApprovalCard item={it} onApprove={onApprove} onFullAccess={onFullAccess} onPlan={onPlan} />{afterAnswer}</>;
     case "ask":
       return it.ask.questions.some(q => q.surface) ? <SurfaceCard item={it} onAnswer={onAnswer} port={port} /> : it.ask.origin ? <ElicitCard item={it} onAnswer={onAnswer} /> : <AskCard item={it} onAnswer={onAnswer} onEngage={port?.engageQuestion?.bind(port)} refine={port?.refinePrompt?.bind(port)} />;
-    case "compaction":
-      return <CompactionCard c={it.c} done={it.done} />;
-
+    case "compaction": return <CompactionCard c={it.c} done={it.done} />;
     case "remember":
       return <RememberCard m={it.m} forgotten={it.forgotten} onForget={(name) => onForget(it.id, name)} />;
-    case "worked":
-      return <WorkedLine ms={it.ms} startedAt={it.startedAt} />;
+    case "review":
+      return <ReviewCard r={it.r} onOpenFile={reply?.openDeliveredFile ? (p) => void reply.openDeliveredFile!(p) : undefined} />;
+    case "worked": return <WorkedLine ms={it.ms} startedAt={it.startedAt} />;
     case "extension":
       return <ExtensionCard ext={it.ext} onInvoke={onExtInvoke} onSubmit={onExtSubmit} />;
     case "notice":

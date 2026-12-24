@@ -10,14 +10,14 @@ import { estimateTokens, sample } from "../port/tokens";
 import type { HistoryMessage } from "../port/port";
 import { plural, t } from "../i18n";
 import { currentStep, stepDone, stepLabel } from "./session_types";
-import type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, RuntimeNotice, SessionEvent, SessionState, TodoStatus, TurnTerminal, Waiting } from "./session_types";
+import type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, ReviewReportView, RuntimeNotice, SessionEvent, SessionState, TodoStatus, TurnTerminal, Waiting } from "./session_types";
 import { DEFAULT_CURRENCY, foldUsage, quoteAmount } from "./usage";
 
 // The types live next door; this stays their way in, so no reader of a
 // session has to know they were split off.
 import { splitProviderSearch } from "./providersearch";
 
-export type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, RuntimeNotice, SessionEvent, SessionState, TodoStatus, TurnTerminal, Waiting };
+export type { CurrencyAmount, Item, Metrics, PlanStep, RememberedFact, ReviewReportView, RuntimeNotice, SessionEvent, SessionState, TodoStatus, TurnTerminal, Waiting };
 export { currentStep, stepDone, stepLabel };
 import { askAnnounced, askEngaged, askFromCall, promptOpen, prompted, sealByReceipt } from "./prompts";
 import { samePlan, stampPlan } from "./plan_card";
@@ -29,6 +29,7 @@ import { chipLabel, IDLE, RUNNING } from "./chip";
 import { foldStall } from "./stall";
 import { nameQueued, QUEUE_HELD, withoutPendingRow } from "./queued";
 import { capToolOutput } from "./outputcap";
+import { parseReviewReport } from "./review_report";
 import { foldPark } from "./park";
 import { dropTool, foldProgress, foldTool, isSubagentProgress, mergeReads, notePhase, noteRan } from "./fold";
 import { rebuild } from "./rebuild";
@@ -400,9 +401,15 @@ function apply(s: SessionState, ev: SessionEvent): SessionState {
       // A failed remember is an ordinary failed tool call; only a save that
       // actually landed is worth its own card.
       const fact = ev.tool.name === "remember" && !ev.tool.err ? parseRemembered(ev.tool) : null;
+      // A structured review carries its findings in the call's arguments; the
+      // card reads them there instead of scraping the textual receipt.
+      const report = ev.tool.name === "review_report" && !ev.tool.err ? parseReviewReport(ev.tool) : null;
       // The execution is recorded before either arm: one of them deletes the
       // card, and a card being replaced is not the call not having run.
       const executions = noteTool(s.executions, ev.tool, true);
+      if (report) {
+        return { ...s, executions, items: [...dropTool(s.items, ev.tool.id), { t: "review", id: nextId(), r: report }] };
+      }
       if (fact) {
         return { ...s, executions, items: [...dropTool(s.items, ev.tool.id), { t: "remember", id: nextId(), m: fact }] };
       }

@@ -82,11 +82,35 @@ export type Item =
   | { t: "ask"; id: string; ask: Ask; skipAt?: number; answered?: string[][]; answeredElsewhere?: boolean; timedOut?: boolean; by?: Via | "window"; said?: string; recorded?: string; surfaceValues?: Record<string, unknown>; surfaceExpired?: boolean }
   | { t: "compaction"; id: string; c: Compaction; done: boolean }
   | { t: "remember"; id: string; m: RememberedFact; forgotten?: boolean }
+  // A structured review the reviewer submitted through review_report. Read off
+  // the call's own arguments for the same reason a remember is: the payload is
+  // the fact, and the tool's textual receipt is not the report.
+  | { t: "review"; id: string; r: ReviewReportView }
   | { t: "worked"; id: string; ms: number; startedAt?: number }
   | { t: "extension"; id: string; ext: ExtensionSurface }
   // code identifies what the kernel is reporting. text is its own English,
   // kept as the fallback for a code this build has no wording for.
   | { t: "notice"; id: string; level: string; text: string; detail?: string; code?: string; count?: number; workspaceLease?: WorkspaceLease };
+
+// One structured finding inside a review_report. Mirrors the kernel's
+// evidence.ReviewFinding: severity is the reviewer's own tag, path/line point
+// at the code the finding is about.
+export interface ReviewFindingView {
+  severity: string;
+  summary: string;
+  path?: string;
+  line?: number;
+}
+
+// What a review_report call reported, read off its own arguments. kind picks
+// the wording (review vs security), verdict is the reviewer's call, and the
+// findings render as the card's body.
+export interface ReviewReportView {
+  kind: string;
+  verdict: string;
+  reviewedPaths: string[];
+  findings: ReviewFindingView[];
+}
 
 // What a remember call wrote, read off its own arguments. Saving a fact changes
 // what the agent will do in later sessions, which no other tool call does — so it

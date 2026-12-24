@@ -40,6 +40,8 @@ export function saidBy(it: Item): string[] {
       return [it.c.summary ?? ""];
     case "remember":
       return [it.m.title, it.m.description, it.m.body];
+    case "review":
+      return [it.r.kind, it.r.verdict, ...it.r.findings.map((f) => `${f.severity} ${f.summary} ${f.path ?? ""}`)];
     case "worked":
       return [];
     case "extension":
