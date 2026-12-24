@@ -80,7 +80,7 @@ export interface MarketList {
 // The third-party marketplaces the market can read. Each lists rows no
 // reviewer has pinned; an install from them takes the trust path a preview
 // digest pins. "mcp" is the official MCP registry.
-export type MarketSource = "mcp" | "zcode" | "trae";
+export type MarketSource = "mcp" | "zcode" | "trae" | "skillhub" | "clawhub";
 
 export interface MarketQuery {
   kind?: MarketKind | "";

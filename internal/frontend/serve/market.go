@@ -84,6 +84,10 @@ func (s *Server) marketBrowseFor(source string) market.Registry {
 		return market.NewZCodeMarket(marketHTTP()).WithCache(config.CacheDir())
 	case market.TraeSource:
 		return market.NewTraeMarket(marketHTTP()).WithCache(config.CacheDir())
+	case market.SkillHubSource:
+		return market.NewSkillHubMarket(marketHTTP()).WithCache(config.CacheDir())
+	case market.ClawHubSource:
+		return market.NewClawHubMarket(marketHTTP()).WithCache(config.CacheDir())
 	}
 	return s.marketBrowse()
 }
@@ -98,6 +102,10 @@ func (s *Server) marketClientFor(source string) market.Registry {
 		return market.NewZCodeMarket(marketHTTP())
 	case market.TraeSource:
 		return market.NewTraeMarket(marketHTTP())
+	case market.SkillHubSource:
+		return market.NewSkillHubMarket(marketHTTP())
+	case market.ClawHubSource:
+		return market.NewClawHubMarket(marketHTTP())
 	}
 	return s.marketClient()
 }

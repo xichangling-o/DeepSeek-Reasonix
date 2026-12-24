@@ -17,11 +17,12 @@ type Sort = "recommended" | "trending" | "installs" | "new";
 const SORTS: [Sort, string][] = [["recommended", "composer.recommended"], ["trending", "ext.trending"], ["installs", "ext.most_installed"], ["new", "ext.newest"]];
 const KIND_NAME: Record<string, string> = { skill: "settings.skills", plugin: "ext.plugins", mcp: "persona.mcp_servers", theme: "ext.theme" };
 const KIND_ICON: Record<string, StudioIconName> = { skill: "spark", plugin: "layers", mcp: "plug", theme: "eye" };
-// The plugin tab reads one third-party marketplace at a time. Brand names, so
-// they need no translation; the skill tab reads Trae's, and the MCP tab the
-// official registry, so neither offers a picker.
-type PluginMarket = Exclude<MarketSource, "mcp">;
+// The plugin and skill tabs read one third-party marketplace at a time. Brand
+// names, so they need no translation; the MCP tab reads the official registry.
+type PluginMarket = "zcode" | "trae";
+type SkillMarket = "skillhub" | "clawhub" | "trae";
 const PLUGIN_MARKETS: [PluginMarket, string][] = [["zcode", "ZCode"], ["trae", "Trae"]];
+const SKILL_MARKETS: [SkillMarket, string][] = [["skillhub", "SkillHub"], ["clawhub", "ClawHub"], ["trae", "Trae"]];
 // What a third-party plugin bundles, as the adapters tag it ("c:<component>").
 // MCP leads the list because installing such a plugin is how those markets'
 // MCP servers reach an agent.
@@ -44,6 +45,7 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
   currentConnection.current = connection;
   const [kind, setKind] = useState<MarketKind | "">("");
   const [market, setMarket] = useState<PluginMarket>("zcode");
+  const [skillMarket, setSkillMarket] = useState<SkillMarket>("skillhub");
   const [sort, setSort] = useState<Sort>("recommended");
   const [q, setQ] = useState("");
   const [pinned, setPinned] = useState(true);
@@ -69,12 +71,11 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
     setLoadingMore(false);
   }
 
-  // Which registry answers this browse: the skill tab reads Trae's market, the
-  // plugin tab the marketplace its picker names, the MCP tab the official
-  // registry, and the rest the first-party community. Nothing on the
-  // third-party or official rows was reviewed, so a reviewed-only listing
-  // would be empty there by definition.
-  const source: MarketSource | undefined = kind === "mcp" ? "mcp" : kind === "skill" ? "trae" : kind === "plugin" ? market : undefined;
+  // Which registry answers this browse: the skill and plugin tabs read the
+  // marketplace their pickers name, the MCP tab the official registry, and the
+  // rest the first-party community. Nothing on the third-party or official
+  // rows was reviewed, so a reviewed-only listing would be empty there.
+  const source: MarketSource | undefined = kind === "mcp" ? "mcp" : kind === "skill" ? skillMarket : kind === "plugin" ? market : undefined;
   const load = (offset: number, refresh = false) => {
     const n = ++asked.current;
     setError("");
@@ -115,7 +116,7 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
     setLoadingMore(false);
     const timer = setTimeout(() => load(0), q ? 250 : 0);
     return () => { clearTimeout(timer); ++asked.current; };
-  }, [port, kind, market, sort, q, pinned]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [port, kind, market, skillMarket, sort, q, pinned]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (open) {
     return (
@@ -161,6 +162,15 @@ export function Market({ port, account, onInstalled, onViewInstalled, onSignIn }
           <div className="seg" data-text role="radiogroup" aria-label={t("ext.market_source")} data-action-keydown="market.market" onKeyDown={arrowRadios}>
             {PLUGIN_MARKETS.map(([id, label]) => (
               <button key={id} role="radio" aria-checked={market === id} tabIndex={market === id ? 0 : -1} data-action="market.market" data-value={id} onClick={() => setMarket(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {kind === "skill" && (
+          <div className="seg" data-text role="radiogroup" aria-label={t("ext.market_source")} data-action-keydown="market.market" onKeyDown={arrowRadios}>
+            {SKILL_MARKETS.map(([id, label]) => (
+              <button key={id} role="radio" aria-checked={skillMarket === id} tabIndex={skillMarket === id ? 0 : -1} data-action="market.market" data-value={id} onClick={() => setSkillMarket(id)}>
                 {label}
               </button>
             ))}

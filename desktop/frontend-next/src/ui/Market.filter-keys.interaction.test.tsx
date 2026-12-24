@@ -33,15 +33,26 @@ it.each(["zh", "en"])("sends the kind selected with the keyboard to the registry
   await userEvent.tab();
   await userEvent.tab();
   expect(document.activeElement).toBe(radio("类型", "全部"));
-  // The skill tab reads Trae's market and the plugin tab its picker's choice,
-  // so each kind change names the source it reads and drops the pin filter,
+  // The skill and plugin tabs read the marketplace their pickers name, so
+  // each kind change names the source it reads and drops the pin filter,
   // which nothing on those markets can honor.
-  for (const [key, name, kind, source] of [["ArrowRight", "技能", "skill", "trae"], ["ArrowRight", "插件", "plugin", "zcode"]]) {
+  for (const [key, name, kind, source] of [["ArrowRight", "技能", "skill", "skillhub"], ["ArrowRight", "插件", "plugin", "zcode"]]) {
     await userEvent.keyboard("{" + key + "}");
     expect(document.activeElement).toBe(radio("类型", name));
     expect(radio("类型", name).getAttribute("aria-checked")).toBe("true");
     expect(group("类型").getAllByRole("radio").filter((el) => el.getAttribute("aria-checked") === "true")).toHaveLength(1);
     await waitFor(() => expect(read).toHaveBeenLastCalledWith({ kind, sort: "recommended", q: "", offset: 0, pinned: false, source }));
+  }
+});
+
+it("switches the skill tab between SkillHub, ClawHub and Trae", async () => {
+  const { read } = await draw();
+  await userEvent.click(radio("类型", "技能"));
+  await waitFor(() => expect(read).toHaveBeenLastCalledWith({ kind: "skill", sort: "recommended", q: "", offset: 0, pinned: false, source: "skillhub" }));
+  const picker = () => within(screen.getByRole("radiogroup", { name: t("ext.market_source") }));
+  for (const [label, source] of [["ClawHub", "clawhub"], ["Trae", "trae"], ["SkillHub", "skillhub"]]) {
+    await userEvent.click(picker().getByRole("radio", { name: label }));
+    await waitFor(() => expect(read).toHaveBeenLastCalledWith({ kind: "skill", sort: "recommended", q: "", offset: 0, pinned: false, source }));
   }
 });
 

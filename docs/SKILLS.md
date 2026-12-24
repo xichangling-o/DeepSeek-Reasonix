@@ -2,7 +2,7 @@
 owner: @SivanCola
 backup: @esengine
 status: active
-reviewed: 2026-12-18
+reviewed: 2026-12-24
 ---
 
 # Skills
@@ -32,6 +32,30 @@ file also loads, but only when it carries skill frontmatter.
 
 Installers that target `.reasonix/skills` — for example
 `npx skills add <repo> -a reasonix` — land in a directory Reasonix already scans.
+
+## Skill marketplaces
+
+Settings → Extensions → Discover → Skills reads third-party skill stores
+through the same plan-then-install flow as a pasted address. Pick a source
+next to the kind filter:
+
+| Source | Store | Install source |
+| --- | --- | --- |
+| SkillHub | `skillhub.cn` (Chinese-first skill store) | Skill archive from `api.skillhub.cn` |
+| ClawHub | `clawhub.ai` (OpenClaw's public registry) | Skill archive from the install endpoint |
+| Trae | Trae's public skill marketplace | Direct `SKILL.md` |
+
+Nothing on these stores is reviewed by Reasonix: every install takes the trust
+path and is pinned to the digest of the previewed archive. A skill archive
+must carry one `SKILL.md` skill; the skill name falls back to the archive slug
+when frontmatter omits it.
+
+- SkillsMP (`skillsmp.com`) exposes a public catalog and API, but its site is
+  Cloudflare-gated for programmatic reads.
+- Skills.sh (`skills.sh`) requires a Vercel OIDC token for its API; its CLI
+  installs from GitHub, which `install_source` already accepts.
+- The `skillhub` CLI installer at `https://skillhub.cn/install/skillhub.md` is
+  not required: Reasonix reads the same store through its API.
 
 ## Built-in skills
 

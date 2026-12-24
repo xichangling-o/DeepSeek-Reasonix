@@ -87,3 +87,59 @@ func TestTraeMarketAgainstLiveAPI(t *testing.T) {
 	}
 	t.Logf("  install source: %s", pd.Approved.Source)
 }
+
+func TestSkillHubMarketAgainstLiveAPI(t *testing.T) {
+	if os.Getenv("REASONIX_MARKET_LIVE") == "" {
+		t.Skip("live probe: set REASONIX_MARKET_LIVE=1 to reach the real market")
+	}
+	m := NewSkillHubMarket(nil)
+	page, err := m.List(context.Background(), Query{Kind: "skill", Q: "excel"})
+	if err != nil {
+		t.Fatalf("live SkillHub search: %v", err)
+	}
+	if len(page.Packages) == 0 {
+		t.Fatal("live SkillHub search came back empty")
+	}
+	for i, p := range page.Packages {
+		if i >= 3 {
+			break
+		}
+		t.Logf("  %s v%s — %s", p.Slug, p.LatestVersion, p.Summary)
+	}
+	d, err := m.Detail(context.Background(), page.Packages[0].Slug)
+	if err != nil {
+		t.Fatalf("live SkillHub Detail(%s): %v", page.Packages[0].Slug, err)
+	}
+	if d.Approved == nil || !strings.HasPrefix(d.Approved.Source, "https://api.skillhub.cn/api/v1/download?") {
+		t.Fatalf("live SkillHub approved source = %+v; want its download endpoint", d.Approved)
+	}
+	t.Logf("  install source: %s", d.Approved.Source)
+}
+
+func TestClawHubMarketAgainstLiveAPI(t *testing.T) {
+	if os.Getenv("REASONIX_MARKET_LIVE") == "" {
+		t.Skip("live probe: set REASONIX_MARKET_LIVE=1 to reach the real market")
+	}
+	m := NewClawHubMarket(nil)
+	page, err := m.List(context.Background(), Query{Kind: "skill", Q: "react"})
+	if err != nil {
+		t.Fatalf("live ClawHub search: %v", err)
+	}
+	if len(page.Packages) == 0 {
+		t.Fatal("live ClawHub search came back empty")
+	}
+	for i, p := range page.Packages {
+		if i >= 3 {
+			break
+		}
+		t.Logf("  %s v%s — %s", p.Slug, p.LatestVersion, p.Summary)
+	}
+	d, err := m.Detail(context.Background(), page.Packages[0].Slug)
+	if err != nil {
+		t.Fatalf("live ClawHub Detail(%s): %v", page.Packages[0].Slug, err)
+	}
+	if d.Approved == nil || !strings.HasPrefix(d.Approved.Source, "https://clawhub.ai/api/v1/download?") {
+		t.Fatalf("live ClawHub approved source = %+v; want its download endpoint", d.Approved)
+	}
+	t.Logf("  install source: %s", d.Approved.Source)
+}

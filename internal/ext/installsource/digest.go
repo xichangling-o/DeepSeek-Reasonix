@@ -56,7 +56,13 @@ func contentDigest(actions []action) string {
 func digestPartFor(a action) (digestPart, bool) {
 	switch {
 	case a.Kind == "skill" && a.Action == "copy_skill":
-		if a.skill.IsDir || a.skill.Content == "" || !isURL(a.skill.SourcePath) {
+		if a.skill.IsDir {
+			if a.treeDigest == "" {
+				return digestPart{}, false
+			}
+			return digestPart{Kind: a.Kind, Name: a.Name, Source: a.Source, Content: a.treeDigest}, true
+		}
+		if a.skill.Content == "" || !isURL(a.skill.SourcePath) {
 			return digestPart{}, false
 		}
 		sum := sha256.Sum256([]byte(a.skill.Content))

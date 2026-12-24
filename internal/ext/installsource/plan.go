@@ -80,6 +80,13 @@ func (t *Tool) planURL(ctx context.Context, req request) ([]action, []string, er
 		return nil, gitWarnings, refused
 	}
 	if req.Kind == "skill" {
+		if skillArchiveURL(req.Source) {
+			actions, warnings, err := t.planRemoteZipSkill(ctx, req)
+			if err == nil && len(actions) > 0 {
+				return actions, warnings, nil
+			}
+			return nil, warnings, err
+		}
 		return nil, nil, newErr(ErrUnsupportedKind, "URL %q is not a direct markdown skill file or GitHub SKILL.md", req.Source)
 	}
 	if req.Kind == "auto" && !looksLikeRemoteMCPEndpoint(req.Source) {

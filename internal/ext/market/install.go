@@ -55,8 +55,10 @@ const MCPSource = "mcp"
 // it is published; nothing on them was reviewed, and every install from them
 // takes the trust path a preview digest pins.
 const (
-	ZCodeSource = "zcode"
-	TraeSource  = "trae"
+	ZCodeSource    = "zcode"
+	TraeSource     = "trae"
+	SkillHubSource = "skillhub"
+	ClawHubSource  = "clawhub"
 )
 
 // Service joins the registry to install_source.
