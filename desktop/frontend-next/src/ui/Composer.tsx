@@ -586,6 +586,7 @@ export function Composer({ port, status, running, queued = false, quote, restore
           ref={box}
           rows={1}
           value={text}
+          spellCheck={false}
           data-chips={chips.list.length > 0 ? "" : undefined}
           placeholder={placeholder}
           role="combobox"

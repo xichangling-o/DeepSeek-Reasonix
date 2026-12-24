@@ -879,13 +879,13 @@ body { background: var(--page) !important; }
 }
 .chipflow { animation: chipfollow linear both; animation-timeline: --draft; }
 @keyframes chipfollow { to { transform: translateY(calc(-1 * var(--travel, 0px))); } }
-.chipmirror .skillchip {
-  color: color-mix(in srgb, var(--brand) 70%, var(--text)); background: var(--brand-wash); border-radius: 999px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 18%, transparent);
-}
-.chipmirror .skillchip[data-kind="subagent"] {
-  color: color-mix(in srgb, var(--label-agent) 70%, var(--text)); background: var(--label-agent-wash); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label-agent) 18%, transparent);
-}
+.chipmirror .skillchip { position: relative; display: inline-block; vertical-align: baseline; white-space: pre; color: var(--brand); background: var(--brand-wash); border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 16%, transparent); }
+.chipmirror .skillchip[data-kind="subagent"] { color: var(--label-agent); background: var(--label-agent-wash); border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label-agent) 16%, transparent); }
+.chipmirror .skillchip-raw { visibility: hidden; white-space: pre; }
+.chipmirror .skillchip-face { position: absolute; inset: 1px 0; display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; min-width: 0; overflow: hidden; color: inherit; font: var(--w-med) var(--fs-meta)/1 var(--ui); white-space: nowrap; }
+.chipmirror .skillchip:not([data-compact]) .skillchip-face { gap: 1px; padding: 0 1px; font: var(--w-med) var(--fs-micro)/1 var(--ui); }
+.chipmirror .skillchip-face .studio-icon { width: 9px; height: 9px; flex: none; stroke-width: 2; } .chipmirror .skillchip-lb { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chipmirror .skillchip-lb::before { content: attr(data-lb); }
 .compose .row {
   margin: 8px 0 -3px; padding: 3px 0 0; border-top: 0;
   border-radius: 0; background: transparent; gap: 6px;

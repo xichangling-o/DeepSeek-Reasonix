@@ -1,0 +1,45 @@
+/* Composer slash menu. Its own row class (.sli) so the compact menu-item
+   contract (.mi: single line, centered, 32px) never competes with the two-part
+   picker rows: command on the left, description inline, kind on the right. */
+.slashmenu { width: 100%; max-width: 560px; max-height: min(460px, calc(100vh / var(--zoom, 1) - 120px)); padding: 6px; border-radius: var(--r-md); overflow: hidden; display: flex; flex-direction: column; }
+[data-fold~="short"] .slashmenu { max-height: min(calc(38vh / var(--zoom, 1)), 220px); }
+.slashmenu .mlist { display: flex; flex-direction: column; gap: 1px; padding: 2px 0; overflow-y: auto; min-height: 0; }
+
+.slashmenu .sgrp { padding: 12px 10px 4px; color: var(--faint); font: var(--w-med) var(--fs-micro)/1.4 var(--ui); }
+.slashmenu .sgrp:first-child { padding-top: 4px; }
+
+.slashmenu .sli {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; box-sizing: border-box;
+  margin: 0; padding: 8px 10px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--text); text-align: left; cursor: pointer;
+  font: var(--w-reg) var(--fs-ui)/1.35 var(--ui); white-space: normal;
+  transition: background var(--m-line), box-shadow var(--m-line);
+}
+.slashmenu .sli:hover:not([data-on]) { background: var(--float-hi); }
+.slashmenu .mlist[data-kb] .sli:hover:not([data-on]) { background: transparent; }
+.slashmenu .sli[data-on] {
+  background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.slashmenu .sli:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+.slashmenu .sli .tx { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; min-width: 0; }
+.slashmenu .sli .lb {
+  flex: none; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: var(--w-semi) var(--fs-ui)/1.4 var(--mono); color: var(--text);
+}
+.slashmenu .sli .lb .ah { display: inline-flex; align-items: center; margin-left: 4px; vertical-align: -3px; color: var(--faint); }
+.slashmenu .sli .lb .ah .studio-icon { display: inline; width: 13px; height: 13px; }
+.slashmenu .sli .ds {
+  flex: 1 1 180px; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: var(--w-reg) var(--fs-meta)/1.45 var(--ui); color: var(--muted);
+}
+.slashmenu .sli .ds ~ .ds { flex-basis: 100%; }
+.slashmenu .sli .hit { color: var(--accent-ink); font-weight: var(--w-semi); }
+.slashmenu .sli[data-on] .ds { color: color-mix(in srgb, var(--text) 72%, var(--muted)); }
+.slashmenu .sli .rt { flex: none; align-self: center; margin-left: auto; color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.4 var(--ui); white-space: nowrap; }
+
+.slashmenu .mkeys {
+  flex: none; margin-top: 4px; padding: 8px 10px 4px; border-top: 1px solid var(--hair);
+  color: var(--faint); font: var(--w-reg) var(--fs-micro)/1.5 var(--ui);
+}

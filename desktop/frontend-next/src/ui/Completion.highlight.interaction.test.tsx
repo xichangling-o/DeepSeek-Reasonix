@@ -63,3 +63,16 @@ it("tags each row with its kind so the list can leave the obvious ones unlabelle
     items={[{ label: "/compact", insert: "/compact", kind: "builtin" }, { label: "/review", insert: "/review", kind: "subagent" }]} />);
   expect(screen.getAllByRole("option").map((o) => o.getAttribute("data-kind"))).toEqual(["builtin", "subagent"]);
 });
+
+it("groups slash rows by what they do and keeps the group headers out of the option list", () => {
+  render(<CompletionMenu id="m" kind="slash" query="" kb={false} active={0} onPick={() => {}} onHover={() => {}}
+    items={[
+      { label: "/compact", insert: "/compact", kind: "builtin" },
+      { label: "/deploy", insert: "/deploy", kind: "command" },
+      { label: "/review", insert: "/review", kind: "subagent" },
+      { label: "/pdf", insert: "/pdf", kind: "prompt" },
+    ]} />);
+  expect(screen.getAllByRole("option").map((o) => o.getAttribute("data-kind"))).toEqual(["builtin", "command", "subagent", "prompt"]);
+  const headers = [...document.querySelectorAll(".sgrp")].map((h) => h.textContent);
+  expect(headers).toEqual(["命令", "技能与子代理", "MCP 提示"]);
+});

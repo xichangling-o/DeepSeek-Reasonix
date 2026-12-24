@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { ChipCall, Completion, CompletionItem } from "../port/port";
 import { chipText, place, reconcile, snap, split, touches, type SkillChip } from "./skillchips";
+import { StudioIcon } from "./StudioIcon";
 
 interface Held {
   // The text these chips are positioned in. Text that moves away from it is an
@@ -80,7 +81,19 @@ export function ChipMirror({ box, text, chips }: { box: RefObject<HTMLTextAreaEl
   let from = 0;
   for (const c of chips) {
     parts.push(text.slice(from, c.at));
-    parts.push(<span key={c.at} className="skillchip" data-kind={c.kind}>{chipText(c)}</span>);
+    // The raw characters stay in the layout, invisible, so the block is exactly
+    // as wide as the textarea's own text: the caret sits on the chip's edge,
+    // never on a letter inside it. The face is painted inside that box.
+    const compact = c.name.length <= 4;
+    parts.push(
+      <span key={c.at} className="skillchip" data-kind={c.kind} data-compact={compact ? "" : undefined}>
+        <span className="skillchip-raw">{chipText(c)}</span>
+        <span className="skillchip-face" aria-hidden="true">
+          {!compact && <StudioIcon name="magic" className="skillchip-ic" />}
+          <span className="skillchip-lb" data-lb={c.name} />
+        </span>
+      </span>,
+    );
     from = c.at + chipText(c).length;
   }
   parts.push(text.slice(from) + "\u200b");

@@ -1,5 +1,5 @@
 import { StudioIcon } from "./StudioIcon";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import type { AgentPort, Completion, CompletionItem } from "../port/port";
 import { chipKind } from "./skillchips";
@@ -19,6 +19,21 @@ const KIND: Record<string, string> = {
   resource: "chat.resource",
   session: "common.session",
 };
+
+// The slash menu groups by what a row does, not by where it was declared: the
+// built-ins and custom commands answer "run this", skills and subagents answer
+// "hand this to a worker", and MCP prompts are the server's own entries.
+const GROUP_LABEL: Record<string, string> = {
+  commands: "chat.group_commands",
+  skills: "chat.group_skills",
+  prompts: "chat.group_prompts",
+};
+
+function slashGroup(kind?: string): string {
+  if (kind === "skill" || kind === "subagent") return "skills";
+  if (kind === "prompt") return "prompts";
+  return "commands";
+}
 
 const HINT: Record<string, string> = {
   ref: "chat.selects_enter_references_tab_completes",
@@ -277,43 +292,51 @@ export function CompletionMenu({ id, items, active, kind, query, kb, onPick, onH
       >
         {items.map((it, i) => {
           const [before, hit, after] = split(it.label, query);
+          // Only the slash menu has categories to separate. A ref/session list
+          // is one flat answer and keeps its kind label per row instead.
+          const grouped = kind === "slash";
+          const group = grouped ? slashGroup(it.kind) : "";
+          const prevGroup = grouped && i > 0 ? slashGroup(items[i - 1].kind) : "";
           return (
-            <button
-              key={(it.kind ?? "") + ":" + it.insert}
-              id={`${id}-${i}`}
-              ref={i === active ? on : undefined}
-              className="mi"
-              role="option"
-              aria-selected={i === active}
-              data-on={i === active ? "" : undefined}
-              data-kind={it.kind}
-              tabIndex={-1}
-              onMouseMove={() => onHover(i)}
-              // mousedown, not click: the textarea must not lose focus first.
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onPick(it);
-              }}
-            >
-              <span className="dot" />
-              <span className="tx">
-                <span className="lb">
-                  {before}
-                  {hit && <b className="hit">{hit}</b>}
-                  {after}
-                  {it.descend && <i className="ah" aria-hidden="true"><StudioIcon name="chevron" /></i>}
-                </span>
-                {it.hint && <span className="ds">{it.hint}</span>}
-                {it.args?.map((a) => (
-                  <span className="ds" key={a.name}>
-                    {a.name} {t(a.required ? "chat.required" : "common.optional")}
-                    {a.description ? ` · ${a.description}` : ""}
+            <Fragment key={(it.kind ?? "") + ":" + it.insert}>
+              {grouped && group !== prevGroup && (
+                <div className="sgrp" role="presentation">{t(GROUP_LABEL[group])}</div>
+              )}
+              <button
+                id={`${id}-${i}`}
+                ref={i === active ? on : undefined}
+                className="sli"
+                role="option"
+                aria-selected={i === active}
+                data-on={i === active ? "" : undefined}
+                data-kind={it.kind}
+                tabIndex={-1}
+                onMouseMove={() => onHover(i)}
+                // mousedown, not click: the textarea must not lose focus first.
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onPick(it);
+                }}
+              >
+                <span className="tx">
+                  <span className="lb">
+                    {before}
+                    {hit && <b className="hit">{hit}</b>}
+                    {after}
+                    {it.descend && <i className="ah" aria-hidden="true"><StudioIcon name="chevron" /></i>}
                   </span>
-                ))}
-                {it.moreArgs ? <span className="ds">{t("chat.n_more", { n: it.moreArgs })}</span> : null}
-              </span>
-              {it.kind && <span className="rt">{t(KIND[it.kind] ?? it.kind)}</span>}
-            </button>
+                  {it.hint && <span className="ds">{it.hint}</span>}
+                  {it.args?.map((a) => (
+                    <span className="ds" key={a.name}>
+                      {a.name} {t(a.required ? "chat.required" : "common.optional")}
+                      {a.description ? ` · ${a.description}` : ""}
+                    </span>
+                  ))}
+                  {it.moreArgs ? <span className="ds">{t("chat.n_more", { n: it.moreArgs })}</span> : null}
+                </span>
+                {it.kind && <span className="rt">{t(KIND[it.kind] ?? it.kind)}</span>}
+              </button>
+            </Fragment>
           );
         })}
       </div>
