@@ -112,8 +112,14 @@ func TestEnvelopeBoundsItsErrorAndPathLists(t *testing.T) {
 	if got := utf8.RuneCountInString(env.Error); got != envelopeErrorRunes {
 		t.Fatalf("error runes = %d, want %d", got, envelopeErrorRunes)
 	}
+	if !strings.HasSuffix(env.Error, "…") {
+		t.Fatalf("error = %q, want a marked truncation", env.Error[len(env.Error)-4:])
+	}
 	if len(env.Read) != 2 || utf8.RuneCountInString(env.Read[0]) != envelopePathRunes {
 		t.Fatalf("read = %v, want a bounded first path", env.Read)
+	}
+	if !strings.HasSuffix(env.Read[0], "…") {
+		t.Fatal("a truncated path must be marked with an ellipsis")
 	}
 }
 

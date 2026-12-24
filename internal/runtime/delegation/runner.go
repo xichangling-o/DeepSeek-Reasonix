@@ -257,15 +257,17 @@ func (r *Runner) Run(ctx context.Context, spec RunSpec) (RunOutput, error) {
 	if err := r.Store.MarkRunning(run); err != nil {
 		return RunOutput{}, Refuse(FailureStore, err)
 	}
-	opts := agent.Options{}
-	if r.RunOptions != nil {
-		opts = r.RunOptions(ctx, r.steps(spec.MaxSteps), price, window, childDepth)
+	if r.RunOptions == nil {
+		return RunOutput{}, Refuse(FailureInternal, errors.New("sub-agent run options are not configured"))
 	}
+	opts := r.RunOptions(ctx, r.steps(spec.MaxSteps), price, window, childDepth)
 	if r.Identity != nil {
 		opts.ModelRef, _ = r.Identity(modelRef, effortRef)
 	}
 	if opts.MutationObserver == nil {
-		opts.MutationObserver = r.mutationObserver()
+		if base := r.mutationObserver(); base != nil {
+			opts.MutationObserver = base.CloneForSubagent(childWriterID(run.Ref), base.OwnershipTurn(), false)
+		}
 	}
 	unregister := func() {}
 	defer func() { unregister() }()
@@ -532,10 +534,22 @@ func (m *runMetrics) observe(e event.Event) {
 		m.usage.add(e.Usage)
 		m.mu.Unlock()
 	case event.ToolDispatch:
+		if e.Tool.Partial || e.Tool.Refreshed {
+			return
+		}
 		m.mu.Lock()
 		m.usage.ToolCalls++
 		m.mu.Unlock()
 	}
+}
+
+// childWriterID names a child's writer identity in the shared checkpoint
+// observer, so its mutations are attributed to that run rather than "root".
+func childWriterID(ref string) string {
+	if strings.TrimSpace(ref) == "" {
+		return "subagent"
+	}
+	return "subagent:" + ref
 }
 
 func (m *runMetrics) snapshot(wall time.Duration) EnvelopeUsage {

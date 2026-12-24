@@ -501,19 +501,6 @@ func (c *Controller) SteerSubagent(ref, text string) bool {
 	return false
 }
 
-// applyTeamEnvelope copies the host-derived outcome fields into a board task:
-// failure class, touched paths and measured usage all come from the envelope.
-func applyTeamEnvelope(t *teamboard.Task, env delegation.ResultEnvelope) {
-	t.Failure = string(env.Failure)
-	t.Read, t.Wrote = env.Read, env.Wrote
-	if env.Usage != nil {
-		t.Tokens = env.Usage.TotalTokens
-		t.WallMs = env.Usage.WallMs
-	} else {
-		t.Tokens, t.WallMs = 0, 0
-	}
-}
-
 // finishTeamGoal settles the session's goal once every board task has left
 // queued/running: complete when all succeeded, blocked when any failed.
 func (c *Controller) finishTeamGoal(sessionPath, goal string) {

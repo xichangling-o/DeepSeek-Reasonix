@@ -184,12 +184,27 @@ func Envelope(title string, out RunOutput, err error, head int) ResultEnvelope {
 	if err != nil {
 		env.Status = RunStatusFailed
 		env.Failure = FailureOf(err)
-		env.Error = truncateRunes(err.Error(), envelopeErrorRunes)
+		env.Error = boundRunes(err.Error(), envelopeErrorRunes)
 		if env.Failure == FailureCancelled {
 			env.Status = RunStatusCancelled
 		}
 	}
 	return env
+}
+
+// boundRunes trims s to limit runes and marks a cut with an ellipsis, so a
+// truncated message or path never reads as the complete value.
+func boundRunes(s string, limit int) string {
+	if limit <= 0 {
+		return ""
+	}
+	if utf8.RuneCountInString(s) <= limit {
+		return s
+	}
+	if limit == 1 {
+		return "…"
+	}
+	return string([]rune(s)[:limit-1]) + "…"
 }
 
 // boundPaths keeps the file lists inside the envelope budget, trimming overlong
@@ -201,7 +216,7 @@ func boundPaths(paths []string) []string {
 	n := min(len(paths), envelopePathCount)
 	out := make([]string, 0, n)
 	for _, p := range paths[:n] {
-		out = append(out, truncateRunes(p, envelopePathRunes))
+		out = append(out, boundRunes(p, envelopePathRunes))
 	}
 	return out
 }

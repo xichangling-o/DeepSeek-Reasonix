@@ -269,7 +269,30 @@ func requestText(req provider.Request) string {
 	return b.String()
 }
 
-func TestSpawnerForwardsTheParentsMutationObserverToChildRuns(t *testing.T) {
+func TestRunCountsStreamingToolCallsOnce(t *testing.T) {
+	p := &scriptedRunProvider{stream: func(_ context.Context, call int, _ provider.Request) (<-chan provider.Chunk, error) {
+		if call == 0 {
+			return chunkStream(
+				provider.Chunk{Type: provider.ChunkToolCallStart, ToolCall: &provider.ToolCall{ID: "c1", Name: "bash"}},
+				provider.Chunk{Type: provider.ChunkToolCallArgsDelta, ToolCall: &provider.ToolCall{ID: "c1", Name: "bash"}, ArgChars: 5},
+				provider.Chunk{Type: provider.ChunkToolCallArgsDelta, ToolCall: &provider.ToolCall{ID: "c1", Name: "bash"}, ArgChars: 12},
+				provider.Chunk{Type: provider.ChunkToolCall, ToolCall: &provider.ToolCall{ID: "c1", Name: "bash", Arguments: `{"command":"echo one"}`}},
+				provider.Chunk{Type: provider.ChunkDone},
+			), nil
+		}
+		return chunkStream(provider.Chunk{Type: provider.ChunkText, Text: "done"}, provider.Chunk{Type: provider.ChunkDone}), nil
+	}}
+	r := runTestRunner(t, p, RunnerOptions{})
+	out, err := r.Run(context.Background(), RunSpec{Title: "stream", Task: "run one tool"})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if out.Usage.ToolCalls != 1 {
+		t.Fatalf("toolCalls = %d, want 1 despite early and progress dispatches", out.Usage.ToolCalls)
+	}
+}
+
+func TestSpawnerForwardsACloneMutationObserverToChildRuns(t *testing.T) {
 	p := &scriptedRunProvider{}
 	var got *checkpoint.MutationObserver
 	r := runTestRunner(t, p, RunnerOptions{RunOptions: func(_ context.Context, steps int, price *provider.Pricing, ctxWin, childDepth int) agent.Options {
@@ -284,13 +307,20 @@ func TestSpawnerForwardsTheParentsMutationObserverToChildRuns(t *testing.T) {
 			},
 		}
 	}})
-	obs := checkpoint.NewMutationObserver(checkpoint.ObserverOptions{WriterID: "root"})
+	store := checkpoint.New(testenv.TempDir(t), testenv.TempDir(t))
+	obs := checkpoint.NewMutationObserver(checkpoint.ObserverOptions{Store: store, WriterID: "root", OwnershipTurn: 3})
 	NewSpawner(r).SetMutationObserver(obs)
 	if _, err := r.Run(context.Background(), RunSpec{Title: "t", Task: "do"}); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if got != obs {
-		t.Fatalf("child observer = %p, want the parent's %p", got, obs)
+	if got == nil || got == obs {
+		t.Fatalf("child observer = %p, want a clone of the parent's %p", got, obs)
+	}
+	if got.Store() != obs.Store() {
+		t.Fatal("the child clone must share the parent's checkpoint store")
+	}
+	if got.OwnershipTurn() != obs.OwnershipTurn() {
+		t.Fatalf("child ownership turn = %d, want the parent's %d", got.OwnershipTurn(), obs.OwnershipTurn())
 	}
 }
 
