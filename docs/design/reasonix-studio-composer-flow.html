@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasonix Studio · 输入框流光原型</title>
+<style>
+@font-face {
+  font-family: "Inter var";
+  src: url("../../desktop/frontend-next/public/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans SC var";
+  src: url("../../desktop/frontend-next/public/fonts/NotoSansSC-subset.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono var";
+  src: url("../../desktop/frontend-next/public/fonts/IBMPlexMonoVariable.woff2") format("woff2");
+  font-weight: 100 700; font-style: normal; font-display: swap;
+}
+
+/* Signal Desk / Studio tokens — light (porcelain-azure) */
+:root {
+  color-scheme: light;
+  --ui: "Inter var", "Noto Sans SC var", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --mono: "IBM Plex Mono var", "JetBrains Mono", Consolas, monospace;
+  --r-xs: 5px; --r-sm: 7px; --r-md: 10px; --r-lg: 15px; --r-pill: 999px;
+
+  --page: #F5F7FB;
+  --deck: #EEF1F7;
+  --surface: #FFFFFF;
+  --raised: #F7F9FC;
+  --hair: #EEF1F7;
+  --border: #E6EBF3;
+  --text: #162033;
+  --muted: #4F5B6E;
+  --faint: #5C687B;
+  --subtle: #5C687B;
+  --accent: #2B59D6;
+  --accent-ink: #2450C8;
+  --accent-wash: #E8F0FE;
+  --teal: #1393A1;
+  --teal-ink: #0B6B75;
+  --teal-wash: #E4F5F7;
+  --warn: #C98A24;
+  --warn-ink: #8A5206;
+  --err: #D6453C;
+  --err-ink: #B5322A;
+  --err-wash: #FCECEB;
+  --ok: #2D9E63;
+
+  --compose-bg: #FFFFFF;
+  --compose-edge: #B8C6E8;
+  --compose-shadow: 0 8px 24px -18px rgb(24 52 110 / .22), 0 1px 2px rgb(24 52 110 / .03);
+  --run-shadow: 0 10px 30px -18px rgb(19 147 161 / .36), 0 2px 6px rgb(24 52 110 / .05);
+  --brand-ink: #2450C8;
+  --brand-wash: #E8F0FE;
+
+  /* Flow effect channels */
+  --flow-teal: #08A3B5;
+  --flow-blue: #2B59D6;
+  --flow-hot: #E9FCFF;
+  --flow-base: 30%;
+  --flow-halo-1: rgba(8, 163, 181, .28);
+  --flow-halo-2: rgba(43, 89, 214, .20);
+}
+
+/* Dark — Aurora Flux tokens */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #070B16;
+  --deck: #0E1528;
+  --surface: #0E1528;
+  --raised: #131B34;
+  --hair: rgba(140, 172, 255, .12);
+  --border: rgba(140, 172, 255, .18);
+  --text: #E7EDFB;
+  --muted: #A8B3C9;
+  --faint: #8A94AC;
+  --subtle: #8A94AC;
+  --accent: #6C8CFF;
+  --accent-ink: #A9BCFF;
+  --accent-wash: rgba(108, 140, 255, .16);
+  --teal: #5EE7FF;
+  --teal-ink: #9BF2FF;
+  --teal-wash: rgba(94, 231, 255, .12);
+  --warn: #FFB86B;
+  --warn-ink: #FFC98D;
+  --err: #FF7A8A;
+  --err-ink: #FF9AA6;
+  --err-wash: rgba(255, 122, 138, .14);
+
+  --compose-bg: linear-gradient(160deg, rgba(21, 31, 58, .94), rgba(12, 19, 38, .94));
+  --compose-edge: rgba(140, 172, 255, .26);
+  --compose-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 22px 48px -28px rgb(0 0 0 / .8);
+  --run-shadow: 0 0 0 1px rgba(94, 231, 255, .08), 0 18px 50px -28px rgba(94, 231, 255, .38);
+  --brand-ink: #A9BCFF;
+  --brand-wash: rgba(108, 140, 255, .18);
+
+  --flow-teal: #5EE7FF;
+  --flow-blue: #8B7CFF;
+  --flow-hot: #FFFFFF;
+  --flow-base: 42%;
+  --flow-halo-1: rgba(94, 231, 255, .42);
+  --flow-halo-2: rgba(139, 124, 255, .34);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  padding: 26px 24px 44px;
+  font-family: var(--ui);
+  color: var(--text);
+  background:
+    radial-gradient(52% 40% at 50% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    var(--page);
+  transition: background-color .2s ease, color .2s ease;
+}
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(60% 46% at 18% -6%, rgba(94, 231, 255, .10), transparent 68%),
+    radial-gradient(56% 44% at 86% 0%, rgba(139, 124, 255, .13), transparent 70%),
+    linear-gradient(rgba(140, 172, 255, .045) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(140, 172, 255, .045) 1px, transparent 1px) 0 0 / 56px 56px,
+    var(--page);
+}
+
+/* ---------- Prototype chrome ---------- */
+.pbar {
+  max-width: 980px; margin: 0 auto 24px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 28px; flex-wrap: wrap;
+}
+.pbar-t { min-width: 260px; }
+.pbadge {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-bottom: 8px;
+  border: 1px solid color-mix(in srgb, var(--teal) 30%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--teal-wash); color: var(--teal-ink);
+  font: 500 10.5px/1 var(--mono); letter-spacing: .06em;
+}
+.pbar h1 { margin: 0 0 4px; font: 600 19px/1.35 var(--ui); letter-spacing: -.01em; }
+.pbar p { margin: 0; color: var(--muted); font: 400 12.5px/1.6 var(--ui); }
+.pcontrols { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pseg {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--deck);
+}
+.pseg button {
+  height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--muted);
+  font: 400 12px/1 var(--ui); white-space: nowrap; cursor: pointer;
+  transition: background-color .12s ease, color .12s ease, box-shadow .12s ease;
+}
+.pseg button:hover { color: var(--text); }
+.pseg button[aria-pressed="true"] {
+  background: var(--surface); color: var(--text); font-weight: 500;
+  box-shadow: 0 1px 3px rgb(20 32 60 / .14);
+}
+:root[data-theme="dark"] .pseg button[aria-pressed="true"] {
+  background: var(--raised); box-shadow: 0 1px 3px rgb(0 0 0 / .35);
+}
+.pseg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ---------- Stage ---------- */
+.stage { max-width: 980px; margin: 0 auto; }
+.preview {
+  padding: 22px 26px 58px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--page) 86%, var(--surface) 14%);
+}
+:root[data-theme="dark"] .preview {
+  background: rgba(7, 11, 22, .55);
+}
+
+/* A short, non-interactive transcript hint above the composer */
+.faux-chat { width: min(760px, 100%); margin: 0 auto 16px; }
+.fx-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.fx-mark {
+  width: 20px; height: 20px; display: grid; place-items: center;
+  border-radius: var(--r-sm); background: var(--brand-wash); color: var(--brand-ink);
+  font: 600 11px/1 var(--mono);
+}
+.fx-name { color: var(--text); font: 600 13px/1.3 var(--ui); }
+.fx-meta { color: var(--faint); font: 400 12px/1.3 var(--ui); }
+.fx-steps {
+  display: grid; gap: 6px; margin-left: 9px; padding-left: 18px;
+  border-left: 1px solid var(--border);
+}
+.fx-step {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  color: var(--muted); font: 400 12px/1.45 var(--mono);
+}
+.fx-step .dot {
+  width: 7px; height: 7px; flex: none; border-radius: 50%;
+  background: var(--faint); opacity: .55;
+}
+.fx-step[data-live] .dot {
+  background: var(--teal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 16%, transparent);
+  animation: fx-pulse 1.8s ease-in-out infinite;
+}
+.fx-step code { color: inherit; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-step b { color: var(--text); font: 500 12px/1.45 var(--ui); flex: none; }
+.fx-step .dur { margin-left: auto; color: var(--faint); font: 400 11px/1.4 var(--mono); flex: none; }
+@keyframes fx-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
+
+/* ---------- Real composer DOM / styles ---------- */
+.pane { position: relative; }
+.compose-wrap { display: flex; flex-direction: column; min-width: 0; }
+.compose {
+  position: relative;
+  width: min(760px, 100%);
+  margin: 0 auto 58px;
+  border-radius: var(--r-lg);
+  background: var(--compose-bg);
+  color: var(--text);
+  box-shadow: var(--compose-shadow);
+  transition: border-color .3s ease, box-shadow .3s ease;
+}
+.compose::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  border: 1px solid var(--compose-edge); pointer-events: none;
+  transition: border-color .3s ease;
+}
+
+/* The existing slot in Pane.tsx: <span class="glowring"><i /></span> */
+.glowring {
+  position: absolute; inset: -1.5px;
+  border-radius: calc(var(--r-lg) + 1.5px);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .25s ease, visibility 0s linear .25s;
+}
+.glowring i {
+  position: absolute; inset: 0; display: block;
+  border-radius: inherit;
+  padding: 1.5px;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.glowring i::before {
+  content: "";
+  position: absolute; left: 50%; top: 50%;
+  width: 1200px; height: 1200px;
+  transform: translate(-50%, -50%) rotate(0deg);
+  background: var(--flow-paint, none);
+  animation: flow-spin var(--flow-duration, 3.6s) linear infinite;
+  animation-play-state: paused;
+  will-change: transform;
+}
+/* Soft ambient halo hugging the same border; opacity-only animation. */
+.glowring::after {
+  content: "";
+  position: absolute; inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 14px 1px var(--flow-halo-1), 0 0 32px 4px var(--flow-halo-2);
+  opacity: 0;
+  animation: flow-breathe 3.6s ease-in-out infinite;
+  animation-play-state: paused;
+  pointer-events: none;
+}
+
+/* Running state arms the flow; idle keeps the composer exactly as today. */
+.pane[data-run="running"] .glowring {
+  opacity: 1; visibility: visible;
+  transition: opacity .25s ease, visibility 0s linear 0s;
+}
+.pane[data-run="running"] .glowring i::before,
+.pane[data-run="running"] .glowring::after { animation-play-state: running; }
+.pane[data-run="running"] .compose::after {
+  border-color: color-mix(in srgb, var(--flow-teal) var(--flow-base), var(--compose-edge));
+}
+.pane[data-run="running"] .compose { box-shadow: var(--run-shadow); }
+
+/* Variant A — one comet around the rounded border */
+.compose[data-flow="single"] {
+  --flow-duration: 3.6s;
+  --flow-paint: conic-gradient(from 0deg,
+    transparent 0deg,
+    transparent 64deg,
+    color-mix(in srgb, var(--flow-teal) 48%, transparent) 114deg,
+    var(--flow-teal) 138deg,
+    var(--flow-blue) 160deg,
+    var(--flow-hot) 174deg,
+    var(--flow-blue) 179deg,
+    color-mix(in srgb, var(--flow-blue) 48%, transparent) 184deg,
+    transparent 194deg 360deg);
+}
+/* Variant B — two comets chasing each other on opposite sides */
+.compose[data-flow="dual"] {
+  --flow-duration: 5.4s;
+  --flow-paint: conic-gradient(from 0deg,
+    transparent 0deg 38deg,
+    color-mix(in srgb, var(--flow-teal) 40%, transparent) 88deg,
+    var(--flow-teal) 114deg,
+    var(--flow-blue) 138deg,
+    var(--flow-hot) 151deg,
+    var(--flow-blue) 156deg,
+    color-mix(in srgb, var(--flow-blue) 40%, transparent) 161deg,
+    transparent 172deg 218deg,
+    color-mix(in srgb, var(--flow-blue) 40%, transparent) 268deg,
+    var(--flow-blue) 294deg,
+    var(--flow-teal) 318deg,
+    var(--flow-hot) 331deg,
+    var(--flow-teal) 336deg,
+    color-mix(in srgb, var(--flow-teal) 40%, transparent) 341deg,
+    transparent 352deg 360deg);
+}
+@keyframes flow-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes flow-breathe {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+
+/* Run status pill inside the composer top-left (already implemented) */
+.studio-runstate {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 26px; padding: 8px 12px 0; margin: 0;
+  color: var(--muted); font: 400 11px/1.2 var(--ui);
+}
+.pane[data-run="idle"] .studio-runstate { display: none; }
+.studio-runlabel {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--teal) 24%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--teal-wash); color: var(--teal-ink);
+  font: 500 12px/1 var(--ui);
+}
+.studio-runlabel svg { width: 13px; height: 13px; flex: none; }
+.studio-runword { font-weight: 600; }
+.studio-runsep { opacity: .55; }
+.studio-runworked { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.studio-runclock { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Input + toolbar */
+.dropzone { display: block; }
+.fmain { padding: 10px 16px 0; }
+.fmain textarea {
+  display: block; width: 100%; min-height: 42px; padding: 0; margin: 0;
+  border: 0; outline: none; resize: none; background: transparent; color: var(--text);
+  font: 400 14px/1.6 var(--ui);
+  caret-color: var(--accent);
+}
+.fmain textarea::placeholder { color: var(--faint); opacity: 1; }
+.row {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 2px;
+  margin: 0; padding: 6px 8px 8px; min-width: 0;
+}
+.turntools { display: flex; align-items: center; gap: 2px; min-width: 0; flex-wrap: nowrap; }
+.mode {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 8px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: transparent; color: var(--muted);
+  font: 400 12px/1 var(--ui); white-space: nowrap; cursor: pointer;
+  transition: background-color .12s ease, color .12s ease, border-color .12s ease;
+}
+.mode:hover { background: var(--deck); color: var(--text); }
+.mode svg { width: 14px; height: 14px; flex: none; }
+.mode.attach { padding: 0 7px; }
+.team-entry { color: var(--muted); }
+.studio-mode-picker { color: var(--text); }
+.studio-mode-picker svg:last-child,
+.studio-branch svg:last-child,
+.policy-mode svg:last-child,
+.model-picker svg:last-child { width: 11px; height: 11px; color: var(--faint); }
+.studio-branch { color: var(--muted); }
+.policy-mode { color: var(--muted); }
+.policy-mode .warn-ic { color: var(--warn-ink); }
+:root[data-theme="dark"] .policy-mode .warn-ic { color: var(--warn); }
+.studio-model-group { display: flex; align-items: center; margin-left: auto; min-height: 28px; padding: 0; flex: none; }
+.model-picker { color: var(--text); font-weight: 500; }
+.model-picker .nm { font-weight: 500; }
+.studio-model-sep { width: 1px; height: 12px; margin: 0 2px; background: var(--border); }
+.studio-effort-reading { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 400; }
+.studio-effort-reading svg { width: 13px; height: 13px; color: var(--faint); }
+
+.go { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; flex: none; }
+.btn.stop {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0; margin: 0;
+  border: 1px solid color-mix(in srgb, var(--err) 55%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--err) 10%, transparent);
+  color: var(--err-ink); cursor: pointer;
+}
+.btn.stop svg { width: 12px; height: 12px; }
+.pane[data-run="idle"] .btn.stop { display: none; }
+.btn.send {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0; margin: 0;
+  border: 1px solid var(--compose-edge); border-radius: 50%;
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+.btn.send svg { width: 16px; height: 16px; }
+
+/* Meter rail sits below the composer (abs, exactly like the app) */
+.studio-meterrail {
+  position: absolute; left: 16px; right: 16px; bottom: -32px;
+  min-height: 27px; display: flex; align-items: center; gap: 1px;
+  color: var(--faint); font: 400 11px/1 var(--ui); font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mtr-item {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 25px; padding: 0 6px; color: var(--faint);
+}
+.mtr-item b { color: var(--muted); font-weight: 500; }
+.mtr-item svg { width: 12px; height: 12px; color: var(--faint); flex: none; }
+.mtr-speed svg { width: 44px; height: 13px; }
+.ctx-ring {
+  width: 11px; height: 11px; flex: none; border-radius: 50%;
+  background: conic-gradient(var(--teal) 0 9%, var(--border) 9% 100%);
+  -webkit-mask: radial-gradient(circle, transparent 3px, #000 3.5px);
+  mask: radial-gradient(circle, transparent 3px, #000 3.5px);
+}
+.mtr-spacer { flex: 1; min-width: 8px; }
+.mtr-btn {
+  display: inline-flex; align-items: center; gap: 5px; height: 25px; padding: 0 6px;
+  border: 0; border-radius: var(--r-xs); background: transparent;
+  color: var(--faint); font: 400 11px/1 var(--ui); cursor: pointer;
+}
+.mtr-btn:hover { background: var(--deck); color: var(--text); }
+.mtr-btn svg { width: 12px; height: 12px; }
+.mtr-wallet b { color: var(--muted); font-weight: 500; }
+
+/* ---------- Caption under the preview ---------- */
+.pfoot {
+  max-width: 980px; margin: 14px auto 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap;
+  color: var(--faint); font: 400 12px/1.5 var(--ui);
+}
+.pfoot b { color: var(--muted); font-weight: 500; }
+.pkeys { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pkeys span { display: inline-flex; align-items: center; gap: 5px; }
+.pkeys i {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--teal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 16%, transparent);
+}
+.pkeys span:not(:first-child) i { background: var(--faint); box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glowring i::before, .glowring::after, .fx-step[data-live] .dot { animation: none; }
+  .glowring i::before { transform: translate(-50%, -50%) rotate(150deg); }
+  .glowring::after { opacity: .7; }
+}
+@media (max-width: 720px) {
+  body { padding: 18px 12px 32px; }
+  .preview { padding: 16px 12px 52px; }
+  .row { overflow-x: auto; }
+  .studio-branch, .policy-mode { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="pbar">
+  <div class="pbar-t">
+    <span class="pbadge">PROTOTYPE · SIGNAL DESK</span>
+    <h1>任务运行中 · 输入框周边流光</h1>
+    <p>流光只在任务运行时出现，沿输入框圆角边缘循环流动；空闲时完全隐藏，不占位、不挡点击。</p>
+  </div>
+  <div class="pcontrols">
+    <div class="pseg" role="group" aria-label="任务状态">
+      <button type="button" data-set="run" data-value="running" aria-pressed="true">运行中</button>
+      <button type="button" data-set="run" data-value="idle" aria-pressed="false">空闲</button>
+    </div>
+    <div class="pseg" role="group" aria-label="流光方案">
+      <button type="button" data-set="flow" data-value="single" aria-pressed="true">单束流光</button>
+      <button type="button" data-set="flow" data-value="dual" aria-pressed="false">双束对绕</button>
+    </div>
+    <div class="pseg" role="group" aria-label="显示主题">
+      <button type="button" data-set="theme" data-value="light" aria-pressed="true">浅色</button>
+      <button type="button" data-set="theme" data-value="dark" aria-pressed="false">深色</button>
+    </div>
+  </div>
+</header>
+
+<main class="stage">
+  <section class="preview" aria-label="输入框流光预览">
+
+    <div class="faux-chat" aria-hidden="true">
+      <div class="fx-head">
+        <span class="fx-mark">R</span>
+        <span class="fx-name">reasonix</span>
+        <span class="fx-meta">执行过程 · 2 项操作 · 1 项运行中</span>
+      </div>
+      <div class="fx-steps">
+        <div class="fx-step" data-live>
+          <span class="dot"></span>
+          <b>bash</b>
+          <code>go test ./internal/retry/…</code>
+          <span class="dur">12.4s</span>
+        </div>
+        <div class="fx-step">
+          <span class="dot"></span>
+          <b>read_file</b>
+          <code>internal/config/credentials.go</code>
+          <span class="dur">0.3s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" data-run="running">
+      <div class="compose-wrap">
+        <div class="compose" data-flow="single">
+
+          <!-- Existing DOM hook in Pane.tsx -->
+          <span class="glowring" aria-hidden="true"><i></i></span>
+
+          <div class="studio-runstate" role="status" aria-live="polite" data-running="">
+            <span class="studio-runlabel">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.2 1.4"/>
+              </svg>
+              <span class="studio-runword">运行中</span>
+              <span class="studio-runsep" aria-hidden="true">·</span>
+              <span class="studio-runworked">已工作 <span class="studio-runclock" id="flowClock">12 分 07 秒</span></span>
+            </span>
+          </div>
+
+          <div class="dropzone">
+            <div class="fmain">
+              <textarea rows="1" placeholder="描述任务、问题或要改的内容…" aria-label="任务输入" spellcheck="false"></textarea>
+            </div>
+
+            <div class="row">
+              <div class="turntools">
+                <button class="mode plain team-entry" type="button" title="团队任务">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="6" cy="5.2" r="2.1"/><path d="M2.4 13c.3-2.1 1.7-3.3 3.6-3.3S9.3 10.9 9.6 13"/><path d="M10.4 3.6a2 2 0 0 1 0 3.7M11.6 9.9c1.1.4 1.8 1.5 2 3.1"/>
+                  </svg>
+                  <span>团队</span>
+                </button>
+                <button class="mode plain attach studio-attach" type="button" aria-label="添加附件" title="添加附件">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <path d="M8 3.2v9.6M3.2 8h9.6"/>
+                  </svg>
+                </button>
+                <button class="mode plain side-ask" type="button" aria-label="辅助会话" title="辅助会话">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.8 3.6h10.4v7H7.1l-3 2.2v-2.2H2.8z"/><path d="M5.4 6.5h5.2M5.4 8.6h3"/>
+                  </svg>
+                </button>
+                <button class="mode plain refine" type="button" aria-label="优化提示词" title="优化提示词">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 2.2l1.1 2.8 2.8 1.1-2.8 1.1L8 10l-1.1-2.8L4.1 6.1l2.8-1.1z"/><path d="M12.2 10.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/>
+                  </svg>
+                </button>
+                <button class="mode studio-mode-picker" type="button" title="工作模式">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4.4" width="10" height="8.2" rx="2"/><path d="M6 2.6v1.8M10 2.6v1.8M5.7 8.3h.01M8 8.3h.01M10.3 8.3h.01"/>
+                  </svg>
+                  <span>Agent</span>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.2L8 9.8l3.5-3.6"/></svg>
+                </button>
+                <button class="mode studio-branch" type="button" title="工作树">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="4.6" cy="4" r="1.7"/><circle cx="4.6" cy="12" r="1.7"/><circle cx="11.4" cy="6.2" r="1.7"/><path d="M4.6 5.7v4.6M11.4 7.9c0 2-2 2.6-4.1 2.7"/>
+                  </svg>
+                  <span>非 Git 仓库</span>
+                </button>
+                <button class="mode policy-mode" type="button" title="执行权限">
+                  <svg class="warn-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 2.5l5.6 9.8H2.4z"/><path d="M8 6.4v2.8M8 11.2h.01"/>
+                  </svg>
+                  <span>全部放行</span>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.2L8 9.8l3.5-3.6"/></svg>
+                </button>
+              </div>
+
+              <div class="studio-model-group">
+                <button class="mode model-picker" type="button" title="选择模型">
+                  <span class="nm">deepseek-flash</span>
+                  <i class="studio-model-sep" aria-hidden="true"></i>
+                  <span class="studio-effort-reading">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M6.2 3.2a2.7 2.7 0 0 1 4.6 1.2 2.4 2.4 0 0 1 1.9 3.9 2.6 2.6 0 0 1-2 4.3 2.7 2.7 0 0 1-4.6-1.2 2.4 2.4 0 0 1-1.9-3.9 2.6 2.6 0 0 1 2-4.3z"/><path d="M8 5.6v4.8"/>
+                    </svg>
+                    极致
+                  </span>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.2L8 9.8l3.5-3.6"/></svg>
+                </button>
+              </div>
+
+              <span class="go">
+                <button class="btn stop" type="button" aria-label="停下" title="停下">
+                  <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.6"/></svg>
+                </button>
+                <button class="btn send" type="button" aria-label="发送" title="发送">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.6V3.6M4.4 7L8 3.4 11.6 7"/></svg>
+                </button>
+              </span>
+            </div>
+          </div>
+
+          <div class="studio-meterrail" aria-label="运行统计">
+            <span class="mtr-item mtr-speed">
+              <svg viewBox="0 0 44 13" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 8.5l3-2.6 2.6 2.1 3-4.3 3 3 2.7-1.8 3.2 3.2 2.5-2 3 1.4 2.8-2.6 3.2 2.2 2.8-1.5 3 2.6 2.6-1.8 3.4.8"/>
+              </svg>
+              <span>— tok/s</span>
+            </span>
+            <span class="mtr-item">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 2.2L4.1 8.8h3.2l-.7 5 4.9-6.8H8.3z"/></svg>
+              <span>缓存 <b>96%</b></span>
+            </span>
+            <span class="mtr-item">
+              <span class="ctx-ring" aria-hidden="true"></span>
+              <span>上下文 <b>9%</b></span>
+            </span>
+            <span class="mtr-item">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.6"/><path d="M8 5v3.2l2 1.2"/></svg>
+              <span>平峰 <b>8 分钟</b></span>
+            </span>
+            <span class="mtr-item">本会话 <b>¥0.00</b> <b>US$0.04</b></span>
+            <span class="mtr-item">本轮 <b>US$0.01</b></span>
+            <span class="mtr-spacer"></span>
+            <button class="mtr-btn" type="button" aria-label="隐藏金额" title="隐藏金额">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 8s2.4-4 6.2-4 6.2 4 6.2 4-2.4 4-6.2 4S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.8"/></svg>
+            </button>
+            <button class="mtr-btn mtr-wallet" type="button" title="查看钱包余额">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="4.2" width="11.6" height="8.4" rx="2"/><path d="M2.4 6.2h11.2M10.4 9h1.6"/></svg>
+              <b>¥1196.48</b>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="pfoot">
+    <div class="pkeys">
+      <span><i></i>运行中：流光沿边框循环</span>
+      <span><i></i>空闲：完全隐藏，外观与现在一致</span>
+      <span><i></i>不占布局 · 不挡点击 · 尊重减弱动态效果</span>
+    </div>
+    <span id="pstate">当前方案：<b>单束流光</b> · 3.6s / 圈</span>
+  </div>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const pane = document.querySelector('.pane');
+  const compose = document.querySelector('.compose');
+  const state = document.getElementById('pstate');
+  const clock = document.getElementById('flowClock');
+
+  const pressed = (set, value) => {
+    document.querySelectorAll(`[data-set="${set}"]`).forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.value === value));
+    });
+  };
+
+  const CAPTION = {
+    single: '单束流光 · 3.6s / 圈',
+    dual: '双束对绕 · 5.4s / 圈',
+  };
+
+  function caption() {
+    const run = pane.dataset.run === 'running';
+    const flow = compose.dataset.flow;
+    state.innerHTML = run
+      ? `当前状态：<b>运行中</b> · ${CAPTION[flow]}`
+      : '当前状态：<b>空闲</b> · 流光隐藏';
+  }
+
+  document.querySelectorAll('[data-set]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const set = btn.dataset.set;
+      const value = btn.dataset.value;
+      pressed(set, value);
+      if (set === 'run') pane.dataset.run = value;
+      if (set === 'flow') compose.dataset.flow = value;
+      if (set === 'theme') root.dataset.theme = value;
+      caption();
+    });
+  });
+
+  // Live worked clock while the prototype is in the running state.
+  let sec = 12 * 60 + 7;
+  const fmt = (n) => {
+    const m = Math.floor(n / 60), s = n % 60;
+    return `${m} 分 ${String(s).padStart(2, '0')} 秒`;
+  };
+  setInterval(() => {
+    if (pane.dataset.run !== 'running') return;
+    sec += 1;
+    clock.textContent = fmt(sec);
+  }, 1000);
+
+  caption();
+})();
+</script>
+</body>
+</html>

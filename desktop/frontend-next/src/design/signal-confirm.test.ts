@@ -24,8 +24,9 @@ const geometry = (() => {
 })();
 
 describe("every confirmation surface shares one button size and state set", () => {
-  it("imports last in both layers so it overrides the legacy prompt shell", () => {
-    expect(designIndex.trimEnd().endsWith('@import "./signal-confirm.css" layer(design);')).toBe(true);
+  it("imports after the earlier Signal Desk sheets in both layers so it overrides the legacy prompt shell", () => {
+    const confirmAt = designIndex.indexOf('@import "./signal-confirm.css" layer(design);');
+    expect(confirmAt).toBeGreaterThan(designIndex.indexOf('@import "./signal-workdeck.css" layer(design);'));
     expect(legacyIndex.trimEnd().endsWith('@import "./signal-confirm.css" layer(legacy);')).toBe(true);
   });
 

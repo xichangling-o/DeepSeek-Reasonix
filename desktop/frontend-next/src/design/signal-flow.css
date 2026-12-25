@@ -1,0 +1,147 @@
+/* Signal Desk — running-task flow around the composer.
+   Reuses the existing .compose > .glowring slot from Pane.tsx, so no React or
+   DOM change is needed. The 1.5px ring hugs the rounded composer edge and a
+   single teal → azure comet travels clockwise while the pane is running; the
+   soft halo breathes underneath it. Idle keeps the composer exactly as before.
+   Only custom-property/conic-gradient paint and opacity animate; reduced motion
+   stops both to a static arc. */
+
+@property --flow-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  --flow-teal: var(--net);
+  --flow-blue: var(--accent);
+  --flow-hot: #FFFFFF;
+  --flow-base: 34%;
+  --flow-duration: 3.6s;
+  --flow-halo-1: color-mix(in srgb, var(--net) 30%, transparent);
+  --flow-halo-2: color-mix(in srgb, var(--accent) 22%, transparent);
+  --flow-run-shadow: var(--shadow-raised);
+}
+
+:root[data-theme="light"]:not([data-pack]) {
+  --flow-teal: #08A3B5;
+  --flow-blue: #2B59D6;
+  --flow-hot: #E9FCFF;
+  --flow-base: 30%;
+  --flow-halo-1: rgba(8, 163, 181, .28);
+  --flow-halo-2: rgba(43, 89, 214, .20);
+  --flow-run-shadow: 0 10px 30px -18px rgb(19 147 161 / .36), 0 2px 6px rgb(24 52 110 / .05);
+}
+
+:root[data-theme="dark"]:not([data-pack]) {
+  --flow-teal: #5EE7FF;
+  --flow-blue: #8B7CFF;
+  --flow-hot: #FFFFFF;
+  --flow-base: 42%;
+  --flow-halo-1: rgba(94, 231, 255, .42);
+  --flow-halo-2: rgba(139, 124, 255, .34);
+  --flow-run-shadow: 0 0 0 1px rgba(94, 231, 255, .08), 0 18px 50px -28px rgba(94, 231, 255, .38);
+}
+
+.compose > .glowring {
+  position: absolute;
+  inset: -1.5px;
+  display: block;
+  border-radius: calc(var(--r-lg) + 1.5px);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--m-panel), visibility 0s linear var(--t-panel);
+}
+
+.compose > .glowring > i {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: auto;
+  height: auto;
+  padding: 1.5px;
+  overflow: hidden;
+  border-radius: inherit;
+  background: conic-gradient(from var(--flow-angle),
+    transparent 0deg,
+    transparent 64deg,
+    color-mix(in srgb, var(--flow-teal) 48%, transparent) 114deg,
+    var(--flow-teal) 138deg,
+    var(--flow-blue) 160deg,
+    var(--flow-hot) 174deg,
+    var(--flow-blue) 179deg,
+    color-mix(in srgb, var(--flow-blue) 48%, transparent) 184deg,
+    transparent 194deg 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: none;
+  offset-path: none;
+  transition: none;
+}
+
+.compose > .glowring::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 14px 1px var(--flow-halo-1), 0 0 32px 4px var(--flow-halo-2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Running state arms the flow; idle keeps the composer untouched. */
+.pane[data-run="running"] .compose > .glowring {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--m-panel), visibility 0s linear 0s;
+}
+
+.pane[data-run="running"] .compose > .glowring > i {
+  animation: flow-spin var(--flow-duration) linear infinite;
+}
+
+.pane[data-run="running"] .compose > .glowring::after {
+  animation: flow-breathe var(--flow-duration) ease-in-out infinite;
+}
+
+.pane[data-run="running"] .compose::after {
+  border-color: color-mix(in srgb, var(--flow-teal) var(--flow-base), var(--control-edge));
+}
+
+.pane[data-run="running"] .compose {
+  box-shadow: var(--flow-run-shadow);
+}
+
+@keyframes flow-spin {
+  to { --flow-angle: 360deg; }
+}
+
+@keyframes flow-breathe {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+
+/* Reduced motion / reduced effects: keep a calm static arc, no movement. */
+@media (prefers-reduced-motion: reduce) {
+  .pane[data-run="running"] .compose > .glowring > i {
+    animation: none;
+    --flow-angle: 150deg;
+  }
+  .pane[data-run="running"] .compose > .glowring::after {
+    animation: none;
+    opacity: .7;
+  }
+}
+
+:root[data-effects="reduced"] .pane[data-run="running"] .compose > .glowring > i {
+  animation: none;
+  --flow-angle: 150deg;
+}
+
+:root[data-effects="reduced"] .pane[data-run="running"] .compose > .glowring::after {
+  animation: none;
+  opacity: .7;
+}
