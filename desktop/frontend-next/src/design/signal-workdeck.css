@@ -8,13 +8,13 @@
   --w-semi: 600;
 }
 
-/* The deck + composer share one grid cell when the browser panel is docked;
-   full-browser and scene folds keep hiding the composer surface with it. */
+/* The deck + composer share one grid cell when the workbench panel is docked;
+   only full-browser and scene folds hide the composer surface with the rest of
+   the conversation. A normal docked split keeps the composer in its grid row. */
 :root .compose-wrap { display: flex; flex-direction: column; min-width: 0; }
 :root .pane:has(> .pbody[data-dock]) > .compose-wrap { grid-area: compose; }
 :root .pane[data-browser-size="full"]:has(> .pbody[data-dock]) > .compose-wrap,
-:root [data-fold~="scene"] .app[data-browser="on"] .pane:has(> .pbody[data-dock]) > .compose-wrap,
-:root .app[data-browser="on"] .pane:has(> .pbody[data-dock]) > .compose-wrap { display: none; }
+:root [data-fold~="scene"] .app[data-browser="on"] .pane:has(> .pbody[data-dock]) > .compose-wrap { display: none; }
 
 :root .workdeck {
   width: min(var(--column), calc(100% - var(--srail-w) - 42px));
