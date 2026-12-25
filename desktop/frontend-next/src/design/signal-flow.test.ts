@@ -21,7 +21,7 @@ describe("the running-task flow around the composer", () => {
     expect(base).toMatch(/opacity:\s*0/);
     expect(base).toMatch(/visibility:\s*hidden/);
     expect(base).toMatch(/pointer-events:\s*none/);
-    expect(base).toMatch(/inset:\s*-1\.5px/);
+    expect(base).toMatch(/inset:\s*-4px/);
     const running = block('.pane[data-run="running"] .compose > .glowring {');
     expect(running).toMatch(/opacity:\s*1/);
     expect(running).toMatch(/visibility:\s*visible/);
@@ -29,17 +29,17 @@ describe("the running-task flow around the composer", () => {
     expect(css).not.toMatch(/\.pane\[data-run="(halt|idle|done)"\][^{]*glowring/);
   });
 
-  it("draws one 1.5px masked conic comet that adapts to any composer width", () => {
+  it("draws one 4px masked conic comet that adapts to any composer width", () => {
     expect(css).toMatch(/@property --flow-angle/);
     const ring = block(".compose > .glowring > i {");
-    expect(ring).toMatch(/padding:\s*1\.5px/);
+    expect(ring).toMatch(/padding:\s*4px/);
     expect(ring).toMatch(/conic-gradient\(from var\(--flow-angle\)/);
     expect(ring).toMatch(/mask-composite:\s*exclude/);
     expect(ring).toMatch(/offset-path:\s*none/);
     expect(ring).toMatch(/animation:\s*none/);
     expect(ring).not.toMatch(/width:\s*\d+px/);
     expect(css).toMatch(/--flow-angle:\s*360deg/);
-    expect(css).toMatch(/--flow-duration:\s*3\.6s/);
+    expect(css).toMatch(/--flow-duration:\s*2\.8s/);
   });
 
   it("breathes a soft halo and tints the running border", () => {

@@ -54,17 +54,17 @@
   --compose-bg: #FFFFFF;
   --compose-edge: #B8C6E8;
   --compose-shadow: 0 8px 24px -18px rgb(24 52 110 / .22), 0 1px 2px rgb(24 52 110 / .03);
-  --run-shadow: 0 10px 30px -18px rgb(19 147 161 / .36), 0 2px 6px rgb(24 52 110 / .05);
+  --run-shadow: 0 16px 48px -14px rgb(19 147 161 / .65), 0 4px 14px rgb(24 52 110 / .10);
   --brand-ink: #2450C8;
   --brand-wash: #E8F0FE;
 
   /* Flow effect channels */
   --flow-teal: #08A3B5;
   --flow-blue: #2B59D6;
-  --flow-hot: #E9FCFF;
-  --flow-base: 30%;
-  --flow-halo-1: rgba(8, 163, 181, .28);
-  --flow-halo-2: rgba(43, 89, 214, .20);
+  --flow-hot: #F2FDFF;
+  --flow-base: 60%;
+  --flow-halo-1: rgba(8, 163, 181, .55);
+  --flow-halo-2: rgba(43, 89, 214, .42);
 }
 
 /* Dark — Aurora Flux tokens */
@@ -95,16 +95,16 @@
   --compose-bg: linear-gradient(160deg, rgba(21, 31, 58, .94), rgba(12, 19, 38, .94));
   --compose-edge: rgba(140, 172, 255, .26);
   --compose-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 22px 48px -28px rgb(0 0 0 / .8);
-  --run-shadow: 0 0 0 1px rgba(94, 231, 255, .08), 0 18px 50px -28px rgba(94, 231, 255, .38);
+  --run-shadow: 0 0 0 1px rgba(94, 231, 255, .22), 0 24px 80px -18px rgba(94, 231, 255, .65);
   --brand-ink: #A9BCFF;
   --brand-wash: rgba(108, 140, 255, .18);
 
   --flow-teal: #5EE7FF;
   --flow-blue: #8B7CFF;
   --flow-hot: #FFFFFF;
-  --flow-base: 42%;
-  --flow-halo-1: rgba(94, 231, 255, .42);
-  --flow-halo-2: rgba(139, 124, 255, .34);
+  --flow-base: 72%;
+  --flow-halo-1: rgba(94, 231, 255, .68);
+  --flow-halo-2: rgba(139, 124, 255, .58);
 }
 
 * { box-sizing: border-box; }
@@ -229,8 +229,8 @@ body {
 
 /* The existing slot in Pane.tsx: <span class="glowring"><i /></span> */
 .glowring {
-  position: absolute; inset: -1.5px;
-  border-radius: calc(var(--r-lg) + 1.5px);
+  position: absolute; inset: -4px;
+  border-radius: calc(var(--r-lg) + 4px);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -239,8 +239,9 @@ body {
 .glowring i {
   position: absolute; inset: 0; display: block;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 4px;
   overflow: hidden;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--flow-teal) 70%, transparent)) drop-shadow(0 0 16px color-mix(in srgb, var(--flow-blue) 52%, transparent));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -252,7 +253,7 @@ body {
   width: 1200px; height: 1200px;
   transform: translate(-50%, -50%) rotate(0deg);
   background: var(--flow-paint, none);
-  animation: flow-spin var(--flow-duration, 3.6s) linear infinite;
+  animation: flow-spin var(--flow-duration, 2.8s) linear infinite;
   animation-play-state: paused;
   will-change: transform;
 }
@@ -261,9 +262,9 @@ body {
   content: "";
   position: absolute; inset: -2px;
   border-radius: inherit;
-  box-shadow: 0 0 14px 1px var(--flow-halo-1), 0 0 32px 4px var(--flow-halo-2);
+  box-shadow: 0 0 24px 4px var(--flow-halo-1), 0 0 64px 14px var(--flow-halo-2), inset 0 0 18px -4px var(--flow-halo-2);
   opacity: 0;
-  animation: flow-breathe 3.6s ease-in-out infinite;
+  animation: flow-breathe 2.8s ease-in-out infinite;
   animation-play-state: paused;
   pointer-events: none;
 }
@@ -282,17 +283,22 @@ body {
 
 /* Variant A — one comet around the rounded border */
 .compose[data-flow="single"] {
-  --flow-duration: 3.6s;
+  --flow-duration: 2.8s;
   --flow-paint: conic-gradient(from 0deg,
     transparent 0deg,
-    transparent 64deg,
-    color-mix(in srgb, var(--flow-teal) 48%, transparent) 114deg,
-    var(--flow-teal) 138deg,
-    var(--flow-blue) 160deg,
-    var(--flow-hot) 174deg,
-    var(--flow-blue) 179deg,
-    color-mix(in srgb, var(--flow-blue) 48%, transparent) 184deg,
-    transparent 194deg 360deg);
+    transparent 22deg,
+    color-mix(in srgb, var(--flow-teal) 22%, transparent) 52deg,
+    color-mix(in srgb, var(--flow-teal) 62%, transparent) 76deg,
+    color-mix(in srgb, var(--flow-teal) 94%, transparent) 100deg,
+    var(--flow-teal) 118deg,
+    var(--flow-blue) 136deg,
+    var(--flow-blue) 146deg,
+    var(--flow-hot) 158deg,
+    var(--flow-hot) 178deg,
+    var(--flow-blue) 188deg,
+    color-mix(in srgb, var(--flow-blue) 82%, transparent) 200deg,
+    color-mix(in srgb, var(--flow-blue) 34%, transparent) 216deg,
+    transparent 232deg 360deg);
 }
 /* Variant B — two comets chasing each other on opposite sides */
 .compose[data-flow="dual"] {
@@ -316,7 +322,7 @@ body {
 }
 @keyframes flow-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes flow-breathe {
-  0%, 100% { opacity: .55; }
+  0%, 100% { opacity: .75; }
   50% { opacity: 1; }
 }
 
@@ -644,7 +650,7 @@ body {
       <span><i></i>空闲：完全隐藏，外观与现在一致</span>
       <span><i></i>不占布局 · 不挡点击 · 尊重减弱动态效果</span>
     </div>
-    <span id="pstate">当前方案：<b>单束流光</b> · 3.6s / 圈</span>
+    <span id="pstate">当前方案：<b>单束流光</b> · 2.8s / 圈</span>
   </div>
 </main>
 
@@ -663,7 +669,7 @@ body {
   };
 
   const CAPTION = {
-    single: '单束流光 · 3.6s / 圈',
+    single: '单束流光 · 2.8s / 圈',
     dual: '双束对绕 · 5.4s / 圈',
   };
 
