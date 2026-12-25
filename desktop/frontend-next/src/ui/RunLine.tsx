@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { t } from "../i18n";
-import { RMark } from "./RMark";
 import { RunClock } from "./RunClock";
 import { RunTokens } from "./RunTokens";
+import { StudioIcon } from "./StudioIcon";
 import { useShowsCompositionPicker } from "../state/compositionPicker";
 
 export function RunLine({
@@ -25,6 +25,7 @@ export function RunLine({
   children?: ReactNode;
 }) {
   const showsPicker = useShowsCompositionPicker();
+  const word = t(label);
   const status = (
     <div
       className="studio-runstate"
@@ -35,9 +36,20 @@ export function RunLine({
       data-idle={running || blocked ? undefined : ""}
     >
       <span className="studio-runlabel">
-        <RMark />
-        <span className="sr-only">{t(label)}</span>
-        {running && since !== undefined && <RunClock since={since} />}
+        <StudioIcon name="clock" className="studio-runicon" />
+        {running ? (
+          <>
+            <span className="studio-runword">{word}</span>
+            {since !== undefined && (
+              <>
+                <span className="studio-runsep" aria-hidden="true">·</span>
+                <span className="studio-runworked">{t("composer.worked_for")} <RunClock since={since} /></span>
+              </>
+            )}
+          </>
+        ) : (
+          <span className="sr-only">{word}</span>
+        )}
       </span>
       <RunTokens sent={sent} received={received} estimated={estimated} />
     </div>

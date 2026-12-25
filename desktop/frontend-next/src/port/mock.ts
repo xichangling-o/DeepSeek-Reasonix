@@ -806,6 +806,7 @@ export class MockPort extends MockWorkspace implements AgentPort {
   async startTeamRun(spec: TeamRunSpec) {
     this.mockBoard = mockTeamRunBoard(this.mockTemplate, spec);
     this.state.goal = spec.goal;
+    this.state.goalStatus = "running";
   }
   async retryTeamTask(taskId: string) {
     this.mockBoard = {

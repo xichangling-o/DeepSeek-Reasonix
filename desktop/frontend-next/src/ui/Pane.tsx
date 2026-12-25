@@ -27,6 +27,7 @@ import { useHistoryPages, useHistorySearch } from "./useHistoryPages";
 import { useBackgroundDeltas } from "./deltas";
 import { PaneShown } from "./shown";
 import { Composer } from "./Composer";
+import { WorkDeck } from "./WorkDeck";
 import { draftKey } from "./drafts";
 import { Queue, waiting } from "./Queue";
 import { SlottedView } from "./SlottedView";
@@ -692,6 +693,20 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
           </JobsLiveContext.Provider>
       </div>
 
+      <div className="compose-wrap">
+      {/* Subthreads and background tasks sit above the input box, as their own
+          card, so the composer itself stays the place where the run status and
+          the draft live. */}
+      {tab === "flow" && (
+        <WorkDeck
+          tasks={rail.tasks}
+          jobs={jobs}
+          readJob={readJob}
+          onCancelJob={(id) => cancelJob(port, id, notify, refreshStatus).then(() => {})}
+          onOpenRun={openRun}
+          onOpenJob={jobsLive.open}
+        />
+      )}
       {/* Keep the composer mounted so a half-written prompt survives a visit to
           analysis; hidden removes it from layout without throwing its state
           away. */}
@@ -759,6 +774,7 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
             dispatch({ kind: "__runtime_seen", id } as never);
           }} watch={s} onStall={(a) => a === "stop" ? void port.cancel().catch(fail) : a === "continue" ? void submit(t("common.continue")) : dispatch({ kind: a === "mute" ? "__stall_mute" : "__stall_dismiss" } as never)} />
         </div>
+      </div>
       </div>
 
       {active &&

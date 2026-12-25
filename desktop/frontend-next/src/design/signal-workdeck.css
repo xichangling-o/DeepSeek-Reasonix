@@ -1,0 +1,200 @@
+/* Signal Desk — composer subthreads & background tasks deck.
+   Scope: .workdeck only. The reading surface mirrors the prototype: type
+   filter, task chips, selected meta bar, live log and foot command. */
+
+:root[data-theme="light"]:not([data-pack]) .workdeck {
+  --w-reg: 400;
+  --w-med: 500;
+  --w-semi: 600;
+}
+
+/* The deck + composer share one grid cell when the browser panel is docked;
+   full-browser and scene folds keep hiding the composer surface with it. */
+:root .compose-wrap { display: flex; flex-direction: column; min-width: 0; }
+:root .pane:has(> .pbody[data-dock]) > .compose-wrap { grid-area: compose; }
+:root .pane[data-browser-size="full"]:has(> .pbody[data-dock]) > .compose-wrap,
+:root [data-fold~="scene"] .app[data-browser="on"] .pane:has(> .pbody[data-dock]) > .compose-wrap,
+:root .app[data-browser="on"] .pane:has(> .pbody[data-dock]) > .compose-wrap { display: none; }
+
+:root .workdeck {
+  width: min(var(--column), calc(100% - var(--srail-w) - 42px));
+  max-width: none;
+  margin: 0 auto 10px;
+  border: 1px solid var(--sig-border);
+  border-radius: var(--r-lg);
+  background: var(--sig-surface);
+  box-shadow: var(--sig-card-shadow);
+  overflow: hidden;
+  color: var(--sig-ink);
+  font-family: var(--ui);
+}
+@media (max-width: 760px) { :root .workdeck { width: calc(100% - 20px); } }
+@media (max-width: 680px) { :root .workdeck { width: calc(100% - 24px); } }
+
+/* ---- Header: type filter, task chips, summary, collapse ---- */
+:root .workdeck .wd-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--sig-surface);
+  border-bottom: 1px solid var(--sig-hair);
+}
+:root .workdeck[data-collapsed] .wd-head { border-bottom: 0; }
+:root .workdeck .wd-types {
+  display: inline-flex; align-items: center; gap: 2px; flex: none;
+  padding: 2px; border-radius: var(--r-md); background: var(--sig-deck);
+}
+:root .workdeck .wd-type {
+  height: 26px; min-height: 26px; padding: 0 10px; margin: 0;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1 var(--ui); white-space: nowrap; cursor: pointer;
+  box-shadow: none;
+  transition: background var(--m-line), color var(--m-line), box-shadow var(--m-line);
+}
+:root .workdeck .wd-type:hover:not(:disabled) { color: var(--sig-ink); }
+:root .workdeck .wd-type[aria-pressed="true"] {
+  background: var(--sig-surface); color: var(--sig-ink); font-weight: var(--w-med);
+  box-shadow: 0 1px 3px rgb(20 32 60 / .14);
+}
+:root .workdeck .wd-tasks { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+:root .workdeck .wd-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: var(--sig-raised); color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1 var(--ui); white-space: nowrap; cursor: pointer;
+  box-shadow: none;
+  transition: background var(--m-line), color var(--m-line), border-color var(--m-line);
+}
+:root .workdeck .wd-chip:hover { background: var(--sig-deck); color: var(--sig-ink); }
+:root .workdeck .wd-chip[aria-pressed="true"] {
+  background: var(--sig-accent-wash); color: var(--sig-accent-ink);
+  border-color: color-mix(in srgb, var(--sig-accent) 26%, transparent);
+  font-weight: var(--w-med);
+}
+:root .workdeck .wd-dot {
+  width: 7px; height: 7px; border-radius: var(--r-pill); flex: none;
+  background: var(--sig-subtle);
+}
+:root .workdeck .wd-chip[data-state="running"] .wd-dot { background: var(--net); animation: m-pulse var(--t-live) var(--ease) infinite; }
+:root .workdeck .wd-chip[data-state="done"] .wd-dot { background: var(--ok); }
+:root .workdeck .wd-chip[data-state="failed"] .wd-dot { background: var(--err); }
+:root .workdeck .wd-chip[data-state="stopped"] .wd-dot { background: var(--warn); }
+:root .workdeck .wd-summary {
+  margin-left: auto; color: var(--sig-subtle);
+  font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); white-space: nowrap;
+}
+:root .workdeck .wd-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 28px; min-height: 28px; padding: 0 10px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: var(--sig-fill); color: var(--sig-fill-ink);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui); white-space: nowrap; cursor: pointer;
+  box-shadow: none; transform: none;
+  transition: background var(--m-line), color var(--m-line), border-color var(--m-line);
+}
+:root .workdeck .wd-btn:hover:not(:disabled) { background: var(--sig-fill-hover); color: var(--sig-fill-ink); }
+:root .workdeck .wd-btn:disabled { opacity: .5; cursor: default; }
+:root .workdeck .wd-toggle { background: transparent; color: var(--sig-muted); flex: none; }
+:root .workdeck .wd-toggle:hover:not(:disabled) { background: var(--sig-deck); color: var(--sig-ink); }
+:root .workdeck .wd-stop { background: var(--sig-danger-fill); color: var(--sig-danger-ink); }
+:root .workdeck .wd-stop:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sig-danger-fill) 78%, var(--sig-danger-ink));
+  color: var(--sig-danger-ink);
+}
+:root .workdeck .wd-copy {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 28px; min-height: 28px; padding: 0 10px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: var(--sig-fill); color: var(--sig-fill-ink);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui); letter-spacing: normal; text-transform: none;
+  box-shadow: none;
+}
+:root .workdeck .wd-copy:hover { background: var(--sig-fill-hover); color: var(--sig-fill-ink); }
+:root .workdeck .wd-copy[data-state="done"] { color: var(--ok-ink); }
+
+/* ---- Selected task meta bar ---- */
+:root .workdeck .wd-meta {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 14px;
+  background: var(--sig-surface);
+}
+:root .workdeck .wd-pill {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  height: 22px; padding: 0 9px; border-radius: var(--r-pill); border: 1px solid transparent;
+  background: var(--sig-deck); color: var(--sig-muted);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui);
+}
+:root .workdeck .wd-pill i { width: 6px; height: 6px; border-radius: var(--r-pill); background: currentColor; flex: none; }
+:root .workdeck .wd-pill[data-s="running"] {
+  background: var(--net-wash); color: var(--net-ink);
+  border-color: color-mix(in srgb, var(--net) 26%, transparent);
+}
+:root .workdeck .wd-pill[data-s="done"] {
+  background: var(--ok-wash); color: var(--ok-ink);
+  border-color: color-mix(in srgb, var(--ok) 24%, transparent);
+}
+:root .workdeck .wd-pill[data-s="failed"],
+:root .workdeck .wd-pill[data-s="stopped"] {
+  background: var(--err-wash); color: var(--err-ink);
+  border-color: color-mix(in srgb, var(--err) 28%, transparent);
+}
+:root .workdeck .wd-act {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--sig-muted); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+}
+:root .workdeck .wd-elapsed {
+  flex: none; color: var(--sig-ink); font: var(--w-reg) var(--fs-meta)/1.4 var(--mono);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+:root .workdeck .wd-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
+
+/* ---- Live log & footer ---- */
+:root .workdeck .wd-log {
+  box-sizing: border-box; height: 126px; margin: 0 12px 8px; padding: 10px 13px;
+  border: 1px solid var(--sig-hair); border-radius: var(--r-md);
+  background: var(--sig-raised); color: var(--sig-ink);
+  font-family: var(--mono); font-size: var(--fs-meta); line-height: 1.7;
+  white-space: pre-wrap; word-break: break-word; overflow: auto; overscroll-behavior: contain;
+}
+:root .workdeck .wd-log:focus-visible { outline: 2px solid var(--sig-focus); outline-offset: -2px; }
+:root .workdeck .wd-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 14px 9px; color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+}
+:root .workdeck .wd-cmd {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--sig-muted); font: var(--w-reg) var(--fs-meta)/1.4 var(--mono);
+}
+:root .workdeck .wd-hint { flex: none; color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); white-space: nowrap; }
+:root .workdeck .wd-empty { padding: 14px 16px; color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+
+@media (max-width: 760px) {
+  :root .workdeck .wd-summary { margin-left: 0; }
+  :root .workdeck .wd-hint { display: none; }
+}
+
+/* ---- Run status pill inside the input box: status word + worked time ---- */
+:root .compose .studio-runstate { padding: 8px 12px 0; }
+:root .compose .studio-runstate .studio-runlabel {
+  height: 26px; min-height: 26px; padding: 0 11px; gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--net) 24%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--net-wash); color: var(--net-ink);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui);
+}
+:root .compose .studio-runstate[data-waiting] .studio-runlabel {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn-ink);
+  border-color: color-mix(in srgb, var(--warn) 28%, transparent);
+}
+:root[data-theme="light"]:not([data-pack]) .compose .studio-runstate:is([data-running], [data-waiting]) .studio-runlabel {
+  background: #E4F5F7; color: #0B6B75; border-color: rgba(19, 147, 161, .24);
+}
+:root[data-theme="light"]:not([data-pack]) .compose .studio-runstate[data-waiting] .studio-runlabel {
+  background: #FDF2DE; color: #8A5206; border-color: rgba(201, 138, 36, .3);
+}
+:root .compose .studio-runstate .studio-runicon { width: 13px; height: 13px; flex: none; color: currentColor; }
+:root .compose .studio-runstate .studio-runword { font-weight: var(--w-semi); }
+:root .compose .studio-runstate .studio-runsep { opacity: .55; }
+:root .compose .studio-runstate .studio-runworked { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+:root .compose .studio-runstate .studio-runclock { opacity: 1; font-weight: var(--w-med); }
+:root .compose .studio-runstate .studio-runtokens { opacity: .78; }

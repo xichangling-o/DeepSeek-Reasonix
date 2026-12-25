@@ -1,0 +1,586 @@
+/* Signal Desk — Team workbench porcelain-azure refinement.
+   Scope: .scroll[data-pane="team"], .compose .teamstrip and .team-role-dialog.
+   All DOM nodes, data-state / data-action / data-target attributes, steer/stop
+   controls, retry buttons and message streams stay untouched. Uses the --sig-*
+   scale introduced by signal-settings.css; dark mode and theme packs fall back
+   to the studio's own tokens. */
+
+:root[data-theme="light"]:not([data-pack]) :is(.scroll[data-pane="team"], .team-role-dialog) {
+  --page: #F5F7FB;
+  --surface: #FFFFFF;
+  --raised: #F7F9FC;
+  --overlay: #EEF1F7;
+  --float: #FFFFFF;
+  --float-hi: #F7F9FC;
+  --face-sunk: #EEF1F7;
+  --face-code: #F7F9FC;
+  --border: #E6EBF3;
+  --hair: #EEF1F7;
+  --border-hi: #D5DEEB;
+  --control-edge: #7B8799;
+  --text: #162033;
+  --muted: #4F5B6E;
+  --faint: #5C687B;
+  --ghost: #96A0AE;
+  --accent: #2B59D6;
+  --accent-fg: #FFFFFF;
+  --accent-ink: #2450C8;
+  --accent-wash: #E8F0FE;
+  --focus: #2B59D6;
+  --link: #2450C8;
+  --brand: #2B59D6;
+  --brand-wash: #E8F0FE;
+  --halo: #2B59D6;
+  --iris: #2B59D6;
+  --cyan: #1393A1;
+  --pink: #2B59D6;
+  --grad: linear-gradient(120deg, #2B59D6, #2B59D6);
+  --grad-ink: #162033;
+  --grid-line: transparent;
+  --net: #1393A1;
+  --net-ink: #0B6B75;
+  --net-wash: #E4F5F7;
+  --deleg: #7558E8;
+  --deleg-ink: #5A3EC8;
+  --deleg-wash: #F0EBFE;
+  --ok: #2D9E63;
+  --ok-ink: #18733F;
+  --ok-wash: #E7F5EC;
+  --warn: #C98A24;
+  --warn-ink: #8A5206;
+  --warn-wash: #FDF2DE;
+  --err: #D6453C;
+  --err-ink: #B5322A;
+  --err-wash: #FCECEB;
+  --err-fg: #FFFFFF;
+  --glass-a: #FFFFFF;
+  --glass-b: #FFFFFF;
+  --lit: 0 0 0 0 transparent;
+  --shadow-raised: 0 8px 24px -18px rgb(24 52 110 / .22), 0 1px 2px rgb(24 52 110 / .03);
+  --shadow-float: 0 18px 44px -26px rgb(22 38 78 / .34), 0 2px 8px rgb(22 38 78 / .05);
+  --w-reg: 400;
+  --w-med: 500;
+  --w-semi: 600;
+}
+:root .scroll[data-pane="team"] { background: var(--page); }
+
+/* ---- Canvas & header ---- */
+:root .team-view {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 18px 24px 48px;
+  color: var(--sig-ink);
+  font-family: var(--ui);
+}
+:root .team-view .team-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+:root .team-view .team-head h2 {
+  margin: 0; color: var(--sig-ink);
+  font: var(--w-semi) var(--fs-title)/1.3 var(--ui); letter-spacing: -.01em;
+}
+:root .team-view .team-back { flex: none; color: var(--sig-muted); border-radius: var(--r-sm); }
+:root .team-view .team-back:hover:not(:disabled) { background: var(--sig-deck); color: var(--sig-ink); }
+:root .team-view .team-status {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px;
+  border-radius: var(--r-pill); border: 1px solid transparent;
+  background: var(--sig-deck); color: var(--sig-muted);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui);
+}
+:root .team-view .team-status i { width: 6px; height: 6px; border-radius: var(--r-pill); background: currentColor; flex: none; }
+:root .team-view .team-status[data-v="running"] {
+  background: var(--net-wash); color: var(--net-ink);
+  border-color: color-mix(in srgb, var(--net) 26%, transparent);
+}
+:root .team-view .team-status[data-v="complete"] {
+  background: var(--ok-wash); color: var(--ok-ink);
+  border-color: color-mix(in srgb, var(--ok) 24%, transparent);
+}
+:root .team-view .team-status[data-v="blocked"] {
+  background: var(--err-wash); color: var(--err-ink);
+  border-color: color-mix(in srgb, var(--err) 28%, transparent);
+}
+:root .team-view .team-status[data-v="stopped"] { background: var(--sig-deck); color: var(--sig-muted); }
+:root .team-view .team-acts { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+:root .team-view .team-acts .studio-icon { width: 13px; height: 13px; }
+
+/* ---- Buttons inside team surfaces: 28px soft secondary, solid primary ---- */
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  box-sizing: border-box; height: 28px; min-height: 28px; padding: 0 10px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: var(--sig-fill); color: var(--sig-fill-ink);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui); white-space: nowrap; cursor: pointer;
+  box-shadow: none; transform: none;
+  transition: background var(--m-line), border-color var(--m-line), color var(--m-line);
+}
+:root :is(.team-view, .team-role-dialog) :is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]),
+:root :is(.team-view, .team-role-dialog) .act:not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]) {
+  background: var(--sig-fill); border-color: var(--sig-fill-edge); color: var(--sig-fill-ink);
+  box-shadow: none;
+}
+:root :is(.team-view, .team-role-dialog) :is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]):not(:disabled):hover,
+:root :is(.team-view, .team-role-dialog) .act:not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]):not(:disabled):hover {
+  background: var(--sig-fill-hover); border-color: var(--sig-fill-edge); color: var(--sig-fill-ink);
+}
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn).ghost,
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-variant="ghost"],
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-weak] {
+  background: transparent; border-color: transparent; color: var(--sig-muted); box-shadow: none;
+}
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn).ghost:not(:disabled):hover,
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-variant="ghost"]:not(:disabled):hover,
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-weak]:not(:disabled):hover {
+  background: var(--sig-raised); border-color: transparent; color: var(--sig-ink);
+}
+:root .team-view .team-head .act[data-weak] {
+  background: var(--sig-fill); border-color: var(--sig-fill-edge); color: var(--sig-fill-ink);
+}
+:root .team-view .team-head .act[data-weak]:not(:disabled):hover {
+  background: var(--sig-fill-hover); color: var(--sig-fill-ink);
+}
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-primary],
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn).btn-p,
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-variant="primary"] {
+  background: var(--sig-accent); border-color: var(--sig-accent); color: var(--accent-fg);
+  font-weight: var(--w-semi); box-shadow: none; overflow: visible;
+}
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-primary]:not(:disabled):hover,
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn).btn-p:not(:disabled):hover,
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-variant="primary"]:not(:disabled):hover {
+  background: var(--sig-accent-hover); border-color: var(--sig-accent-hover); color: var(--accent-fg);
+}
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)[data-primary]:disabled {
+  background: var(--sig-fill); border-color: transparent; color: var(--faint); opacity: .55;
+}
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn):is([data-danger], [data-variant="danger"], .danger, .btn-danger) {
+  background: var(--sig-danger-fill); border-color: transparent; color: var(--sig-danger-ink);
+  box-shadow: none;
+}
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn):is([data-danger], [data-variant="danger"], .danger, .btn-danger):not(:disabled):hover {
+  background: color-mix(in srgb, var(--sig-danger-fill) 78%, var(--sig-danger-ink));
+  border-color: transparent; color: var(--sig-danger-ink);
+}
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)::before,
+:root :is(.team-view, .team-role-dialog) :is(.act, .btn, .kbtn)::after { display: none; content: none; }
+:root :is(.team-view, .team-role-dialog) :is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-weak]):not([data-danger]):not(:disabled):hover,
+:root :is(.team-view, .team-role-dialog) .act:not(.ghost):not([data-variant="link"]):not(:disabled):hover,
+:root :is(.team-view, .team-role-dialog) :is(.kbtn, .btn):not(:disabled):active,
+:root :is(.team-view, .team-role-dialog) .act:not(:disabled):active { transform: none; }
+
+/* ---- Goal hero: overall result first ---- */
+:root .team-view .team-hero {
+  margin-bottom: 12px; padding: 15px 18px 13px;
+  border: 1px solid var(--sig-border); border-radius: var(--r-lg);
+  background: var(--sig-surface);
+  box-shadow: var(--sig-card-shadow);
+}
+:root .team-view .team-hero-top {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 10px;
+}
+:root .team-view .team-goal-main { min-width: 0; }
+:root .team-view .team-goal-label-row {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 5px;
+}
+:root .team-view .team-goal-label {
+  color: var(--sig-subtle); font: var(--w-med) var(--fs-meta)/1.4 var(--ui);
+}
+:root .team-view .team-tag {
+  padding: 1px 7px; border-radius: var(--r-xs);
+  background: var(--sig-raised); color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+}
+:root .team-view .team-goal-text {
+  color: var(--sig-ink); font: var(--w-semi) var(--fs-title)/1.35 var(--ui); letter-spacing: -.01em;
+}
+:root .team-view .team-score { flex: none; text-align: right; }
+:root .team-view .team-score-v {
+  color: var(--sig-ink); font: var(--w-semi) var(--fs-display)/1.1 var(--mono);
+  font-variant-numeric: tabular-nums; letter-spacing: -.02em;
+}
+:root .team-view .team-score-k {
+  margin-top: 4px; color: var(--sig-muted); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+}
+:root .team-view .team-score-k b {
+  margin-left: 3px; color: var(--sig-accent-ink); font-family: var(--mono); font-weight: var(--w-semi);
+}
+:root .team-view .team-seg-bar {
+  display: flex; gap: 3px; height: 10px; border-radius: var(--r-pill);
+  background: var(--sig-deck); overflow: hidden; margin-bottom: 9px;
+}
+:root .team-view .team-seg { height: 100%; border-radius: var(--r-pill); min-width: 12px; }
+:root .team-view .team-seg[data-s="done"] { background: var(--ok); }
+:root .team-view .team-seg[data-s="review"] { background: var(--warn); }
+:root .team-view .team-seg[data-s="running"] { background: var(--net); }
+:root .team-view .team-seg[data-s="failed"] { background: var(--err); }
+:root .team-view .team-seg[data-s="queued"] {
+  background: color-mix(in srgb, var(--sig-subtle) 32%, var(--sig-deck));
+}
+:root .team-view .team-legend {
+  display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin-bottom: 12px;
+  color: var(--sig-muted); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+}
+:root .team-view .team-legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+:root .team-view .team-legend-dot { width: 8px; height: 8px; border-radius: var(--r-pill); flex: none; background: var(--sig-subtle); }
+:root .team-view .team-legend-dot[data-s="done"] { background: var(--ok); }
+:root .team-view .team-legend-dot[data-s="review"] { background: var(--warn); }
+:root .team-view .team-legend-dot[data-s="running"] { background: var(--net); }
+:root .team-view .team-legend-dot[data-s="failed"] { background: var(--err); }
+:root .team-view .team-legend-dot[data-s="queued"] {
+  background: color-mix(in srgb, var(--sig-subtle) 32%, var(--sig-deck));
+}
+:root .team-view .team-legend-item b {
+  color: var(--sig-ink); font-family: var(--mono); font-weight: var(--w-semi); margin-left: 2px;
+}
+:root .team-view .team-hero-detail {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px;
+  border-top: 1px solid var(--sig-hair); padding-top: 12px;
+}
+:root .team-view .team-hero-col { min-width: 0; }
+:root .team-view .team-hero-col h4 {
+  margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline;
+  color: var(--sig-ink); font: var(--w-semi) var(--fs-ui)/1.4 var(--ui);
+}
+:root .team-view .team-hero-col h4 span {
+  color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+}
+:root .team-view .team-file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+:root .team-view .team-file-row {
+  display: flex; align-items: center; gap: 7px; padding: 3px 0;
+  color: var(--sig-ink); font: var(--w-reg) var(--fs-meta)/1.5 var(--mono);
+}
+:root .team-view .team-file-ico {
+  width: 18px; height: 18px; border-radius: var(--r-xs); flex: none;
+  display: inline-grid; place-items: center;
+  background: var(--sig-deck); color: var(--sig-muted);
+  font: var(--w-semi) var(--fs-micro)/1 var(--ui);
+}
+:root .team-view .team-file-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .team-view .team-file-more { color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); padding: 2px 0 0 25px; }
+:root .team-view .team-receipts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+:root .team-view .team-receipt {
+  display: flex; align-items: center; gap: 8px; padding: 5px 9px;
+  border-radius: var(--r-sm); background: var(--ok-wash);
+}
+:root .team-view .team-receipt[data-state="failed"] { background: var(--err-wash); }
+:root .team-view .team-receipt:is([data-state="review"], [data-state="running"], [data-state="queued"]) {
+  background: var(--warn-wash);
+}
+:root .team-view .team-receipt-ico {
+  width: 18px; height: 18px; border-radius: var(--r-pill); flex: none;
+  display: inline-grid; place-items: center;
+  background: var(--sig-surface); color: var(--ok-ink);
+  font: var(--w-semi) var(--fs-micro)/1 var(--ui);
+}
+:root .team-view .team-receipt[data-state="failed"] .team-receipt-ico { color: var(--err-ink); }
+:root .team-view .team-receipt:is([data-state="review"], [data-state="running"], [data-state="queued"]) .team-receipt-ico {
+  color: var(--warn-ink);
+}
+:root .team-view .team-receipt-code {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--sig-ink); font: var(--w-reg) var(--fs-meta)/1.45 var(--mono);
+}
+:root .team-view .team-receipt-meta { flex: none; color: var(--sig-muted); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
+:root .team-view .team-receipt[data-state="failed"] .team-receipt-meta { color: var(--err-ink); }
+:root .team-view .team-receipt:is([data-state="review"], [data-state="running"], [data-state="queued"]) .team-receipt-meta {
+  color: var(--warn-ink);
+}
+:root .team-view .team-hero-empty { margin: 0; color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+
+/* ---- Roster: porcelain strip with status-dot chips ---- */
+:root .team-view .team-roster {
+  display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; padding: 9px 14px;
+  border: 1px solid var(--sig-border); border-radius: var(--r-lg);
+  background: var(--sig-surface); box-shadow: var(--sig-card-shadow);
+}
+:root .team-view .team-roster-hd { display: flex; align-items: center; gap: 8px; }
+:root .team-view .team-roster-hd h3 { margin: 0; color: var(--sig-muted); font: var(--w-med) var(--fs-meta)/1.4 var(--ui); }
+:root .team-view .team-roster-hd .count { color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.2 var(--ui); }
+:root .team-view .team-roster-hd .act { margin-left: auto; }
+:root .team-view .team-roster-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+:root .team-view .team-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--r-pill);
+  background: var(--sig-raised); color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1 var(--ui); white-space: nowrap; cursor: pointer;
+  box-shadow: none;
+  transition: background var(--m-line), color var(--m-line), border-color var(--m-line);
+}
+:root .team-view .team-chip b { color: var(--sig-ink); font-weight: var(--w-med); }
+:root .team-view .team-chip i {
+  font-style: normal; font-family: var(--mono); font-size: var(--fs-micro); opacity: .72;
+}
+:root .team-view .team-chip em {
+  font-style: normal; padding: 0 5px; border-radius: var(--r-xs);
+  background: var(--deleg-wash); color: var(--deleg-ink);
+  font: var(--w-med) var(--fs-micro)/1.4 var(--ui);
+}
+:root .team-view .team-chip::before {
+  content: ""; width: 7px; height: 7px; border-radius: var(--r-pill); flex: none;
+  background: var(--sig-subtle); opacity: .5;
+}
+:root .team-view .team-chip[data-state="running"]::before { background: var(--net); opacity: 1; }
+:root .team-view .team-chip[data-state="review"]::before { background: var(--warn); opacity: 1; }
+:root .team-view .team-chip[data-state="failed"]::before { background: var(--err); opacity: 1; }
+:root .team-view .team-chip[data-state="done"]::before { background: var(--ok); opacity: 1; }
+:root .team-view .team-chip:not([data-on]) { opacity: .45; }
+:root .team-view .team-chip:hover:not(:disabled) { background: var(--sig-deck); }
+:root .team-view .team-chip[data-filter] {
+  background: var(--sig-accent-wash); border-color: color-mix(in srgb, var(--sig-accent) 30%, transparent);
+  color: var(--sig-accent-ink);
+}
+:root .team-view .team-chip[data-filter] b { color: var(--sig-accent-ink); }
+
+/* ---- Status groups & cards ---- */
+:root .team-view .team-groups { display: flex; flex-direction: column; gap: 14px; }
+:root .team-view .team-group-head {
+  display: flex; align-items: center; gap: 7px; padding: 2px 2px 8px; min-height: 30px;
+}
+:root .team-view .team-group-dot { width: 8px; height: 8px; border-radius: var(--r-pill); flex: none; background: var(--sig-subtle); }
+:root .team-view .team-group[data-group="running"] .team-group-dot { background: var(--net); }
+:root .team-view .team-group[data-group="review"] .team-group-dot { background: var(--warn); }
+:root .team-view .team-group[data-group="failed"] .team-group-dot { background: var(--err); }
+:root .team-view .team-group[data-group="done"] .team-group-dot { background: var(--ok); }
+:root .team-view .team-group-head h3 { margin: 0; color: var(--sig-ink); font: var(--w-semi) var(--fs-ui)/1.4 var(--ui); }
+:root .team-view .team-group-count {
+  min-width: 22px; padding: 1px 8px; border-radius: var(--r-pill); text-align: center;
+  background: var(--sig-deck); color: var(--sig-muted);
+  font: var(--w-med) var(--fs-meta)/1.4 var(--mono);
+}
+:root .team-view .team-group-sub { color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
+:root .team-view .team-group-head .act { margin-left: auto; }
+:root .team-view .team-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; align-items: start;
+}
+:root .team-view .team-group[data-group="done"] .team-grid {
+  grid-template-columns: repeat(auto-fill, minmax(226px, 1fr));
+}
+:root .team-view .team-card {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 10px 11px 10px;
+  border: 1px solid var(--sig-border); border-radius: var(--r-md);
+  background: var(--sig-surface);
+  box-shadow: 0 1px 2px rgb(16 24 40 / .03);
+  transition: border-color var(--m-line), box-shadow var(--m-line);
+}
+:root .team-view .team-card:hover {
+  border-color: color-mix(in srgb, var(--sig-accent) 26%, var(--sig-border));
+  box-shadow: 0 5px 14px -8px rgb(24 52 110 / .18);
+}
+:root .team-view .team-card[data-state="failed"] {
+  background: color-mix(in srgb, var(--err-wash) 48%, var(--sig-surface));
+  border-color: color-mix(in srgb, var(--err) 28%, var(--sig-border));
+}
+:root .team-view .team-card-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+:root .team-view .team-card-ava {
+  width: 24px; height: 24px; border-radius: var(--r-sm); flex: none;
+  display: inline-grid; place-items: center;
+  background: var(--sig-accent-wash); color: var(--sig-accent-ink);
+  font: var(--w-semi) var(--fs-meta)/1 var(--ui);
+}
+:root .team-view .team-card-ava[data-tone="1"] { background: var(--net-wash); color: var(--net-ink); }
+:root .team-view .team-card-ava[data-tone="2"] { background: var(--deleg-wash); color: var(--deleg-ink); }
+:root .team-view .team-card-ava[data-tone="3"] { background: var(--ok-wash); color: var(--ok-ink); }
+:root .team-view .team-card-ava[data-tone="4"] { background: var(--warn-wash); color: var(--warn-ink); }
+:root .team-view .team-card-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--sig-ink); font: var(--w-semi) var(--fs-ui)/1.3 var(--ui);
+}
+:root .team-view .team-card-role { flex: none; color: var(--sig-subtle); font: var(--w-reg) var(--fs-micro)/1.2 var(--mono); }
+:root .team-view .team-card-grant {
+  margin-left: auto; flex: none; padding: 1px 6px; border-radius: var(--r-xs);
+  background: var(--sig-deck); color: var(--sig-muted);
+  font: var(--w-med) var(--fs-micro)/1.6 var(--ui);
+}
+:root .team-view .team-card-grant[data-write] { background: var(--warn-wash); color: var(--warn-ink); }
+:root .team-view .team-card-title {
+  color: var(--sig-muted); font: var(--w-reg) var(--fs-meta)/1.55 var(--ui); overflow-wrap: anywhere;
+}
+:root .team-view .team-card-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+:root .team-view .team-state {
+  display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+  height: 22px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--r-pill);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui);
+}
+:root .team-view .team-state i { width: 6px; height: 6px; border-radius: var(--r-pill); background: currentColor; flex: none; }
+:root .team-view .team-state[data-s="running"] {
+  background: var(--net-wash); color: var(--net-ink);
+  border-color: color-mix(in srgb, var(--net) 26%, transparent);
+}
+:root .team-view .team-state[data-s="review"] {
+  background: var(--warn-wash); color: var(--warn-ink);
+  border-color: color-mix(in srgb, var(--warn) 26%, transparent);
+}
+:root .team-view .team-state[data-s="done"] {
+  background: var(--ok-wash); color: var(--ok-ink);
+  border-color: color-mix(in srgb, var(--ok) 24%, transparent);
+}
+:root .team-view .team-state[data-s="failed"] {
+  background: var(--err-wash); color: var(--err-ink);
+  border-color: color-mix(in srgb, var(--err) 28%, transparent);
+}
+:root .team-view .team-state[data-s="queued"] { background: var(--sig-deck); color: var(--sig-muted); }
+:root .team-view .team-card-elapsed,
+:root .team-view .team-card-tokens { color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.4 var(--mono); }
+:root .team-view .team-card-err {
+  padding: 7px 8px; border-radius: var(--r-sm);
+  background: var(--err-wash); color: var(--err-ink);
+  font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); overflow-wrap: anywhere;
+}
+:root .team-view .team-card-result-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+:root .team-view .team-card-result {
+  width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: var(--r-sm);
+  background: var(--sig-raised); color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1.55 var(--ui); overflow-wrap: anywhere;
+}
+:root .team-view .team-card-result:not(.is-open) {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+:root .team-view .team-result-toggle { height: 22px; min-height: 22px; padding: 0 6px; font-size: var(--fs-micro); }
+:root .team-view .team-card-msgs {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px;
+  max-height: 170px; overflow-y: auto;
+}
+:root .team-view .team-msg {
+  padding: 7px 9px; border-radius: var(--r-sm);
+  background: var(--sig-raised); color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); overflow-wrap: anywhere;
+}
+:root .team-view .team-msg b { margin-right: 5px; color: var(--sig-ink); font-weight: var(--w-semi); }
+:root .team-view .team-msg[data-from="user"] { background: var(--sig-accent-wash); color: var(--sig-ink); }
+:root .team-view .team-msg[data-from="user"] b { color: var(--sig-accent-ink); }
+:root .team-view .team-card-ctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+:root .team-view .team-steer-input {
+  flex: 1; min-width: 0; height: 32px; box-sizing: border-box; padding: 0 10px;
+  border: 1px solid var(--sig-control-edge); border-radius: var(--r-sm);
+  background: var(--sig-surface); color: var(--sig-ink);
+  font: var(--w-reg) var(--fs-meta)/1.3 var(--ui); outline: none;
+}
+:root .team-view .team-steer-input:focus {
+  border-color: var(--sig-focus); box-shadow: 0 0 0 3px var(--sig-accent-wash);
+}
+:root .team-view .team-steer-input::placeholder { color: var(--sig-subtle); }
+:root .team-view .team-card-foot {
+  display: flex; align-items: center; gap: 6px; padding-top: 8px;
+  border-top: 1px solid var(--sig-hair);
+  color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+}
+:root .team-view .team-card-ref {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--sig-subtle); font: var(--w-reg) var(--fs-micro)/1 var(--mono);
+}
+:root .team-view .team-card-foot .team-retry { margin-left: auto; }
+:root .team-view .act.team-retry {
+  background: var(--sig-accent); border-color: var(--sig-accent); color: var(--accent-fg);
+  font-weight: var(--w-semi);
+}
+:root .team-view .act.team-retry:not(:disabled):hover {
+  background: var(--sig-accent-hover); border-color: var(--sig-accent-hover); color: var(--accent-fg);
+}
+
+/* ---- Empty state ---- */
+:root .team-view .team-empty {
+  margin: 4px 0 0; padding: 40px 24px; text-align: center;
+  border: 1px solid var(--sig-border); border-radius: var(--r-lg);
+  background: var(--sig-surface); box-shadow: var(--sig-card-shadow);
+}
+:root .team-view .team-empty-title { margin: 0 0 6px; color: var(--sig-ink); font: var(--w-semi) var(--fs-lead)/1.4 var(--ui); }
+:root .team-view .team-empty-hint { margin: 0; color: var(--sig-muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+
+/* ---- Composer team strip: independent floating pill ---- */
+:root .compose .teamstrip {
+  display: flex; align-items: center; gap: 8px;
+  margin: 10px 12px 0; padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--sig-accent) 22%, transparent);
+  border-radius: var(--r-md);
+  background: var(--sig-accent-wash); color: var(--sig-accent-ink);
+  box-shadow: 0 4px 12px -8px rgb(43 89 214 / .35);
+  font: var(--w-med) var(--fs-meta)/1.3 var(--ui);
+}
+:root .compose .teamstrip > .studio-icon { width: 14px; height: 14px; color: var(--sig-accent-ink); flex: none; }
+:root .compose .teamstrip > span:not(.hint) { color: var(--sig-ink); }
+:root .compose .teamstrip .hint { color: var(--sig-muted); font-weight: var(--w-reg); }
+:root .compose .teamstrip .tpl {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--sig-accent) 20%, transparent); border-radius: var(--r-sm);
+  background: var(--sig-surface); color: var(--sig-accent-ink);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui); cursor: pointer;
+}
+:root .compose .teamstrip .tpl:hover { background: var(--sig-surface); border-color: color-mix(in srgb, var(--sig-accent) 40%, transparent); }
+:root .compose .teamstrip .tpl .studio-icon { width: 12px; height: 12px; }
+:root .compose .teamstrip .act {
+  height: 28px; min-height: 28px; padding: 0 10px; margin-left: 2px;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: var(--sig-surface); color: var(--sig-ink);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui); box-shadow: none;
+}
+:root .compose .teamstrip .act:hover:not(:disabled) { background: var(--sig-raised); color: var(--sig-ink); }
+:root .compose .teamstrip .act .studio-icon { width: 12px; height: 12px; }
+:root .compose .teamstrip .iconbtn.x { margin-left: auto; color: var(--sig-muted); }
+:root .compose .teamstrip .iconbtn.x:hover:not(:disabled) { background: var(--sig-surface); color: var(--sig-ink); }
+:root .compose .team-entry[aria-pressed="true"] {
+  background: var(--sig-accent-wash); color: var(--sig-accent-ink);
+  border-color: color-mix(in srgb, var(--sig-accent) 30%, transparent);
+}
+
+/* ---- Role settings dialog: porcelain-azure parity with settings ---- */
+:root .team-role-dialog {
+  border: 1px solid var(--sig-border); border-radius: var(--r-lg);
+  background: var(--sig-page);
+  box-shadow: var(--sig-float-shadow);
+}
+:root .team-role-dialog > header { padding: 16px 20px 12px; border-bottom: 1px solid var(--sig-hair); }
+:root .team-role-dialog > header h2 { margin: 0; color: var(--sig-ink); font: var(--w-semi) var(--fs-title)/1.4 var(--ui); }
+:root .team-role-dialog > header p { margin: 3px 0 0; color: var(--sig-muted); font: var(--w-reg) var(--fs-meta)/1.5 var(--ui); }
+:root .team-role-dialog-body { padding: 14px 20px 16px; }
+:root .team-role-dialog > footer {
+  padding: 12px 20px; border-top: 1px solid var(--sig-hair); background: var(--sig-raised);
+}
+:root .team-role-dialog > footer .hint { color: var(--sig-subtle); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
+:root .team-role-dialog .team-role-group {
+  color: var(--sig-subtle); font: var(--w-med) var(--fs-micro)/1.2 var(--ui); letter-spacing: .04em;
+}
+:root .team-role-dialog .team-role-group i { color: var(--sig-subtle); font-family: var(--mono); font-style: normal; }
+:root .team-role-dialog .team-role {
+  border: 1px solid transparent; border-radius: var(--r-sm); background: var(--sig-surface);
+  transition: background var(--m-line), border-color var(--m-line);
+}
+:root .team-role-dialog .team-role:hover { background: var(--sig-raised); }
+:root .team-role-dialog .team-role[data-on] {
+  border-color: color-mix(in srgb, var(--sig-accent) 22%, transparent);
+  background: var(--sig-accent-wash);
+}
+:root .team-role-dialog .team-role input[type="checkbox"] { accent-color: var(--sig-accent); }
+:root .team-role-dialog .team-role-name { color: var(--sig-ink); font: var(--w-med) var(--fs-ui)/1.3 var(--ui); }
+:root .team-role-dialog .team-role-id { color: var(--sig-subtle); font: var(--w-reg) var(--fs-micro)/1.2 var(--mono); }
+:root .team-role-dialog .team-role-desc { color: var(--sig-muted); font: var(--w-reg) var(--fs-micro)/1.45 var(--ui); }
+:root .team-role-dialog .team-role-tag {
+  background: var(--sig-deck); color: var(--sig-muted); font: var(--w-med) var(--fs-micro)/1 var(--ui);
+}
+:root .team-role-dialog .team-role-tag[data-kind="write"] { background: var(--warn-wash); color: var(--warn-ink); }
+:root .team-role-dialog .team-role-tag[data-kind="custom"] { background: var(--deleg-wash); color: var(--deleg-ink); }
+:root .team-role-dialog .team-role-form {
+  border: 1px solid var(--sig-border); border-radius: var(--r-md); background: var(--sig-raised);
+}
+:root .team-role-dialog .team-field > span { color: var(--sig-subtle); font: var(--w-med) var(--fs-micro)/1.2 var(--ui); }
+:root .team-role-dialog .team-field input,
+:root .team-role-dialog .team-field select {
+  height: 32px; border: 1px solid var(--sig-control-edge); border-radius: var(--r-sm);
+  background: var(--sig-surface); color: var(--sig-ink);
+  font: var(--w-reg) var(--fs-meta)/1.3 var(--ui);
+}
+:root .team-role-dialog .team-field input:focus,
+:root .team-role-dialog .team-field select:focus {
+  border-color: var(--sig-focus); box-shadow: 0 0 0 3px var(--sig-accent-wash);
+}
+:root .team-role-dialog .team-role-error { color: var(--sig-danger-ink); font: var(--w-reg) var(--fs-meta)/1.4 var(--ui); }
+:root .team-role-dialog .seg { background: var(--sig-deck); border-radius: var(--r-md); padding: 2px; gap: 2px; }
+:root .team-role-dialog .seg button {
+  height: 26px; min-height: 26px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: transparent; color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1 var(--ui); box-shadow: none;
+}
+:root .team-role-dialog .seg button:is([aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--sig-surface); color: var(--sig-ink); font-weight: var(--w-med);
+  box-shadow: 0 1px 3px rgb(20 32 60 / .14);
+}
+:root .team-role-dialog .seg button::before { display: none; }

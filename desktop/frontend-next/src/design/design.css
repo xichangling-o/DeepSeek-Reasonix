@@ -31,3 +31,6 @@
 @import "./team.css" layer(design);
 @import "./controls-contract.css" layer(design);
 @import "./composer-menu.css" layer(design);
+@import "./signal-settings.css" layer(design);
+@import "./signal-team.css" layer(design);
+@import "./signal-workdeck.css" layer(design);

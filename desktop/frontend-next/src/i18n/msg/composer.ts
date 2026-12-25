@@ -2,6 +2,7 @@ import type { Messages } from "./types";
 
 export const COMPOSER: Messages = {
   "composer.a_file_outside_the_workspace": { zh: "工作区外的文件引用不到 · 这里放不下", en: "A file outside the workspace cannot be referenced — this drop has nowhere to go" },
+  "composer.worked_for": { zh: "已工作", en: "Worked for" },
   "composer.a_task_branch_will_be": { zh: "任务分支自动创建", en: "A task branch will be created automatically" },
   "composer.about_n_the_context_window": { zh: "自上次有进展以来已用约 {n} 倍上下文的输入 token", en: "About {n}× the context window in input tokens since the last progress" },
   "composer.add_an_attachment": { zh: "添加附件", en: "Add an attachment" },

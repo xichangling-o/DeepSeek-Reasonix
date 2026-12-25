@@ -1,0 +1,550 @@
+/* Signal Desk — Settings porcelain-azure refinement.
+   Scope: .prefs only. No DOM, data-action, data-value or state logic is touched,
+   so every existing section, page, search, switch and dialog keeps working.
+   Light mode uses the Signal Desk porcelain-azure palette and the canonical
+   button scale (34px standard / 28px small, soft neutral fill, solid blue
+   primary, no gradients or hover lift). Dark mode and theme packs fall back to
+   the studio tokens so the theme system stays intact. */
+
+:root {
+  --sig-page: var(--page);
+  --sig-deck: var(--overlay);
+  --sig-surface: var(--raised);
+  --sig-raised: var(--float-hi);
+  --sig-hair: var(--hair);
+  --sig-rule: var(--border);
+  --sig-border: var(--sig-rule);
+  --sig-ink: var(--text);
+  --sig-muted: var(--muted);
+  --sig-subtle: var(--faint);
+  --sig-accent: var(--accent);
+  --sig-accent-ink: var(--accent-ink);
+  --sig-accent-wash: var(--accent-wash);
+  --sig-accent-hover: color-mix(in srgb, var(--accent) 87%, var(--text));
+  --sig-focus: var(--focus);
+  --sig-control-edge: var(--control-edge);
+  --sig-fill: var(--raised);
+  --sig-fill-hover: var(--float-hi);
+  --sig-fill-ink: var(--text);
+  --sig-fill-edge: var(--control-edge);
+  --sig-danger-fill: var(--err-wash, color-mix(in srgb, var(--err) 12%, transparent));
+  --sig-danger-ink: var(--err-ink);
+  --sig-card-shadow: var(--shadow-raised);
+  --sig-float-shadow: 0 12px 30px -20px rgb(22 38 78 / .28), 0 1px 2px rgb(22 38 78 / .04);
+}
+
+:root[data-theme="light"] {
+  --sig-page: #F5F7FB;
+  --sig-deck: #EEF1F7;
+  --sig-surface: #FFFFFF;
+  --sig-raised: #F7F9FC;
+  --sig-hair: #EEF1F7;
+  --sig-rule: #E6EBF3;
+  --sig-border: #E6EBF3;
+  --sig-ink: #162033;
+  --sig-muted: #4F5B6E;
+  --sig-subtle: #5C687B;
+  --sig-accent: #2B59D6;
+  --sig-accent-ink: #2450C8;
+  --sig-accent-wash: #E8F0FE;
+  --sig-accent-hover: #234CC0;
+  --sig-focus: #2B59D6;
+  --sig-control-edge: #7B8799;
+  --sig-fill: #EFF2F8;
+  --sig-fill-hover: #E5EAF4;
+  --sig-fill-ink: #26324A;
+  --sig-fill-edge: transparent;
+  --sig-danger-fill: #FCECEB;
+  --sig-danger-ink: #B5322A;
+  --sig-card-shadow: 0 8px 24px -18px rgb(24 52 110 / .22), 0 1px 2px rgb(24 52 110 / .03);
+  --sig-float-shadow: 0 18px 44px -26px rgb(22 38 78 / .34), 0 2px 8px rgb(22 38 78 / .05);
+}
+
+/* The settings layer reads the Signal Desk porcelain-azure tokens directly so
+   every section, legacy rule and control inside Settings matches the prototype
+   instead of inheriting the Aurora Flux light palette. Scoped to .prefs and
+   the default light theme; theme packs and dark mode keep their own tokens. */
+:root[data-theme="light"]:not([data-pack]) .prefs.prefs-screen {
+  --page: #F5F7FB;
+  --surface: #FFFFFF;
+  --raised: #F7F9FC;
+  --overlay: #EEF1F7;
+  --float: #FFFFFF;
+  --float-hi: #F7F9FC;
+  --face-sunk: #EEF1F7;
+  --face-code: #F7F9FC;
+  --border: #E6EBF3;
+  --hair: #EEF1F7;
+  --border-hi: #D5DEEB;
+  --control-edge: #7B8799;
+  --text: #162033;
+  --muted: #4F5B6E;
+  --faint: #5C687B;
+  --ghost: #96A0AE;
+  --accent: #2B59D6;
+  --accent-fg: #FFFFFF;
+  --accent-ink: #2450C8;
+  --accent-wash: #E8F0FE;
+  --focus: #2B59D6;
+  --link: #2450C8;
+  --brand: #2B59D6;
+  --brand-wash: #E8F0FE;
+  --halo: #2B59D6;
+  --iris: #2B59D6;
+  --cyan: #1393A1;
+  --pink: #2B59D6;
+  --grad: linear-gradient(120deg, #2B59D6, #2B59D6);
+  --grad-ink: #162033;
+  --grid-line: transparent;
+  --net: #1393A1;
+  --net-ink: #0B6B75;
+  --net-wash: #E4F5F7;
+  --deleg: #7558E8;
+  --deleg-ink: #5A3EC8;
+  --deleg-wash: #F0EBFE;
+  --ok: #2D9E63;
+  --ok-ink: #18733F;
+  --ok-wash: #E7F5EC;
+  --warn: #C98A24;
+  --warn-ink: #8A5206;
+  --err: #D6453C;
+  --err-ink: #B5322A;
+  --err-wash: #FCECEB;
+  --err-fg: #FFFFFF;
+  --add: #2D9E63;
+  --del: #D6453C;
+  --glass-a: #FFFFFF;
+  --glass-b: #FFFFFF;
+  --lit: 0 0 0 0 transparent;
+  --shadow-raised: 0 8px 24px -18px rgb(24 52 110 / .22), 0 1px 2px rgb(24 52 110 / .03);
+  --shadow-float: 0 18px 44px -26px rgb(22 38 78 / .34), 0 2px 8px rgb(22 38 78 / .05);
+  --w-reg: 400;
+  --w-med: 500;
+  --w-semi: 600;
+}
+
+/* ---- Window bar & back button: soft porcelain pills ---- */
+:root .prefs.prefs-screen .prefs-windowbar {
+  background: var(--sig-page);
+  border-bottom-color: var(--sig-border);
+}
+:root .prefs.prefs-screen .prefs-back {
+  display: inline-flex; align-items: center; gap: var(--sp-4);
+  height: 34px; min-height: 34px; padding: 0 13px;
+  border-radius: var(--r-md); border: 1px solid var(--sig-border);
+  background: var(--sig-surface); color: var(--sig-muted);
+  font: var(--w-med) var(--fs-ui)/1 var(--ui);
+  box-shadow: 0 1px 2px rgb(20 32 60 / .04);
+  transition: background var(--m-line), color var(--m-line), border-color var(--m-line);
+}
+:root .prefs.prefs-screen .prefs-back:hover:not(:disabled) {
+  background: var(--sig-raised); color: var(--sig-ink);
+  border-color: color-mix(in srgb, var(--sig-accent) 24%, var(--sig-border));
+}
+:root .prefs.prefs-screen .prefs-back:disabled { opacity: .5; cursor: default; }
+
+/* ---- Shell: 206px rail with soft track, white floating active pill ---- */
+:root .prefs.prefs-screen .prefs-sheet {
+  grid-template-columns: 206px minmax(0, 1fr);
+  color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .prefs-sheet::before { width: 206px; background: var(--sig-deck); }
+:root .prefs.prefs-screen .prefs-sheet::after { left: 205px; background: var(--sig-border); }
+:root:not([data-fold~="phone"]) .prefs.prefs-screen .prefs-found { left: 206px; }
+
+:root .prefs.prefs-screen .prefs-hd h1 {
+  padding: 18px 22px 12px; background: transparent;
+  color: var(--sig-ink); font: var(--w-semi) var(--fs-title)/1.35 var(--ui);
+}
+/* Legacy !important layer backgrounds read these tokens; keep the settings rail
+   itself on the Signal Desk deck without touching any global token. */
+:root[data-theme="light"] .prefs.prefs-screen .prefs-hd { --float: var(--sig-deck); }
+:root[data-theme="light"] .prefs.prefs-screen .prefs-nav { --page: var(--sig-deck); --surface: var(--sig-deck); }
+
+:root .prefs.prefs-screen .prefs-sheet > .prefs-hd > .prefs-find {
+  height: 32px; min-height: 32px; margin: 0 12px 10px; width: calc(100% - 24px);
+  border-radius: var(--r-md); border: 1px solid transparent;
+  background-color: color-mix(in srgb, var(--sig-deck) 88%, var(--sig-surface));
+  color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .prefs-sheet > .prefs-hd > .prefs-find:focus {
+  border-color: color-mix(in srgb, var(--sig-accent) 40%, transparent);
+  box-shadow: 0 0 0 3px var(--sig-accent-wash);
+  background-color: var(--sig-surface);
+}
+
+/* ---- Left navigation ---- */
+:root .prefs.prefs-screen .prefs-nav {
+  background: transparent;
+  padding: 4px 10px 18px;
+  gap: 2px;
+}
+:root .prefs.prefs-screen .prefs-nav .navsec {
+  margin: 12px 10px 4px; color: var(--sig-subtle);
+  font: var(--w-semi) var(--fs-meta)/1.4 var(--ui); letter-spacing: .02em;
+}
+:root .prefs.prefs-screen .prefs-nav button {
+  height: 36px; min-height: 36px; padding: 0 12px; gap: 9px;
+  border: 0; border-radius: var(--r-md); background: transparent; color: var(--sig-muted);
+  font: var(--w-med) var(--fs-ui)/1 var(--ui);
+  box-shadow: none;
+  transition: background var(--m-line), color var(--m-line), box-shadow var(--m-line);
+}
+:root .prefs.prefs-screen .prefs-nav button > svg { display: none; }
+:root .prefs.prefs-screen .prefs-nav button .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Prototype navigation is a clean text list; the count/value text is noise
+   there. Keep only a quiet danger dot so an anomaly is still signalled. */
+:root .prefs.prefs-screen .prefs-nav button .nv { display: none; }
+:root .prefs.prefs-screen .prefs-nav button:has(.nv[data-danger])::after {
+  content: ""; flex: none; width: 6px; height: 6px; margin-left: auto;
+  border-radius: var(--r-pill); background: var(--err);
+}
+:root .prefs.prefs-screen .prefs-nav button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--sig-deck) 70%, var(--sig-surface));
+  color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .prefs-nav button[aria-selected="true"],
+:root .prefs.prefs-screen .prefs-nav button[data-open] {
+  position: relative;
+  background: var(--sig-surface); color: var(--sig-ink);
+  font-weight: var(--w-semi);
+  box-shadow: inset 2px 0 0 var(--sig-accent), 0 2px 6px rgb(22 38 78 / .07);
+}
+:root .prefs.prefs-screen .prefs-nav button[data-open] {
+  background: color-mix(in srgb, var(--sig-surface) 78%, var(--sig-deck));
+  font-weight: var(--w-med);
+}
+:root .prefs.prefs-screen .prefs-nav button[aria-selected="true"]:not(:disabled):hover,
+:root .prefs.prefs-screen .prefs-nav button[data-open]:not(:disabled):hover {
+  background: var(--sig-surface); color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .prefs-nav button[data-open]:not(:disabled):hover {
+  background: color-mix(in srgb, var(--sig-surface) 78%, var(--sig-deck));
+}
+:root .prefs.prefs-screen .prefs-nav button[aria-selected="true"] .nv,
+:root .prefs.prefs-screen .prefs-nav button[data-open] .nv { color: var(--sig-accent-ink); }
+:root .prefs.prefs-screen .prefs-nav button.prefs-page {
+  height: 28px; min-height: 28px; margin-left: 18px; padding: 0 10px;
+  border-radius: var(--r-sm); font-size: var(--fs-meta); font-weight: var(--w-reg);
+  box-shadow: none;
+}
+:root .prefs.prefs-screen .prefs-nav button.prefs-page[aria-selected="true"] {
+  background: var(--sig-accent-wash); color: var(--sig-accent-ink);
+  box-shadow: inset 2px 0 0 var(--sig-accent);
+}
+:root .prefs.prefs-screen .prefs-nav button.prefs-page[aria-selected="true"]:not(:disabled):hover {
+  background: var(--sig-accent-wash); color: var(--sig-accent-ink);
+}
+:root .prefs.prefs-screen .prefs-nav button .nv[data-danger] { color: var(--sig-danger-ink); }
+:root .prefs.prefs-screen .prefs-nav button:disabled { color: var(--faint); cursor: default; }
+
+/* ---- Right canvas & index ---- */
+:root .prefs.prefs-screen .prefs-main {
+  background: var(--sig-page);
+  padding: 22px 26px 48px;
+}
+/* Lets the legacy !important .prefs-main mix resolve to the exact page colour. */
+:root[data-theme="light"]:not([data-pack]) .prefs.prefs-screen .prefs-main { --float: var(--sig-page); }
+:root .prefs.prefs-screen .prefs-pagetitle h2 {
+  font: var(--w-semi) var(--fs-title)/1.3 var(--ui); color: var(--sig-ink); letter-spacing: -.01em;
+}
+:root .prefs.prefs-screen .prefs-pagetitle .desc {
+  color: var(--sig-muted); font: var(--w-reg) var(--fs-ui)/1.55 var(--ui);
+}
+:root .prefs.prefs-screen .prefs-pagetitle > .group { color: var(--sig-subtle); }
+:root .prefs.prefs-screen .prefs-pagetitle > .usual { display: none; }
+:root .prefs.prefs-screen .page-index {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin: 0 0 16px; padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--sig-surface); border: 1px solid var(--sig-hair);
+  box-shadow: 0 1px 2px rgb(16 24 40 / .03);
+}
+:root .prefs.prefs-screen .page-index .pi-label {
+  color: var(--sig-subtle); font: var(--w-med) var(--fs-meta)/1 var(--ui); margin-right: 2px;
+}
+:root .prefs.prefs-screen .prefs-main > .page-index {
+  top: -22px; padding-block: 8px;
+  background: var(--sig-surface);
+  backdrop-filter: none;
+}
+
+/* ---- Setting cards: soft fills, generous rhythm, no hard strokes ---- */
+/* Prototype rows sit directly on the porcelain page, not inside raised cards. */
+:root .prefs.prefs-screen .prefs-card {
+  padding: 0; margin: 0 0 18px;
+  border: 0; border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:root .prefs.prefs-screen .prefs-card:hover { border-color: transparent; }
+:root .prefs.prefs-screen .prefs-card > header { margin-bottom: 8px; }
+:root .prefs.prefs-screen .prefs-card > header h3 {
+  font: var(--w-semi) var(--fs-lead)/1.4 var(--ui); color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .prefs-card > header p,
+:root .prefs.prefs-screen .prefs-card > .grp .hint,
+:root .prefs.prefs-screen .prefs-card > .grp .apply {
+  color: var(--sig-muted); font-size: var(--fs-meta); line-height: 1.5;
+}
+:root .prefs.prefs-screen .prefs-card > .grp .grp-hd :is(h3, h4) {
+  font: var(--w-semi) var(--fs-ui)/1.4 var(--ui); color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .prefs-card > header h3::before,
+:root .prefs.prefs-screen .prefs-card > .grp .grp-hd :is(h3, h4)::before {
+  width: 3px; height: 12px; border-radius: var(--r-xs);
+  background: var(--sig-accent);
+}
+/* Flatten the legacy nested group boxes onto the page as hairline sections. */
+:root[data-theme="light"]:not([data-pack]) .prefs.prefs-screen .prefs-card .grp {
+  --float: var(--sig-page);
+  --surface: var(--sig-page);
+  margin: 0; padding: 12px 0;
+  border: 0; border-top: 1px solid var(--sig-hair); border-radius: 0;
+  box-shadow: none;
+}
+:root .prefs.prefs-screen .prefs-card > .grp,
+:root .prefs.prefs-screen .prefs-card > .srow { border-top-color: var(--sig-hair); }
+:root .prefs.prefs-screen .prefs-card .srow,
+:root .prefs.prefs-screen .prefs-card .lrow:not(.srow-more .lrow) {
+  min-height: 54px; padding-block: 13px;
+  border-radius: var(--r-md);
+  transition: background var(--m-line);
+}
+:root .prefs.prefs-screen .prefs-card .srow:hover,
+:root .prefs.prefs-screen .prefs-card .lrow:not(.srow-more .lrow):hover { background: var(--sig-raised); }
+:root .prefs.prefs-screen .srow-name { font-size: var(--fs-ui); font-weight: var(--w-med); color: var(--sig-ink); }
+:root .prefs.prefs-screen .srow-desc,
+:root .prefs.prefs-screen .prefs-card .lrow:not(.srow-more .lrow) .ds {
+  font-size: var(--fs-meta); line-height: 1.5; color: var(--sig-muted);
+}
+:root .prefs.prefs-screen .prefs-card .lrow:not(.srow-more .lrow) .lb {
+  font-size: var(--fs-ui); font-weight: var(--w-med); color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .srow-meta > .apply { color: var(--sig-subtle); }
+
+/* ---- Controls inside settings: unified geometry & soft fills ---- */
+:root .prefs.prefs-screen .seg:not(.scope) {
+  background: var(--sig-deck); border-radius: var(--r-md); padding: 2px; gap: 2px;
+}
+:root .prefs.prefs-screen .seg:not(.scope) button {
+  height: 26px; min-height: 26px; padding: 0 10px;
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1 var(--ui); box-shadow: none;
+  transition: background var(--m-line), color var(--m-line), box-shadow var(--m-line);
+}
+:root .prefs.prefs-screen .seg:not(.scope) button:hover:not(:disabled) {
+  background: transparent; color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .seg:not(.scope) button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
+  background: var(--sig-surface); color: var(--sig-ink); font-weight: var(--w-med);
+  box-shadow: 0 1px 3px rgb(20 32 60 / .14);
+}
+:root .prefs.prefs-screen .seg:not(.scope) button::before { display: none; }
+
+:root .prefs.prefs-screen .prefs-card select,
+:root .prefs.prefs-screen .keybind,
+:root .prefs.prefs-screen .prefs-card .unit-field {
+  height: 32px; border-radius: var(--r-sm);
+  border: 1px solid var(--sig-control-edge);
+  background-color: var(--sig-surface); color: var(--sig-ink);
+}
+:root .prefs.prefs-screen .prefs-card select:focus,
+:root .prefs.prefs-screen .keybind:focus-visible,
+:root .prefs.prefs-screen .prefs-card .unit-field:focus-within {
+  border-color: var(--sig-focus); box-shadow: 0 0 0 2px var(--sig-accent-wash);
+}
+
+/* ---- Buttons: 34px standard / 28px small, soft fill, solid primary, no glow ---- */
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill, .prefs-back) {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-3);
+  box-sizing: border-box; margin: 0; line-height: 1;
+  border: 1px solid transparent; border-radius: var(--r-md);
+  background: transparent; color: var(--sig-fill-ink);
+  font-family: var(--ui); font-size: var(--fs-ui); font-weight: var(--w-med);
+  white-space: nowrap; cursor: pointer;
+  box-shadow: none; transform: none;
+  transition: background var(--m-line), border-color var(--m-line), color var(--m-line);
+}
+:root .prefs.prefs-screen .prefs-back { font-size: var(--fs-ui); }
+:root .prefs.prefs-screen :is(.btn, .spill, .prefs-back) { height: 34px; min-height: 34px; padding: 0 13px; }
+:root .prefs.prefs-screen :is(.btn.sm, .act) {
+  height: 28px; min-height: 28px; padding: 0 10px;
+  border-radius: var(--r-sm); font-size: var(--fs-meta);
+}
+
+/* Neutral soft fill — matches kinetic.css selectors so the settings scope wins. */
+:root .prefs.prefs-screen :is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]),
+:root .prefs.prefs-screen .act:not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]),
+:root .prefs.prefs-screen .spill,
+:root .prefs.prefs-screen .prefs-back {
+  background: var(--sig-fill); border-color: var(--sig-fill-edge); color: var(--sig-fill-ink);
+  box-shadow: none;
+}
+:root .prefs.prefs-screen :is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]):not(:disabled):hover,
+:root .prefs.prefs-screen .act:not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]):not(:disabled):hover,
+:root .prefs.prefs-screen .spill:not(:disabled):hover {
+  background: var(--sig-fill-hover); border-color: var(--sig-fill-edge); color: var(--sig-fill-ink);
+}
+
+/* Quiet variants */
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill).ghost,
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill)[data-variant="ghost"],
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill)[data-weak] {
+  background: transparent; border-color: transparent; color: var(--sig-muted); box-shadow: none;
+}
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill).ghost:not(:disabled):hover,
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill)[data-variant="ghost"]:not(:disabled):hover,
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill)[data-weak]:not(:disabled):hover {
+  background: var(--sig-raised); border-color: transparent; color: var(--sig-ink);
+}
+
+/* Primary — solid Signal Desk action fill, never a gradient or halo. */
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn)[data-primary],
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn).btn-p,
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn)[data-variant="primary"] {
+  background: var(--sig-accent); border-color: var(--sig-accent); color: var(--accent-fg);
+  font-weight: var(--w-semi); box-shadow: none; overflow: visible;
+}
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn)[data-primary]:not(:disabled):hover,
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn).btn-p:not(:disabled):hover,
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn)[data-variant="primary"]:not(:disabled):hover {
+  background: var(--sig-accent-hover); border-color: var(--sig-accent-hover); color: var(--accent-fg);
+}
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn)[data-primary]:disabled,
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn).btn-p:disabled {
+  background: var(--sig-fill); border-color: transparent; color: var(--faint); opacity: .55;
+}
+
+/* Danger — washed red, no hard frame in light mode. */
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill):is([data-danger], [data-variant="danger"], .danger, .btn-danger) {
+  background: var(--sig-danger-fill); border-color: transparent; color: var(--sig-danger-ink);
+  box-shadow: none;
+}
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill):is([data-danger], [data-variant="danger"], .danger, .btn-danger):not(:disabled):hover {
+  background: color-mix(in srgb, var(--sig-danger-fill) 78%, var(--sig-danger-ink));
+  border-color: transparent; color: var(--sig-danger-ink);
+}
+:root .prefs.prefs-screen :is(.btn, .act, .kbtn, .spill):is([data-danger], [data-variant="danger"], .danger, .btn-danger):disabled { opacity: .55; }
+
+/* No kinetic hover lift, glow, sheen or press scale inside settings. */
+:root .prefs.prefs-screen :is(.kbtn, .act, .btn, .spill, .prefs-back)::before,
+:root .prefs.prefs-screen :is(.kbtn, .act, .btn, .spill, .prefs-back)::after { display: none; content: none; }
+:root .prefs.prefs-screen :is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-weak]):not([data-danger]):not(:disabled):hover,
+:root .prefs.prefs-screen :is(.kbtn, .btn):not(:disabled):active,
+:root .prefs.prefs-screen .act:not(:disabled):active,
+:root .prefs.prefs-screen .spill:not(:disabled):active,
+:root .prefs.prefs-screen .prefs-back:not(:disabled):active,
+:root .prefs.prefs-screen .prefs-nav button:not(:disabled):active,
+:root .prefs.prefs-screen .iconbtn:not(:disabled):hover,
+:root .prefs.prefs-screen .iconbtn:not(:disabled):active { transform: none; }
+:root .prefs.prefs-screen :is(.kbtn, .btn):not(.ghost):not([data-variant="ghost"]):not([data-variant="link"]):not([data-icon-only]):not([data-primary]):not([data-variant="primary"]):not([data-weak]):not([data-danger]):not([data-variant="danger"]):not(:disabled):hover {
+  border-color: var(--sig-fill-edge);
+}
+
+/* Secondary triggers that predate the shared vocabulary follow the same pill. */
+:root .prefs.prefs-screen .ext-add-btn {
+  display: inline-flex; align-items: center; gap: var(--sp-3);
+  height: 28px; min-height: 28px; padding: 0 10px; box-sizing: border-box;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: var(--sig-fill); color: var(--sig-fill-ink);
+  font: var(--w-med) var(--fs-meta)/1 var(--ui); white-space: nowrap;
+  box-shadow: none; transition: background var(--m-line), color var(--m-line);
+}
+:root .prefs.prefs-screen .ext-add-btn:hover:not(:disabled) { background: var(--sig-fill-hover); color: var(--sig-fill-ink); }
+:root .prefs.prefs-screen .ext-add-btn:disabled { opacity: .5; cursor: default; }
+:root .prefs.prefs-screen .iconbtn { border-radius: var(--r-sm); color: var(--sig-muted); }
+:root .prefs.prefs-screen .iconbtn:hover:not(:disabled) { background: var(--sig-deck); color: var(--sig-ink); box-shadow: none; }
+:root .prefs.prefs-screen .copy { border-radius: var(--r-sm); color: var(--sig-subtle); }
+:root .prefs.prefs-screen .copy:hover { background: var(--sig-deck); color: var(--sig-ink); }
+
+:root .prefs.prefs-screen .keycap {
+  display: inline-flex; align-items: center; height: 22px; min-height: 22px; padding: 0 7px;
+  border: 1px solid var(--sig-control-edge); border-radius: var(--r-xs);
+  background: var(--sig-surface); color: var(--sig-ink);
+  font-family: var(--mono); font-size: var(--fs-meta); font-weight: var(--w-reg);
+}
+:root .prefs.prefs-screen .prefs-icon {
+  border-radius: var(--r-sm); color: var(--sig-muted); background: transparent;
+  box-shadow: none;
+}
+:root .prefs.prefs-screen .prefs-icon:hover:not(:disabled) {
+  background: var(--sig-deck); color: var(--sig-ink); box-shadow: none;
+}
+
+/* Page anchors read as quiet chips; the active anchor carries the brand wash
+   and edge so the current section is obvious at a glance. */
+:root .prefs.prefs-screen .page-index .spill {
+  height: 28px; min-height: 28px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: var(--sig-raised); color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1 var(--ui); box-shadow: none;
+}
+:root .prefs.prefs-screen .page-index .spill:not(:disabled):hover {
+  background: var(--sig-deck); color: var(--sig-ink); border-color: transparent;
+}
+:root .prefs.prefs-screen .page-index .spill[aria-current="true"],
+:root .prefs.prefs-screen .page-index .spill[data-on] {
+  background: var(--sig-accent-wash); color: var(--sig-accent-ink);
+  border-color: color-mix(in srgb, var(--sig-accent) 32%, transparent);
+  font-weight: var(--w-semi);
+  box-shadow: none;
+}
+:root .prefs.prefs-screen .page-index .spill[aria-current="true"]:not(:disabled):hover,
+:root .prefs.prefs-screen .page-index .spill[data-on]:not(:disabled):hover {
+  background: var(--sig-accent-wash); color: var(--sig-accent-ink);
+  border-color: color-mix(in srgb, var(--sig-accent) 42%, transparent);
+}
+
+:root .prefs.prefs-screen .ext-foot,
+:root .prefs.prefs-screen .scoperow .scopeinfo,
+:root .prefs.prefs-screen .find[data-lvl],
+:root .prefs.prefs-screen .rnote,
+:root .prefs.prefs-screen .empty {
+  border-radius: var(--r-md);
+  border-color: var(--sig-border);
+}
+
+/* ---- Switch: one pill across settings and role dialog ---- */
+:root .prefs.prefs-screen .sw {
+  width: 36px; height: 20px; min-height: 20px; padding: 0 0 0 2px;
+  border-radius: var(--r-pill);
+  border: 1px solid color-mix(in srgb, var(--sig-subtle) 45%, transparent);
+  background: color-mix(in srgb, var(--sig-deck) 90%, var(--sig-subtle));
+  box-shadow: none;
+}
+:root .prefs.prefs-screen .sw i {
+  width: 14px; height: 14px;
+  background: var(--sig-subtle); box-shadow: none;
+}
+:root .prefs.prefs-screen .sw[aria-checked="true"] {
+  background: var(--sig-accent);
+  border-color: var(--sig-accent);
+  box-shadow: none;
+}
+:root .prefs.prefs-screen .sw[aria-checked="true"] i {
+  transform: translateX(16px); background: #FFFFFF;
+}
+:root .prefs.prefs-screen .sw:hover:not(:disabled):not([aria-checked="true"]) {
+  background: color-mix(in srgb, var(--sig-deck) 75%, var(--sig-subtle));
+}
+:root .prefs.prefs-screen .sw:focus-visible { outline: 2px solid var(--sig-focus); outline-offset: 2px; }
+
+/* ---- Search results popover & solo views ---- */
+:root .prefs.prefs-screen .prefs-found {
+  background: var(--sig-surface);
+  box-shadow: var(--sig-float-shadow);
+}
+:root .prefs.prefs-screen .prefs-found button { border-radius: var(--r-md); }
+:root .prefs.prefs-screen .prefs-found button:hover { background: var(--sig-accent-wash); }
+:root .prefs.prefs-screen .prefs-found button .where { color: var(--sig-accent-ink); }
+:root .prefs.prefs-screen .prefs-found button .what { color: var(--sig-ink); }
+:root .prefs.prefs-screen .prefs-found button .cost { color: var(--sig-muted); }
+:root .prefs.prefs-screen .prefs-sheet[data-solo] .prefs-hd h1 {
+  font: var(--w-semi) var(--fs-title)/1.35 var(--ui); color: var(--sig-ink);
+  padding: 18px 22px 12px;
+}
+
+/* ---- Compact folded phone layout keeps its own geometry ---- */
+:root[data-fold~="phone"] .prefs.prefs-screen .prefs-sheet::before,
+:root[data-fold~="phone"] .prefs.prefs-screen .prefs-sheet::after { display: none; }
