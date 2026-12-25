@@ -124,7 +124,9 @@
   50% { opacity: 1; }
 }
 
-/* Reduced motion / reduced effects: keep a calm static arc, no movement. */
+/* OS-level reduced motion keeps a calm static arc, no movement. The app's
+   visual-effects switch drops ambient glass/glow layers, but the running
+   indicator stays animated so it still matches the prototype. */
 @media (prefers-reduced-motion: reduce) {
   .pane[data-run="running"] .compose > .glowring > i {
     animation: none;
@@ -134,14 +136,4 @@
     animation: none;
     opacity: .7;
   }
-}
-
-:root[data-effects="reduced"] .pane[data-run="running"] .compose > .glowring > i {
-  animation: none;
-  --flow-angle: 150deg;
-}
-
-:root[data-effects="reduced"] .pane[data-run="running"] .compose > .glowring::after {
-  animation: none;
-  opacity: .7;
 }

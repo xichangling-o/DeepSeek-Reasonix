@@ -57,9 +57,8 @@ describe("the running-task flow around the composer", () => {
     expect(css).toContain("--flow-blue: #8B7CFF");
   });
 
-  it("falls back to a static arc for reduced motion and reduced effects", () => {
+  it("falls back to a static arc for OS reduced motion, but keeps the running indicator animated when the app's effects switch is reduced", () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation:\s*none[\s\S]*?--flow-angle:\s*150deg/);
-    expect(css).toMatch(/:root\[data-effects="reduced"\] \.pane\[data-run="running"\] \.compose > \.glowring > i\s*\{[\s\S]*?animation:\s*none/);
-    expect(css).toMatch(/:root\[data-effects="reduced"\] \.pane\[data-run="running"\] \.compose > \.glowring::after\s*\{[\s\S]*?animation:\s*none/);
+    expect(css).not.toContain('data-effects="reduced"');
   });
 });
