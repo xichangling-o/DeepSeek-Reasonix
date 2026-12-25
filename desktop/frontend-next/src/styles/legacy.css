@@ -65,3 +65,4 @@
 @import "./memory.css" layer(legacy);
 @import "./compaction-live.css" layer(legacy);
 @import "./team.css" layer(legacy);
+@import "./signal-confirm.css" layer(legacy);

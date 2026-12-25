@@ -34,3 +34,4 @@
 @import "./signal-settings.css" layer(design);
 @import "./signal-team.css" layer(design);
 @import "./signal-workdeck.css" layer(design);
+@import "./signal-confirm.css" layer(design);

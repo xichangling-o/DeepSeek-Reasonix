@@ -1,0 +1,728 @@
+/* Signal Desk — confirmation surfaces.
+   One button contract for every confirmation surface (approval card, plan gate,
+   confirm dialogs and inline confirm rows): 34px standard height, one radius,
+   one padding and type scale, and the same four semantic states (primary,
+   neutral, danger, warning) with identical hover, focus and disabled behaviour.
+   No gradients, glows, hover lift or press scale. The prototype's 34/28/24px
+   mixed footer is intentionally flattened here.
+   Light mode uses the Signal Desk porcelain-azure palette; dark mode and theme
+   packs keep the studio tokens. Scope only: confirmation surfaces. */
+
+:root {
+  --sig-confirm-card-edge: var(--sig-rule);
+  --sig-confirm-card-bg: var(--sig-surface);
+  --sig-confirm-card-shadow: var(--sig-float-shadow);
+  --sig-confirm-warn-wash: color-mix(in srgb, var(--warn) 16%, transparent);
+  --sig-confirm-warn-ink: var(--warn-ink);
+  --sig-confirm-warn-edge: color-mix(in srgb, var(--warn) 36%, transparent);
+  --sig-confirm-ok-wash: color-mix(in srgb, var(--ok) 14%, transparent);
+  --sig-confirm-ok-ink: var(--ok-ink);
+  --sig-confirm-tool-bg: var(--sig-accent-wash);
+  --sig-confirm-tool-ink: var(--sig-accent-ink);
+  --sig-confirm-sub-ink: var(--sig-ink);
+  --sig-confirm-detail-ink: var(--sig-ink);
+  --sig-confirm-label-ink: var(--sig-subtle);
+  --sig-confirm-foot-bg: var(--sig-raised);
+}
+
+:root[data-theme="light"]:not([data-pack]) {
+  --sig-confirm-card-edge: #F0DDC0;
+  --sig-confirm-card-bg: #FFFFFF;
+  --sig-confirm-card-shadow: 0 12px 30px -20px rgb(190 130 20 / .45), 0 1px 2px rgb(16 24 40 / .03);
+  --sig-confirm-warn-wash: #FDF2DE;
+  --sig-confirm-warn-ink: #8A5206;
+  --sig-confirm-warn-edge: #F0DDC0;
+  --sig-confirm-ok-wash: #E7F5EC;
+  --sig-confirm-ok-ink: #18733F;
+  --sig-confirm-tool-bg: #E8F0FE;
+  --sig-confirm-tool-ink: #2450C8;
+  --sig-confirm-sub-ink: #1F2B40;
+  --sig-confirm-detail-ink: #2B3A55;
+  --sig-confirm-label-ink: #5C687B;
+  --sig-confirm-foot-bg: #FAFBFD;
+}
+
+/* Confirmation chrome uses the same weight ladder as the Signal Desk boards. */
+:root[data-theme="light"]:not([data-pack]) :is(
+  .flow .call[data-approval],
+  .flow .call[data-k="plan"],
+  .wsconfirm,
+  .preset-confirm,
+  .tabconfirm,
+  .rmtconfirm,
+  .confirm,
+  .workbench-close-ask
+) {
+  --w-reg: 400;
+  --w-med: 500;
+  --w-semi: 600;
+  --err: #D6453C;
+  --err-ink: #B5322A;
+  --err-wash: #FCECEB;
+  --ok: #2D9E63;
+  --ok-ink: #18733F;
+  --warn: #C98A24;
+  --warn-ink: #8A5206;
+  --accent-fg: #FFFFFF;
+}
+
+/* ---------- Approval card in the transcript ---------- */
+:root .flow .call[data-approval] > .g {
+  top: 11px;
+  left: 14px;
+  width: 22px;
+  height: 22px;
+}
+:root .flow .call[data-approval] > .g .sym {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--sig-confirm-warn-wash);
+  color: var(--sig-confirm-warn-ink);
+  box-shadow: none;
+}
+:root .flow .call[data-approval] > .g .sym svg {
+  width: 13px;
+  height: 13px;
+}
+:root .flow .call[data-approval]:is([data-approval="once"], [data-approval="session"], [data-approval="always"], [data-approval="yolo"]) > .g .sym {
+  background: var(--sig-confirm-ok-wash);
+  color: var(--sig-confirm-ok-ink);
+}
+:root .flow .call[data-approval="deny"] > .g .sym {
+  background: var(--sig-danger-fill);
+  color: var(--sig-danger-ink);
+}
+:root .flow .call[data-approval="unknown"] > .g .sym {
+  background: var(--sig-deck);
+  color: var(--sig-subtle);
+}
+
+:root .flow .call[data-approval] > .c > .hl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  border-bottom: 0;
+  background: transparent;
+}
+:root .flow .call[data-approval] > .c > .hl .nm {
+  color: var(--sig-ink);
+  font: var(--w-semi) var(--fs-lead)/1.4 var(--ui);
+}
+:root .flow .call[data-approval] > .c > .hl .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  margin-left: auto;
+  border: 1px solid var(--sig-confirm-warn-edge);
+  border-radius: var(--r-pill);
+  background: var(--sig-confirm-warn-wash);
+  color: var(--sig-confirm-warn-ink);
+  font: var(--w-med) var(--fs-micro)/1 var(--ui);
+  letter-spacing: 0;
+}
+:root .flow .call[data-approval] > .c > .hl .tag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: var(--r-pill);
+  background: currentColor;
+}
+:root .flow .call[data-approval] > .c > .hl .tag:not([data-pending]) {
+  border-color: var(--sig-border);
+  background: var(--sig-deck);
+  color: var(--sig-subtle);
+}
+:root .flow .call[data-approval] > .c > .hl .tag:not([data-pending])::before {
+  background: var(--sig-subtle);
+}
+
+:root .flow .call[data-approval] .apv {
+  margin-top: 0;
+}
+:root .flow .call[data-approval] .apv-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 9px;
+  padding: 0 16px 10px;
+  border-bottom: 0;
+}
+:root .flow .call[data-approval] .apv-hd .tool {
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+  background: var(--sig-confirm-tool-bg);
+  color: var(--sig-confirm-tool-ink);
+  font: var(--w-med) var(--fs-meta)/1.4 var(--mono);
+  letter-spacing: 0;
+}
+:root .flow .call[data-approval] .apv-hd .sub {
+  display: block;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: unset;
+  color: var(--sig-confirm-sub-ink);
+  font: var(--w-reg) var(--fs-ui)/1.5 var(--mono);
+}
+:root .flow .call[data-approval] .apv-dt {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0 16px 10px;
+  border-top: 0;
+  color: var(--sig-confirm-detail-ink);
+  font: var(--w-reg) var(--fs-ui)/1.55 var(--ui);
+}
+:root .flow .call[data-approval] .apv-dt-label {
+  color: var(--sig-confirm-label-ink);
+  font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+  letter-spacing: 0;
+}
+:root .flow .call[data-approval] .apv-paths {
+  display: grid;
+  gap: 3px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+:root .flow .call[data-approval] .apv-paths code {
+  color: var(--sig-ink);
+  font: var(--w-reg) var(--fs-meta) var(--mono);
+  overflow-wrap: anywhere;
+}
+
+:root .flow .call[data-approval] .apv-ft {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--sig-hair);
+  background: var(--sig-confirm-foot-bg);
+}
+:root .flow .call[data-approval] .apv-ft:has(+ .apv-note) {
+  padding-bottom: 6px;
+}
+:root .flow .call[data-approval] .apv-note {
+  margin: 0;
+  padding: 0 16px 11px;
+  background: var(--sig-confirm-foot-bg);
+  color: var(--sig-confirm-label-ink);
+  font: var(--w-reg) var(--fs-meta)/1.55 var(--ui);
+}
+:root .flow .call[data-approval] .apv-done {
+  padding: 10px 16px;
+  border-top: 1px solid var(--sig-hair);
+  background: var(--sig-confirm-foot-bg);
+  color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-ui)/1.6 var(--ui);
+}
+:root .flow .call[data-approval] .apv-done b {
+  color: var(--sig-ink);
+  font-weight: var(--w-semi);
+}
+:root .flow .call[data-approval] .apv[data-sealed="deny"] .apv-done b {
+  color: var(--sig-danger-ink);
+}
+:root .flow .call[data-approval] .apv-by {
+  color: var(--sig-subtle);
+  font: var(--w-reg) var(--fs-meta)/1.4 var(--ui);
+}
+:root .flow .call[data-approval] .apv-yolo-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--sig-hair);
+  background: var(--sig-raised);
+}
+:root .flow .call[data-approval] .apv-yolo-confirm > div:first-child {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+:root .flow .call[data-approval] .apv-yolo-confirm b {
+  color: var(--sig-confirm-warn-ink);
+  font: var(--w-med) var(--fs-meta)/1.4 var(--ui);
+}
+:root .flow .call[data-approval] .apv-yolo-confirm span {
+  color: var(--sig-subtle);
+  font: var(--w-reg) var(--fs-meta)/1.5 var(--ui);
+}
+:root .flow .call[data-approval] .apv-yolo-confirm > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* ---------- Plan gate, confirm dialogs and inline confirmation rows ---------- */
+:root .flow .call[data-k="plan"] .plan-card-foot {
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--sig-hair);
+  background: var(--sig-confirm-foot-bg);
+}
+:root .flow .call[data-k="plan"] .plan-card-hint {
+  color: var(--sig-subtle);
+  font: var(--w-reg) var(--fs-meta)/1.5 var(--ui);
+}
+
+:root .wsconfirm {
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--sig-border);
+  border-left: 3px solid var(--sig-accent);
+  border-radius: var(--r-md);
+  background: var(--sig-surface);
+  box-shadow: var(--sig-card-shadow);
+  color: var(--sig-ink);
+}
+:root .wsconfirm[data-danger] {
+  border-left-color: var(--err);
+}
+:root .wsconfirm .wsconfirm-t {
+  gap: 2px;
+}
+:root .wsconfirm .wsconfirm-t .q {
+  color: var(--sig-ink);
+  font: var(--w-med) var(--fs-ui)/1.45 var(--ui);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+:root .wsconfirm .wsconfirm-t .h {
+  color: var(--sig-subtle);
+  font: var(--w-reg) var(--fs-meta)/1.5 var(--ui);
+}
+:root .wsconfirm .wsconfirm-a {
+  gap: 8px;
+}
+
+:root .preset-confirm {
+  border: 1px solid var(--sig-border);
+  border-radius: var(--r-lg);
+  background: var(--sig-surface);
+  box-shadow: var(--sig-float-shadow);
+  color: var(--sig-ink);
+}
+:root .preset-confirm > header {
+  padding: 14px 16px 0;
+}
+:root .preset-confirm > header h3 {
+  color: var(--sig-ink);
+  font: var(--w-semi) var(--fs-lead)/1.4 var(--ui);
+}
+:root .preset-confirm .pc-body p {
+  color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-ui)/1.6 var(--ui);
+}
+:root .preset-confirm .pc-chips span {
+  background: var(--sig-deck);
+  color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-micro)/1 var(--ui);
+}
+:root .preset-confirm .preset-confirm-actions {
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--sig-hair);
+  background: var(--sig-confirm-foot-bg);
+}
+
+:root .tabconfirm {
+  gap: 4px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--sig-border);
+  border-radius: var(--r-lg);
+  background: var(--sig-surface);
+  box-shadow: var(--sig-float-shadow);
+}
+:root .tabconfirm .q {
+  color: var(--sig-ink);
+  font: var(--w-semi) var(--fs-ui)/1.45 var(--ui);
+}
+:root .tabconfirm .h {
+  color: var(--sig-muted);
+  font: var(--w-reg) var(--fs-meta)/1.55 var(--ui);
+}
+:root .tabconfirm .a {
+  gap: 8px;
+  margin-top: 8px;
+  justify-content: flex-end;
+}
+
+:root .rmtconfirm {
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--sig-border);
+  border-left: 3px solid var(--warn);
+  border-radius: var(--r-md);
+  background: var(--sig-surface);
+  color: var(--sig-ink);
+  font: var(--w-reg) var(--fs-ui)/1.5 var(--ui);
+}
+
+:root .confirm {
+  gap: 8px;
+  margin: 8px 0 2px 15px;
+  padding: 9px 11px;
+  border: 1px solid var(--sig-border);
+  border-radius: var(--r-md);
+  background: var(--sig-raised);
+}
+:root .confirm .q {
+  color: var(--sig-ink);
+  font: var(--w-reg) var(--fs-ui)/1.55 var(--ui);
+}
+
+:root .workbench-close-ask {
+  width: 280px;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 12px;
+  border: 1px solid var(--sig-border);
+  border-radius: var(--r-lg);
+  background: var(--sig-surface);
+  box-shadow: var(--sig-float-shadow);
+}
+:root .workbench-close-ask p {
+  margin: 0 0 10px;
+  color: var(--sig-ink);
+  font: var(--w-med) var(--fs-ui)/1.5 var(--ui);
+}
+:root .workbench-close-ask div {
+  gap: 8px;
+}
+
+/* ---------- Unified confirmation buttons ---------- */
+/* Listed once per rule instead of via a shared token: each surface keeps its
+   own DOM, but every action resolves to the same geometry and state set. */
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  flex: none;
+  height: 34px;
+  min-height: 34px;
+  min-width: 0;
+  padding: 0 14px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--sig-fill);
+  color: var(--sig-fill-ink);
+  font-family: var(--ui);
+  font-size: var(--fs-ui);
+  font-weight: var(--w-med);
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  text-transform: none;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+  overflow: visible;
+  transition: background-color var(--m-line), border-color var(--m-line), color var(--m-line);
+}
+
+/* No kinetic sheen / glow / lift / press scale on confirmation actions. */
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+)::before,
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+)::after {
+  content: none;
+  display: none;
+}
+
+/* Primary — solid Signal Desk blue, same size as every other choice. */
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):is([data-primary]) {
+  background: var(--sig-accent);
+  border-color: var(--sig-accent);
+  color: var(--accent-fg);
+  font-weight: var(--w-semi);
+}
+
+/* Danger — washed red, never a hard outline. */
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):is([data-danger], [data-deny], .danger) {
+  background: var(--sig-danger-fill);
+  border-color: transparent;
+  color: var(--sig-danger-ink);
+}
+
+/* Warning — full-access choices keep the amber wash from the prototype. */
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):is([data-yolo], [data-yolo-confirm]) {
+  background: var(--sig-confirm-warn-wash);
+  border-color: transparent;
+  color: var(--sig-confirm-warn-ink);
+}
+
+/* Hover — one tint step per state, no motion or glow. */
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):hover:not(:disabled) {
+  background: var(--sig-fill-hover);
+  border-color: transparent;
+  color: var(--sig-fill-ink);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):is([data-primary]):hover:not(:disabled) {
+  background: var(--sig-accent-hover);
+  border-color: var(--sig-accent-hover);
+  color: var(--accent-fg);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):is([data-danger], [data-deny], .danger):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sig-danger-fill) 78%, var(--sig-danger-ink));
+  border-color: transparent;
+  color: var(--sig-danger-ink);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):is([data-yolo], [data-yolo-confirm]):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sig-confirm-warn-wash) 80%, var(--sig-confirm-warn-ink));
+  border-color: transparent;
+  color: var(--sig-confirm-warn-ink);
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+
+/* Focus and disabled are identical on every confirmation button. */
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):focus-visible {
+  outline: 2px solid var(--sig-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):disabled {
+  opacity: .55;
+  cursor: default;
+  box-shadow: none;
+  transform: none;
+  filter: none;
+}
+:root:root :is(
+  .flow .call[data-approval] .apv-ft .btn.btn,
+  .flow .call[data-approval] .apv-yolo-confirm .btn.btn,
+  .flow .call[data-k="plan"] .plan-card-foot .plan-card-btn.plan-card-btn,
+  .wsconfirm[role="alertdialog"] .btn.btn,
+  .preset-confirm[role="alertdialog"] .preset-confirm-actions .btn.btn,
+  .tabconfirm[role="alertdialog"] .a .btn.btn,
+  .rmtconfirm[role="alertdialog"] .btn.btn,
+  .confirm.confirm .act.act,
+  .workbench-close-ask[role="alertdialog"] .btn.btn
+):is([data-primary]):disabled {
+  background: var(--sig-fill);
+  border-color: transparent;
+  color: var(--sig-subtle);
+}
+
+/* Approval footer order: refuse on the left, grants on the right, allow last. */
+:root:root :is(.flow .call[data-approval] .apv-ft .btn.btn[data-deny]) {
+  order: -1;
+  margin-right: auto;
+}
+:root:root :is(.flow .call[data-approval] .apv-ft .btn.btn[data-yolo]) {
+  order: 7;
+}
+:root:root :is(.flow .call[data-approval] .apv-ft .btn.btn[data-primary]) {
+  order: 9;
+}
+
+/* ---------- Phone approval footer: same two columns, finger-sized targets ---------- */
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 12px;
+}
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft .btn.btn {
+  width: 100%;
+  justify-self: stretch;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  font: var(--w-med) var(--fs-lead)/1 var(--ui);
+}
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft .btn.btn[data-deny] {
+  order: 0;
+  margin-right: 0;
+}
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft .btn.btn[data-primary] {
+  order: 1;
+}
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft .btn.btn:not([data-primary], [data-deny]) {
+  display: none;
+  order: 2;
+  grid-column: 1 / -1;
+}
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft[data-more] .btn.btn:not([data-primary], [data-deny]) {
+  display: inline-flex;
+}
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft .apv-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  order: 3;
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--sig-fill);
+  color: var(--sig-fill-ink);
+  font: var(--w-med) var(--fs-lead)/1 var(--ui);
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+  transition: background-color var(--m-line), color var(--m-line);
+}
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft .apv-more:hover:not(:disabled) {
+  background: var(--sig-fill-hover);
+  color: var(--sig-fill-ink);
+}
+:root:root[data-fold~="phone"] .flow .call[data-approval] .apv-ft .apv-more:focus-visible {
+  outline: 2px solid var(--sig-focus);
+  outline-offset: 2px;
+}
