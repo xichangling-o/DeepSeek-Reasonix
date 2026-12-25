@@ -14,6 +14,7 @@ describe("the running-task flow around the composer", () => {
     expect(pane).toContain('className="glowring"');
     expect(css).toContain(".compose > .glowring");
     expect(css).toContain(".compose > .glowring > i");
+    expect(css).toContain(".compose > .glowring > i::before");
   });
 
   it("stays hidden when idle and only appears while the pane is running", () => {
@@ -25,26 +26,35 @@ describe("the running-task flow around the composer", () => {
     const running = block('.pane[data-run="running"] .compose > .glowring {');
     expect(running).toMatch(/opacity:\s*1/);
     expect(running).toMatch(/visibility:\s*visible/);
-    expect(css).toMatch(/\.pane\[data-run="running"\] \.compose > \.glowring > i\s*\{\s*animation:\s*flow-spin/);
+    expect(css).toMatch(/\.pane\[data-run="running"\] \.compose > \.glowring > i::before\s*\{\s*animation:\s*flow-spin/);
     expect(css).not.toMatch(/\.pane\[data-run="(halt|idle|done)"\][^{]*glowring/);
+    expect(css).toMatch(/\.pane\[data-off\] \.compose > \.glowring > i::before\s*\{\s*animation-play-state:\s*paused/);
   });
 
-  it("draws one 4px masked conic comet that adapts to any composer width", () => {
-    expect(css).toMatch(/@property --flow-angle/);
+  it("draws one 4px masked conic comet with a compositor-friendly transform rotation", () => {
     const ring = block(".compose > .glowring > i {");
     expect(ring).toMatch(/padding:\s*4px/);
-    expect(ring).toMatch(/conic-gradient\(from var\(--flow-angle\)/);
     expect(ring).toMatch(/mask-composite:\s*exclude/);
     expect(ring).toMatch(/offset-path:\s*none/);
     expect(ring).toMatch(/animation:\s*none/);
     expect(ring).not.toMatch(/width:\s*\d+px/);
-    expect(css).toMatch(/--flow-angle:\s*360deg/);
+    const comet = block(".compose > .glowring > i::before {");
+    expect(comet).toMatch(/width:\s*150%/);
+    expect(comet).toMatch(/aspect-ratio:\s*1/);
+    expect(comet).toMatch(/conic-gradient\(from 0deg/);
+    expect(comet).toMatch(/transform:\s*translate\(-50%, -50%\) rotate\(0deg\)/);
+    expect(css).toMatch(/@keyframes flow-spin\s*\{\s*to\s*\{\s*transform:\s*translate\(-50%, -50%\) rotate\(360deg\)/);
     expect(css).toMatch(/--flow-duration:\s*2\.8s/);
+    expect(css).not.toContain("@property --flow-angle");
   });
 
-  it("breathes a soft halo and tints the running border", () => {
-    expect(css).toMatch(/\.compose > \.glowring::after\s*\{[\s\S]*?box-shadow:[\s\S]*?--flow-halo-1/);
-    expect(css).toMatch(/flow-breathe/);
+  it("keeps the per-frame cost to one transform: no blur filter, no halo animation", () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(rules).not.toMatch(/drop-shadow|filter:/);
+    expect(rules).not.toContain("flow-breathe");
+    const halo = block(".compose > .glowring::after {");
+    expect(halo).toMatch(/box-shadow:\s*0 0 24px 4px var\(--flow-halo-1\), 0 0 56px 12px var\(--flow-halo-2\)/);
+    expect(halo).not.toMatch(/animation/);
     expect(css).toMatch(/\.pane\[data-run="running"\] \.compose::after\s*\{[\s\S]*?border-color:\s*color-mix\(in srgb, var\(--flow-teal\) var\(--flow-base\)/);
     expect(css).toMatch(/\.pane\[data-run="running"\] \.compose\s*\{[\s\S]*?box-shadow:\s*var\(--flow-run-shadow\)/);
   });
@@ -58,7 +68,7 @@ describe("the running-task flow around the composer", () => {
   });
 
   it("falls back to a static arc for OS reduced motion, but keeps the running indicator animated when the app's effects switch is reduced", () => {
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation:\s*none[\s\S]*?--flow-angle:\s*150deg/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation:\s*none[\s\S]*?rotate\(150deg\)/);
     expect(css).not.toContain('data-effects="reduced"');
   });
 });

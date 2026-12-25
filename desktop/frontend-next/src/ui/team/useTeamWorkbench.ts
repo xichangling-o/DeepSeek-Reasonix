@@ -7,12 +7,14 @@ import { t } from "../../i18n";
 import { HttpError, type AgentPort } from "../../port/port";
 import type { TeamBoard, TeamTemplate, TeamTemplatesResponse } from "../../port/team";
 import { enabledRoleIds, findTemplate } from "./roles";
+import { usePageVisible } from "../shown";
 
 export function useTeamWorkbench(port: AgentPort, tab: string) {
   const [board, setBoard] = useState<TeamBoard | null>(null);
   const [catalog, setCatalog] = useState<TeamTemplatesResponse | null>(null);
   const [enabled, setEnabled] = useState<string[] | null>(null);
   const [rolesOpen, setRolesOpen] = useState(false);
+  const pageVisible = usePageVisible();
 
   const refreshBoard = useCallback(() => {
     port.teamBoard().then(setBoard).catch(() => {});
@@ -35,10 +37,10 @@ export function useTeamWorkbench(port: AgentPort, tab: string) {
     if (tab === "team") refreshBoard();
   }, [tab, refreshBoard]);
   useEffect(() => {
-    if (tab !== "team" || !active) return;
+    if (tab !== "team" || !active || !pageVisible) return;
     const id = setInterval(refreshBoard, 1200);
     return () => clearInterval(id);
-  }, [tab, active, refreshBoard]);
+  }, [tab, active, pageVisible, refreshBoard]);
 
   const openRoles = useCallback(() => {
     setRolesOpen(true);

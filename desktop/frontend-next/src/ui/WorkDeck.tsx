@@ -12,6 +12,7 @@ import { shortArgs } from "./args";
 import { CopyButton } from "./CopyButton";
 import { delegateStatus, delegateStatusLabel, type DelegateStatus } from "./delegation";
 import { AgentTranscript } from "./panels/AgentTranscript";
+import { usePageVisible, useShown } from "./shown";
 import { agentName, type Task } from "./panels/Agents";
 import { jobName } from "./panels/JobName";
 import { JobOutputView } from "./panels/JobOutputView";
@@ -78,6 +79,8 @@ export function WorkDeck({ tasks, jobs, readJob, onCancelJob, onOpenRun, onOpenJ
   const [transcriptId, setTranscriptId] = useState("");
   const [fallbackJob, setFallbackJob] = useState<JobEntry | null>(null);
   const logRef = useRef<HTMLPreElement>(null);
+  const shown = useShown();
+  const visible = usePageVisible();
 
   const orderedTasks = [...tasks].sort((a, b) => Number(b.running) - Number(a.running));
   const subEntries: Entry[] = orderedTasks.map((task) => {
@@ -123,21 +126,24 @@ export function WorkDeck({ tasks, jobs, readJob, onCancelJob, onOpenRun, onOpenJ
   const anyRunning = all.some((entry) => entry.tone === "running");
 
   useEffect(() => {
-    if (!anyRunning) return;
+    if (!anyRunning || !shown || !visible || collapsed) return;
     setNow(Date.now());
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
-  }, [anyRunning]);
+  }, [anyRunning, shown, visible, collapsed]);
 
   useEffect(() => {
-    if (!selJobId || !readJob) return;
+    if (!selJobId || !readJob || !shown || !visible || collapsed) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       readJob(selJobId)
         .then((out) => {
           if (!alive) return;
-          setJobOut((prev) => ({ ...prev, [selJobId]: out }));
+          setJobOut((prev) => {
+            const old = prev[selJobId];
+            return old && old.text === out.text && old.status === out.status ? prev : { ...prev, [selJobId]: out };
+          });
           setJobErr((prev) => {
             if (!(selJobId in prev)) return prev;
             const next = { ...prev };
@@ -157,7 +163,7 @@ export function WorkDeck({ tasks, jobs, readJob, onCancelJob, onOpenRun, onOpenJ
       alive = false;
       if (timer) clearTimeout(timer);
     };
-  }, [selJobId, selJobRunning, readJob]);
+  }, [selJobId, selJobRunning, readJob, shown, visible, collapsed]);
 
   const out = selJob ? jobOut[selJob.id] : undefined;
   const noOut = selJob ? (out?.text || selJob.tail || jobErr[selJob.id] || t("panels.no_output_yet")) : "";

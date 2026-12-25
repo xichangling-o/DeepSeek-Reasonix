@@ -241,7 +241,6 @@ body {
   border-radius: inherit;
   padding: 4px;
   overflow: hidden;
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--flow-teal) 70%, transparent)) drop-shadow(0 0 16px color-mix(in srgb, var(--flow-blue) 52%, transparent));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
@@ -250,22 +249,18 @@ body {
 .glowring i::before {
   content: "";
   position: absolute; left: 50%; top: 50%;
-  width: 1200px; height: 1200px;
+  width: 150%; aspect-ratio: 1;
   transform: translate(-50%, -50%) rotate(0deg);
   background: var(--flow-paint, none);
   animation: flow-spin var(--flow-duration, 2.8s) linear infinite;
   animation-play-state: paused;
-  will-change: transform;
 }
 /* Soft ambient halo hugging the same border; opacity-only animation. */
 .glowring::after {
   content: "";
   position: absolute; inset: -2px;
   border-radius: inherit;
-  box-shadow: 0 0 24px 4px var(--flow-halo-1), 0 0 64px 14px var(--flow-halo-2), inset 0 0 18px -4px var(--flow-halo-2);
-  opacity: 0;
-  animation: flow-breathe 2.8s ease-in-out infinite;
-  animation-play-state: paused;
+  box-shadow: 0 0 24px 4px var(--flow-halo-1), 0 0 56px 12px var(--flow-halo-2);
   pointer-events: none;
 }
 
@@ -274,8 +269,7 @@ body {
   opacity: 1; visibility: visible;
   transition: opacity .25s ease, visibility 0s linear 0s;
 }
-.pane[data-run="running"] .glowring i::before,
-.pane[data-run="running"] .glowring::after { animation-play-state: running; }
+.pane[data-run="running"] .glowring i::before { animation-play-state: running; }
 .pane[data-run="running"] .compose::after {
   border-color: color-mix(in srgb, var(--flow-teal) var(--flow-base), var(--compose-edge));
 }
@@ -321,10 +315,6 @@ body {
     transparent 352deg 360deg);
 }
 @keyframes flow-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-@keyframes flow-breathe {
-  0%, 100% { opacity: .75; }
-  50% { opacity: 1; }
-}
 
 /* Run status pill inside the composer top-left (already implemented) */
 .studio-runstate {
@@ -455,9 +445,8 @@ body {
 .pkeys span:not(:first-child) i { background: var(--faint); box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .glowring i::before, .glowring::after, .fx-step[data-live] .dot { animation: none; }
+  .glowring i::before, .fx-step[data-live] .dot { animation: none; }
   .glowring i::before { transform: translate(-50%, -50%) rotate(150deg); }
-  .glowring::after { opacity: .7; }
 }
 @media (max-width: 720px) {
   body { padding: 18px 12px 32px; }
