@@ -10,7 +10,7 @@ export function ErrorBar({ text, onDismiss, onReport }: { text: string; onDismis
       <StudioIcon name="fail" />
       <span>{text}</span>
       {onReport && <button className="act" data-action="errbar.report" onClick={() => { reportProblem(text); onReport(); onDismiss(); }}>{t("app.report_this_problem")}</button>}
-      <button className="act" data-weak="" onClick={onDismiss}>{t("common.got_it")}</button>
+      <button className="act" data-weak="" data-action="errbar.dismiss" onClick={onDismiss}>{t("common.got_it")}</button>
     </div>
   );
 }

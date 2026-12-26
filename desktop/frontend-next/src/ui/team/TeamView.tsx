@@ -257,6 +257,7 @@ export function TeamView({ goal, goalStatus, board, canAct, canControl, template
                   {state === "failed" && canAct && group.length > 1 && (
                     <button
                       type="button" className="act team-retry-all" data-weak=""
+                      data-action="team.retry-failed"
                       onClick={() => group.forEach((task) => onRetry(task.id))}
                     >
                       {t("team.action.retry_failed")}

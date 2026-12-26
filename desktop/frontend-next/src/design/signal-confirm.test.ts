@@ -68,8 +68,9 @@ describe("every confirmation surface shares one button size and state set", () =
   it("pins the approval shell in the legacy layer without touching ask or plan cards", () => {
     expect(legacy).toContain(".flow .call[data-approval] > .c");
     expect(legacy).toContain(":has(.apv:not([data-sealed]))");
-    expect(legacy).toContain("border: 1px solid var(--sig-confirm-card-edge) !important");
-    expect(legacy).toContain("border-radius: var(--r-lg) !important");
+    expect(legacy).toContain("border: 1px solid var(--sig-confirm-card-edge)");
+    expect(legacy).toContain("border-radius: var(--r-lg)");
+    expect(legacy).not.toContain("!important");
     expect(legacy).not.toContain("data-prompt] > .c");
     expect(legacy).not.toContain("data-k=\"plan\"");
   });

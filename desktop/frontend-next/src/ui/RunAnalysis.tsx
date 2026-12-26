@@ -154,6 +154,7 @@ export function RunAnalysis({ rows, availability, onSave, onBack }: {
           <span className="run-live"><i />{t("panels.n_records", { n: rows.length })}</span>
           <button
             className="run-export"
+            data-action="analysis.export"
             onClick={() => {
               const name = trajectoryFileName();
               void onSave(name, serialiseTrajectory(rows, availability)).then((to) => setSaved(to ?? name));
@@ -191,7 +192,7 @@ export function RunAnalysis({ rows, availability, onSave, onBack }: {
         <label>{t("panels.timeline_zoom")}<input type="range" min="1" max="16" step="1" value={zoom}
           aria-label={t("panels.timeline_zoom")} aria-valuetext={`${zoom}×`} onChange={(e) => setZoom(Number(e.target.value))} /></label>
         <output>{zoom}×</output>
-        <button className="run-export" onClick={() => { setZoom(1); if (timeline.current) timeline.current.scrollLeft = 0; }}>{t("panels.reset_zoom")}</button>
+        <button className="run-export" data-action="analysis.reset-zoom" onClick={() => { setZoom(1); if (timeline.current) timeline.current.scrollLeft = 0; }}>{t("panels.reset_zoom")}</button>
       </div>
       <div className="run-timeline-scroll" ref={timeline} role="region" aria-label={t("panels.timeline")} tabIndex={0}>
         <div className="run-timeline-canvas" style={{ width: `${zoom * 100}%` }}>

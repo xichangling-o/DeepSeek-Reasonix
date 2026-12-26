@@ -19,6 +19,7 @@ const REGISTERED: Record<string, string> = {
   "sel-tools-in": "Chat-Reply", "sel-tools-under": "Chat-Reply",
   "compose-sweep": "Chat-Composer", sendsheen: "Chat-Composer", chromesweep: "Chat-Composer",
   "studio-io-up": "Chat-Composer", "studio-io-down": "Chat-Composer", "studio-io-tick": "Chat-Composer",
+  "flow-spin": "Run-Flow",
   "studio-r-run": "Run-Phases", trace: "Run-Phases", symdone: "Run-Phases",
   flash: "Chat-Reply", landed: "Chat-Reply", hitmark: "Chat-Reply", hitglyph: "Chat-Reply", edgebump: "Msg-Rail", nudge: "Msg-Rail", bob: "Msg-Rail", chipfollow: "Msg-Rail",
   "seg-in": "Set-Controls", "sw-squash": "Set-Controls", sheen: "Kinetic-Buttons",

@@ -183,7 +183,8 @@ export function WorkbenchPanel({
   const [mode, setMode] = useState<FileMode>("file");
   const { renaming, setRenaming, labelFor, nameTab } = useTabNames((surface) => labelOf(surface, hosts));
   const [failed, setFailed] = useState("");
-  const terminals = useTerminalTabs({ port, shown, pick, setDismissed, onExternal, onError: setFailed, request: terminalRequest });
+  const { glance, pageVisible } = useGlance();
+  const terminals = useTerminalTabs({ port, shown, pageVisible, pick, setDismissed, onExternal, onError: setFailed, request: terminalRequest });
   // Showing a file where it lives needs a shell on the kernel's own machine.
   const revealable = !remote && port.revealsFiles();
   const [platform, setPlatform] = useState("");
@@ -222,7 +223,6 @@ export function WorkbenchPanel({
   // The kernel reads the disk on every listing and keeps nothing, so the tree is
   // only as stale as the last time it asked. A delete in another application
   // tells nobody here; looking back at the window is when it can have happened.
-  const glance = useGlance();
   const gitRepos = useGitRepos(port, glance);
   useEffect(() => {
     if (!shown) return;
@@ -354,7 +354,8 @@ export function WorkbenchPanel({
   const previewTab = previewable ? preview.tabFor(filePath) : undefined;
   const { open: openPreview, sync: syncPreview } = preview;
   const { file, draft, diff, busy, error: fileFailed, errorCode, missing, setDraft, save, saveAt, dropAt, unsaved } = useWorkbenchFiles({
-    port, workspaceRoot, repos: gitRepos.repos, path: !source || (hasDocument && mode === "document") ? "" : filePath, openPaths: openFiles, shown, refresh: JSON.stringify([changeKey, glance, running, wrote, reread]),
+    port, workspaceRoot, repos: gitRepos.repos, path: !source || (hasDocument && mode === "document") ? "" : filePath, openPaths: openFiles,
+    shown: shown && pageVisible, refresh: JSON.stringify([changeKey, glance, running, wrote, reread]),
     poll: (readable && mode === "read") || (previewable && mode === "preview"),
   });
   const unpreviewableText = !hasDocument && errorCode === "workspace.file_unreadable";
@@ -673,7 +674,7 @@ export function WorkbenchPanel({
               )}
               {mode === "document" || unpreviewableText ? (
                 <Suspense fallback={<div className="workbench-empty">{t("common.loading")}</div>}>
-                  <DocumentPreview key={filePath} port={port} path={filePath} shown={shown && !launcher}
+                  <DocumentPreview key={filePath} port={port} path={filePath} shown={shown && pageVisible && !launcher}
                     view={documentState(documentStates, filePath)}
                     refresh={JSON.stringify([changeKey, glance, running, wrote])}
                     onOpenExternal={!externalRef && !remote && port.opensFiles() && /\.(pdf|html?|svg|docx?|xlsx?|pptx?)$/i.test(heldPath) ? () => {

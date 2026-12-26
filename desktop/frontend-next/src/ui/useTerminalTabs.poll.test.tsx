@@ -11,6 +11,22 @@ afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const info = (id: string): TerminalInfo => ({ id, name: "Git Bash", shell: "/usr/bin/bash", dir: "~", cols: 80, rows: 24, running: true, busy: false, created: "2026-11-07T00:00:00Z" });
 
+it("waits for a slow terminal listing and retries after it fails", async () => {
+  const port = new MockPort();
+  let fail!: (error: Error) => void;
+  const listing = vi.spyOn(port, "terminals")
+    .mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }))
+    .mockResolvedValue([info("t1")]);
+  const { result } = renderHook(() => useTerminalTabs({
+    port, shown: true, pageVisible: true, pick: () => {}, setDismissed: () => {}, onExternal: () => {}, onError: () => {}, request: 0,
+  }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+  expect(listing).toHaveBeenCalledOnce();
+  await act(async () => fail(new Error("disconnected")));
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(result.current.terminals).toEqual([info("t1")]);
+});
+
 // React runs the component again for a state update even when the value it is
 // handed equals the one it holds, once the component has had a real update. A
 // poll that finds nothing new must therefore not call the setter at all.
@@ -21,7 +37,7 @@ it("does not render again when a poll finds the same terminals", async () => {
   let renders = 0;
   renderHook(() => {
     renders += 1;
-    return useTerminalTabs({ port, shown: true, pick: () => {}, setDismissed: () => {}, onExternal: () => {}, onError: () => {}, request: 0 });
+    return useTerminalTabs({ port, shown: true, pageVisible: true, pick: () => {}, setDismissed: () => {}, onExternal: () => {}, onError: () => {}, request: 0 });
   });
   await act(async () => {});
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); });

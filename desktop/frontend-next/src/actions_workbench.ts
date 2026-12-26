@@ -72,4 +72,13 @@ export const WORKBENCH_ACTIONS: UIAction[] = [
   { id: "workbench.repos-reload", kind: "view", target: "none", proof: "interaction" },
   { id: "workbench.commit", kind: "view", target: "entity", proof: "interaction" },
   { id: "workbench.commit-file", kind: "view", target: "entity", proof: "interaction" },
+  { id: "analysis.export", kind: "shell-native", target: "none", proof: "interaction" },
+  { id: "analysis.reset-zoom", kind: "view", target: "none", proof: "interaction" },
+  { id: "workdeck.filter", kind: "view", target: "none", proof: "interaction" },
+  { id: "workdeck.select", kind: "view", target: "entity", proof: "interaction" },
+  { id: "workdeck.toggle", kind: "view", target: "none", proof: "interaction" },
+  { id: "workdeck.full-view", kind: "view", target: "none", proof: "interaction" },
+  { id: "workdeck.stop", kind: "kernel-mutation", target: "entity", proof: "interaction" },
+  { id: "runtimebar.dismiss", kind: "view", target: "none", proof: "interaction" },
+  { id: "errbar.dismiss", kind: "view", target: "none", proof: "interaction" },
 ];

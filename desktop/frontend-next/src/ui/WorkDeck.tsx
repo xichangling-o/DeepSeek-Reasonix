@@ -222,7 +222,7 @@ export function WorkDeck({ tasks, jobs, readJob, onCancelJob, onOpenRun, onOpenJ
       <div className="wd-head">
         <div className="wd-types" role="group" aria-label={t("workdeck.tabs")}>
           {tabs.map(([id, key]) => (
-            <button key={id} type="button" className="wd-type" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+            <button key={id} type="button" className="wd-type" data-action="workdeck.filter" data-value={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>
               {t(key)}
             </button>
           ))}
@@ -231,6 +231,7 @@ export function WorkDeck({ tasks, jobs, readJob, onCancelJob, onOpenRun, onOpenJ
           {entries.map((entry) => (
             <button
               key={entry.key} type="button" className="wd-chip"
+              data-action="workdeck.select" data-target={entry.id}
               data-state={entry.tone} data-kind={entry.kind}
               aria-pressed={selected?.key === entry.key}
               aria-label={entry.chip}
@@ -243,6 +244,7 @@ export function WorkDeck({ tasks, jobs, readJob, onCancelJob, onOpenRun, onOpenJ
         <span className="wd-summary">{summary}</span>
         <button
           type="button" className="wd-btn wd-toggle"
+          data-action="workdeck.toggle"
           aria-expanded={!collapsed}
           onClick={() => setCollapsed((was) => !was)}
         >
@@ -258,9 +260,9 @@ export function WorkDeck({ tasks, jobs, readJob, onCancelJob, onOpenRun, onOpenJ
               {selected.elapsedText && <span className="wd-elapsed">{selected.elapsedText}</span>}
               <div className="wd-acts">
                 <CopyButton text={logText} className="wd-copy" label={t("panels.copy_output")} />
-                <button type="button" className="wd-btn" onClick={openFull}>{t("workdeck.full_view")}</button>
+                <button type="button" className="wd-btn" data-action="workdeck.full-view" onClick={openFull}>{t("workdeck.full_view")}</button>
                 {selJob && selJob.status === "running" && onCancelJob && (
-                  <button type="button" className="wd-btn wd-stop" disabled={stopping} onClick={() => void stopSelected()}>
+                  <button type="button" className="wd-btn wd-stop" data-action="workdeck.stop" data-target={selJob.id} disabled={stopping} onClick={() => void stopSelected()}>
                     {stopping ? t("common.stopping") : t("common.stop")}
                   </button>
                 )}

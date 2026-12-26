@@ -1,23 +1,22 @@
 /* Signal Desk — confirmation card shell (legacy layer).
-   studio.css pins the prompt-card shell border, radius, background, shadow and
-   header padding with !important inside layer(legacy), so these matching
-   declarations live in the same layer (imported last) and read the Signal Desk
-   confirmation tokens defined by src/design/signal-confirm.css. Only
-   [data-approval] cards are touched; ask and plan cards keep their layout. */
+   studio.css keeps the prompt-card shell rules in layer(legacy); these
+   matching declarations live in the same layer (imported last) and read the
+   Signal Desk confirmation tokens defined by src/design/signal-confirm.css.
+   Only [data-approval] cards are touched; ask and plan cards keep their layout. */
 
 .flow .call[data-approval] > .c,
 .flow .call[data-approval] > .c:has(.apv:not([data-sealed])),
 :root[data-theme="light"] .flow .call[data-approval] > .c,
 :root[data-theme="light"] .flow .call[data-approval] > .c:has(.apv:not([data-sealed])) {
-  padding: 0 !important;
-  border: 1px solid var(--sig-confirm-card-edge) !important;
-  border-radius: var(--r-lg) !important;
-  background: var(--sig-confirm-card-bg) !important;
-  box-shadow: var(--sig-confirm-card-shadow) !important;
+  padding: 0;
+  border: 1px solid var(--sig-confirm-card-edge);
+  border-radius: var(--r-lg);
+  background: var(--sig-confirm-card-bg);
+  box-shadow: var(--sig-confirm-card-shadow);
 }
 
 .flow .call[data-approval] > .c > .hl {
-  min-height: 0 !important;
-  padding: 12px 16px 8px 46px !important;
-  border-bottom: 0 !important;
+  min-height: 0;
+  padding: 12px 16px 8px 46px;
+  border-bottom: 0;
 }

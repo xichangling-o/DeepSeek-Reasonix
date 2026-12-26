@@ -15,6 +15,7 @@ const POLL_MS = 2000;
 interface Props {
   port: AgentPort;
   shown: boolean;
+  pageVisible: boolean;
   pick: (key: string) => void;
   setDismissed: Dispatch<SetStateAction<Set<string>>>;
   onExternal: (url: string) => void;
@@ -26,7 +27,7 @@ interface Props {
 /** The person's terminals as workbench tabs. The kernel holds the list, so a
  *  terminal opened from another window, or before this one reloaded, is a tab
  *  here too; a tab is named for the command last submitted while it is busy. */
-export function useTerminalTabs({ port, shown, pick, setDismissed, onExternal, onError, request }: Props) {
+export function useTerminalTabs({ port, shown, pageVisible, pick, setDismissed, onExternal, onError, request }: Props) {
   const [list, setList] = useState<TerminalInfo[]>([]);
   const [shells, setShells] = useState<ShellChoice[]>([]);
   const [commands, setCommands] = useState<Record<string, string>>({});
@@ -35,9 +36,12 @@ export function useTerminalTabs({ port, shown, pick, setDismissed, onExternal, o
   held.current = list;
 
   useEffect(() => {
-    if (!shown) return;
+    if (!shown || !pageVisible) return;
     let live = true;
+    let busy = false;
     const read = () => {
+      if (busy) return;
+      busy = true;
       const since = changed.current;
       port.terminals().then((next) => {
         if (!live || since !== changed.current) return;
@@ -45,12 +49,12 @@ export function useTerminalTabs({ port, shown, pick, setDismissed, onExternal, o
         // component another render, and the poll runs for as long as the panel.
         if (JSON.stringify(held.current) === JSON.stringify(next)) return;
         setList(next);
-      }, () => {});
+      }, () => {}).finally(() => { busy = false; });
     };
     read();
     const timer = window.setInterval(read, POLL_MS);
     return () => { live = false; window.clearInterval(timer); };
-  }, [port, shown]);
+  }, [port, shown, pageVisible]);
 
   const loadShells = useCallback(() => { port.terminalShells().then(setShells, () => {}); }, [port]);
   useEffect(() => { if (shown) loadShells(); }, [shown, loadShells]);

@@ -34,7 +34,7 @@ export function RuntimeBar({ notices, onSeen, watch, onStall, onSettings }: {
             {n.code === EXTENSION_SKIPPED && wording?.vars && onSettings && (
               <button className="act" data-action="settings.section" data-value="ext" onClick={() => onSettings("extensions")}>{t("app.open_tools_and_integrations")}</button>
             )}
-            <button className="act" data-weak="" onClick={() => onSeen(n.id)}>{t("common.got_it")}</button>
+            <button className="act" data-weak="" data-action="runtimebar.dismiss" onClick={() => onSeen(n.id)}>{t("common.got_it")}</button>
           </div>
         );
       })}

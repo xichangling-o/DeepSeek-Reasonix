@@ -208,6 +208,33 @@ it("refreshes clean tabs and their diffs while keeping another tab's dirty draft
   await editor("saved a.txt draft");
 });
 
+it("pauses draft checks when the window hides and warns about a disk change without touching the draft", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  try {
+    const f = fixture();
+    f.read.mockResolvedValue({ ...file("a.txt"), observedVersion: "v1" });
+    const meta = { ref: { path: "a.txt" }, kind: "text" as const, version: "v1", size: 11, limit: 2 << 20, readOnly: false };
+    const stat = vi.spyOn(f.port, "workspacePreviewInfo").mockResolvedValue(meta);
+    await f.open("a.txt");
+    await append(" draft");
+    expect(stat).toHaveBeenCalledOnce();
+    stat.mockClear();
+    visibility.mockReturnValue("hidden");
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    stat.mockResolvedValue({ ...meta, version: "v2" });
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(stat).toHaveBeenCalledTimes(0);
+    visibility.mockReturnValue("visible");
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(stat).toHaveBeenCalledOnce();
+    expect(screen.getByRole("alert").textContent).toContain("未保存的编辑已保留");
+    await editor("saved a.txt draft");
+    expect(f.read).toHaveBeenCalledOnce();
+    expect(f.save).not.toHaveBeenCalled();
+  } finally { visibility.mockRestore(); vi.useRealTimers(); }
+});
+
 it("resumes Markdown polling after changing modes during a pending poll", async () => {
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   try {

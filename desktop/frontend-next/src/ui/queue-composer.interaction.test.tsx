@@ -116,7 +116,7 @@ describe("queued submission and withdrawal", () => {
     type("先看一下 /in");
     await screen.findByRole("option", { name: /init/ });
     fireEvent.keyDown(box(), { key: "Enter" });
-    await waitFor(() => expect(box().value).toBe("先看一下 /init "));
+    await waitFor(() => expect(box().value).toBe("先看一下 /init  "));
     type("先看一下 /init 再说");
     fireEvent.keyDown(box(), { key: "Enter" });
     await screen.findByText("待发送已暂停，这条消息已排入队列，点“继续派发”后才会发送");
@@ -130,7 +130,7 @@ describe("queued submission and withdrawal", () => {
     type("先看一下 /in");
     await screen.findByRole("option", { name: /init/ });
     fireEvent.keyDown(box(), { key: "Enter" });
-    await waitFor(() => expect(box().value).toBe("先看一下 /init "));
+    await waitFor(() => expect(box().value).toBe("先看一下 /init  "));
     type("先看一下 /init 再说");
     expect(screen.queryByRole("button", { name: "插话" })).toBeNull();
     expect(screen.getByText("Enter 排队 · Shift+Enter 换行")).toBeTruthy();

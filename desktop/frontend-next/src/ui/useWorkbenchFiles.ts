@@ -39,10 +39,10 @@ export function useWorkbenchFiles({ port, workspaceRoot, repos = [], path, openP
   }, [entries, openPaths, version]);
 
   const read = useCallback((quiet = false) => {
-    if (!path) return;
+    if (!path || !shown) return;
     const entry = entries.get(path)!;
     let live = true;
-    if (entry.pending === "save" || dirty(entry) || (entry.file && !shown) || (quiet && entry.pending === "read")) return;
+    if (entry.pending === "save" || dirty(entry) || (quiet && entry.pending === "read")) return;
     const ticket = ++entry.issued;
     let changed = !quiet || !entry.file;
     void (async () => {

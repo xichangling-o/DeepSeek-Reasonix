@@ -847,7 +847,7 @@ body { background: var(--page) !important; }
 .flow .call:is([data-k="host"], [data-k="mem"], [data-k="extension"]):not([data-k="me"]):not([data-k="say"])[data-lvl="warn"] > .g .sym { color: var(--warn); }
 .flow .call:is([data-k="host"], [data-k="mem"], [data-k="extension"]):not([data-k="me"]):not([data-k="say"])[data-lvl="err"] > .g .sym { color: var(--err); }
 .flow .call[data-prompt="pending"]:not([data-k="me"]):not([data-k="say"]) > .g .sym { color: #c49b5d; }
-.flow .call[data-prompt] > .c > .hl { padding-left: 34px !important; }
+.flow .call[data-prompt]:not([data-approval]) > .c > .hl { padding-left: 34px !important; }
 .flow .call[data-running] .sym { animation: none !important; }
 .flow .md h1,
 .flow .md h2,
@@ -882,7 +882,7 @@ body { background: var(--page) !important; }
 .chipmirror .skillchip { position: relative; display: inline-block; vertical-align: baseline; white-space: pre; color: var(--brand); background: var(--brand-wash); border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 16%, transparent); }
 .chipmirror .skillchip[data-kind="subagent"] { color: var(--label-agent); background: var(--label-agent-wash); border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label-agent) 16%, transparent); }
 .chipmirror .skillchip-raw { visibility: hidden; white-space: pre; }
-.chipmirror .skillchip-face { position: absolute; inset: 1px 0; display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; min-width: 0; overflow: hidden; color: inherit; font: var(--w-med) var(--fs-meta)/1 var(--ui); white-space: nowrap; }
+.chipmirror .skillchip-face { position: absolute; inset: 1px 0; display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; min-width: 0; overflow: hidden; color: inherit; font: var(--w-med) var(--fs-meta)/1.2 var(--ui); white-space: nowrap; }
 .chipmirror .skillchip:not([data-compact]) .skillchip-face { gap: 1px; padding: 0 1px; font: var(--w-med) var(--fs-micro)/1 var(--ui); }
 .chipmirror .skillchip-face .studio-icon { width: 9px; height: 9px; flex: none; stroke-width: 2; } .chipmirror .skillchip-lb { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chipmirror .skillchip-lb::before { content: attr(data-lb); }
@@ -2169,15 +2169,15 @@ button, input, textarea { font-size: var(--fs-ui); }
 .flow .call[data-prompt] > .c,
 .flow .call[data-prompt] > .c:has(.apv:not([data-sealed])) {
   margin: 0 0 7px !important;
-  padding: 0 !important;
+  padding: 0;
   overflow: hidden;
-  border: 1px solid var(--border) !important;
-  border-radius: var(--r-md) !important;
-  background: var(--surface) !important;
-  box-shadow: none !important;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: none;
 }
 .flow .call[data-prompt] > .c > .hl {
-  min-height: 38px !important;
+  min-height: 38px;
   box-sizing: border-box;
   align-items: center;
   gap: 7px;
@@ -2336,8 +2336,8 @@ button, input, textarea { font-size: var(--fs-ui); }
 :root[data-theme="light"] .flow .call[data-prompt="pending"]:not([data-k="me"]):not([data-k="say"]) > .g .sym { color: var(--warn); }
 :root[data-theme="light"] .flow .call[data-prompt] > .c,
 :root[data-theme="light"] .flow .call[data-prompt] > .c:has(.apv:not([data-sealed])) {
-  border-color: var(--border) !important;
-  background: var(--surface) !important;
+  border-color: var(--border);
+  background: var(--surface);
 }
 :root[data-theme="light"] .flow .call[data-prompt] > .c > .hl {
   border-bottom-color: var(--hair);

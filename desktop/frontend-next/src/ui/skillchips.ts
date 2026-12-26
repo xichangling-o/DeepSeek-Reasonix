@@ -67,10 +67,11 @@ export function place(text: string, from: number, to: number, chips: SkillChip[]
   const kind = chipKind(item);
   if (!kind) return null;
   const chip: SkillChip = { name: item.label.slice(1), kind, at: from };
-  const insert = chipText(chip) + (text[to] === " " ? "" : "  ");
+  const spaced = text[to] === " ";
+  const insert = chipText(chip) + (spaced ? "" : "  ");
   const next = text.slice(0, from) + insert + text.slice(to);
   const moved = reconcile(text, next, chips, from + insert.length).chips;
-  return { text: next, chips: [...moved, chip].sort((a, b) => a.at - b.at), caret: from + chipText(chip).length + 2 };
+  return { text: next, chips: [...moved, chip].sort((a, b) => a.at - b.at), caret: from + chipText(chip).length + (spaced ? 1 : 2) };
 }
 
 // Where a caret that landed inside a chip belongs: a chip is one thing, so the
