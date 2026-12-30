@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "
 import type { ChipCall, Completion, CompletionItem } from "../port/port";
 import { chipText, place, reconcile, snap, split, touches, type SkillChip } from "./skillchips";
 import { StudioIcon } from "./StudioIcon";
+import { listenAction } from "./listen";
 
 interface Held {
   // The text these chips are positioned in. Text that moves away from it is an
@@ -68,13 +69,33 @@ export function ChipMirror({ box, text, chips }: { box: RefObject<HTMLTextAreaEl
     m.style.paddingRight = `${parseFloat(cs.paddingRight) + el.offsetWidth - el.clientWidth}px`;
     m.style.setProperty("--travel", `${el.scrollHeight - el.clientHeight}px`);
   }, [box]);
+  const markSelection = useCallback(() => {
+    const el = box.current;
+    const m = mirror.current;
+    if (!el || !m) return;
+    const from = el.selectionStart;
+    const to = el.selectionEnd;
+    m.querySelectorAll<HTMLElement>(".skillchip").forEach((node) => {
+      const at = Number(node.dataset.at);
+      const end = Number(node.dataset.end);
+      node.toggleAttribute("data-selected", from !== to && from < end && to > at);
+    });
+  }, [box]);
   useLayoutEffect(() => {
     sync();
+    markSelection();
     const el = box.current;
-    if (!el || chips.length === 0 || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    return () => ro.disconnect();
+    if (!el || chips.length === 0) return;
+    const stopSelection = listenAction(document, "selectionchange", { action: "composer.chip-selection", listener: markSelection });
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(sync);
+      ro.observe(el);
+    }
+    return () => {
+      stopSelection();
+      ro?.disconnect();
+    };
   });
   if (chips.length === 0) return null;
   const parts: React.ReactNode[] = [];
@@ -85,8 +106,9 @@ export function ChipMirror({ box, text, chips }: { box: RefObject<HTMLTextAreaEl
     // as wide as the textarea's own text: the caret sits on the chip's edge,
     // never on a letter inside it. The face is painted inside that box.
     const compact = c.name.length <= 4;
+    const end = c.at + chipText(c).length;
     parts.push(
-      <span key={c.at} className="skillchip" data-kind={c.kind} data-compact={compact ? "" : undefined}>
+      <span key={c.at} className="skillchip" data-kind={c.kind} data-compact={compact ? "" : undefined} data-at={c.at} data-end={end}>
         <span className="skillchip-raw">{chipText(c)}</span>
         <span className="skillchip-face" aria-hidden="true">
           {!compact && <StudioIcon name="magic" className="skillchip-ic" />}
@@ -94,7 +116,7 @@ export function ChipMirror({ box, text, chips }: { box: RefObject<HTMLTextAreaEl
         </span>
       </span>,
     );
-    from = c.at + chipText(c).length;
+    from = end;
   }
   parts.push(text.slice(from) + "\u200b");
   return (

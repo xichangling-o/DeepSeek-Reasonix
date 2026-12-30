@@ -157,6 +157,7 @@ export const ACTIONS: UIAction[] = [
   { id: "chrome.keep-awake", kind: "view", target: "none", proof: "interaction" },
   { id: "composer.send-shortcut", kind: "view", target: "none", proof: "interaction" },
   { id: "composer.running-message-intent", kind: "view", target: "none", proof: "interaction" },
+  { id: "composer.chip-selection", kind: "view", target: "none", proof: "interaction" },
   { id: "transcript.fold", kind: "view", target: "none", proof: "interaction" },
   { id: "transcript.unfold-compacted", kind: "view", target: "none", proof: "interaction" },
   { id: "transcript.fold-preset", kind: "view", target: "none", proof: "interaction" },

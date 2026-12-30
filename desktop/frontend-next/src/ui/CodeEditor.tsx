@@ -79,7 +79,7 @@ const theme = (dark: boolean) =>
       ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--muted)" },
       ".cm-activeLine": { backgroundColor: "color-mix(in srgb, var(--overlay) 55%, transparent)" },
       "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": {
-        backgroundColor: "color-mix(in srgb, var(--accent) 28%, transparent)",
+        backgroundColor: "var(--selection-bg)",
       },
       ".cm-searchMatch": { backgroundColor: "color-mix(in srgb, var(--warn) 30%, transparent)" },
       ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "color-mix(in srgb, var(--accent) 45%, transparent)" },

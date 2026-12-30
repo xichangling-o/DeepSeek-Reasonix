@@ -7,6 +7,7 @@
 @import "./recovery.css" layer(design);
 @import "./shell.css" layer(design);
 @import "./composer.css" layer(design);
+@import "./selection.css" layer(design);
 @import "./turn.css" layer(design);
 @import "./plan.css" layer(design);
 @import "./phone.css" layer(design);

@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-variant="v1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reasonix Studio · 输入框选区样式原型</title>
+<style>
+@font-face {
+  font-family: "Inter var";
+  src: url("../../desktop/frontend-next/public/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans SC var";
+  src: url("../../desktop/frontend-next/public/fonts/NotoSansSC-subset.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono var";
+  src: url("../../desktop/frontend-next/public/fonts/IBMPlexMonoVariable.woff2") format("woff2");
+  font-weight: 100 700; font-style: normal; font-display: swap;
+}
+
+/* Studio tokens · light (porcelain-azure / Aurora Flux light) */
+:root {
+  color-scheme: light;
+  --ui: "Inter var", "Noto Sans SC var", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --mono: "IBM Plex Mono var", "JetBrains Mono", Consolas, monospace;
+  --r-xs: 5px; --r-sm: 7px; --r-md: 10px; --r-lg: 15px; --r-pill: 999px;
+
+  --page: #EDF2FD;
+  --deck: #E4ECFB;
+  --surface: #FFFFFF;
+  --raised: rgba(255, 255, 255, .86);
+  --hair: rgba(70, 102, 196, .11);
+  --border: rgba(70, 102, 196, .16);
+  --control-edge: #5168B8;
+  --text: #14171C;
+  --muted: #454B55;
+  --faint: #555D68;
+  --accent: #2F57E8;
+  --accent-ink: #2450C8;
+  --accent-fg: #FFFFFF;
+  --accent-wash: #E8F0FE;
+  --brand: #2F57E8;
+  --brand-ink: #2450C8;
+  --brand-wash: #E8F0FE;
+  --label-agent: #5A4BE0;
+  --label-agent-wash: #EFEAFC;
+  --warn: #B46800;
+  --warn-ink: #8A5206;
+  --net: #0796D1;
+  --net-wash: rgba(7, 150, 209, .10);
+  --ok: #0B9C74;
+  --err: #D1435B;
+
+  --compose-surface: linear-gradient(160deg, rgba(255, 255, 255, .92), rgba(244, 248, 255, .84));
+  --shadow-raised: 0 1px 2px rgb(40 66 150 / .06), 0 14px 32px -24px rgb(40 66 150 / .28);
+
+  --selection-bg: color-mix(in srgb, var(--accent) 26%, transparent);
+  --selection-strong: color-mix(in srgb, var(--accent) 36%, transparent);
+  --chip-wash: color-mix(in srgb, var(--brand) 10%, transparent);
+  --chip-wash-agent: color-mix(in srgb, var(--label-agent) 10%, transparent);
+}
+
+/* Studio tokens · dark (Aurora Flux dark) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #070B16;
+  --deck: #0E1528;
+  --surface: #0E1528;
+  --raised: rgba(19, 27, 52, .68);
+  --hair: rgba(140, 172, 255, .12);
+  --border: rgba(140, 172, 255, .18);
+  --control-edge: #5D74A8;
+  --text: #E7EDFB;
+  --muted: #A8B3C9;
+  --faint: #8A94AC;
+  --accent: #6C8CFF;
+  --accent-ink: #A9BCFF;
+  --accent-fg: #050A18;
+  --accent-wash: rgba(108, 140, 255, .16);
+  --brand: #6C8CFF;
+  --brand-ink: #A9BCFF;
+  --brand-wash: rgba(108, 140, 255, .18);
+  --label-agent: #8B7CFF;
+  --label-agent-wash: rgba(139, 124, 255, .16);
+  --warn: #FFB86B;
+  --warn-ink: #FFC98D;
+  --net: #5EE7FF;
+  --net-wash: rgba(94, 231, 255, .12);
+  --ok: #5BF0B5;
+  --err: #FF7A8A;
+
+  --compose-surface: linear-gradient(160deg, rgba(21, 31, 58, .94), rgba(12, 19, 38, .94));
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / .4), 0 22px 48px -28px rgb(0 0 0 / .8);
+
+  --selection-bg: color-mix(in srgb, var(--accent) 30%, transparent);
+  --selection-strong: color-mix(in srgb, var(--accent) 42%, transparent);
+  --chip-wash: color-mix(in srgb, var(--brand) 12%, transparent);
+  --chip-wash-agent: color-mix(in srgb, var(--label-agent) 12%, transparent);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  padding: 26px 24px 44px;
+  font-family: var(--ui);
+  color: var(--text);
+  background:
+    radial-gradient(70% 55% at 16% -8%, rgba(14, 165, 233, .14), transparent 68%),
+    radial-gradient(62% 52% at 88% 0%, rgba(90, 75, 224, .12), transparent 70%),
+    var(--page);
+  transition: background-color .2s ease, color .2s ease;
+}
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(60% 46% at 18% -6%, rgba(94, 231, 255, .10), transparent 68%),
+    radial-gradient(56% 44% at 86% 0%, rgba(139, 124, 255, .13), transparent 70%),
+    linear-gradient(rgba(140, 172, 255, .045) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, rgba(140, 172, 255, .045) 1px, transparent 1px) 0 0 / 56px 56px,
+    var(--page);
+}
+
+/* Prototype chrome */
+.pbar {
+  max-width: 980px; margin: 0 auto 24px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 28px; flex-wrap: wrap;
+}
+.pbar-t { min-width: 260px; }
+.pbadge {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; margin-bottom: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: var(--r-pill);
+  background: var(--accent-wash); color: var(--accent-ink);
+  font: 500 10.5px/1 var(--mono); letter-spacing: .06em;
+}
+.pbar h1 { margin: 0 0 4px; font: 600 19px/1.35 var(--ui); letter-spacing: -.01em; }
+.pbar p { margin: 0; color: var(--muted); font: 400 12.5px/1.6 var(--ui); }
+.pcontrols { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pseg {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  border: 1px solid var(--border); border-radius: var(--r-md); background: var(--raised);
+}
+.pseg button, .pbtn {
+  height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-sm);
+  background: transparent; color: var(--muted);
+  font: 400 12px/1 var(--ui); white-space: nowrap; cursor: pointer;
+  transition: background-color .12s ease, color .12s ease, box-shadow .12s ease;
+}
+.pbtn { border: 1px solid var(--border); background: var(--surface); }
+.pseg button:hover, .pbtn:hover { color: var(--text); }
+.pseg button[aria-pressed="true"] {
+  background: var(--surface); color: var(--text); font-weight: 500;
+  box-shadow: 0 1px 3px rgb(20 32 60 / .14);
+}
+
+.stage { max-width: 980px; margin: 0 auto; }
+.preview {
+  padding: 24px 24px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--raised);
+  box-shadow: var(--shadow-raised);
+}
+
+/* Real composer DOM / styles (Composer.tsx + design/composer.css + studio.css) */
+.pane { position: relative; }
+.compose-wrap { display: flex; flex-direction: column; min-width: 0; }
+.compose {
+  position: relative;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  border-radius: var(--r-lg);
+  background: var(--compose-surface);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}
+.compose::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  border: 1px solid var(--control-edge); pointer-events: none;
+}
+.dropzone { display: block; }
+.compose .fmain { position: relative; padding: 10px 16px 0; }
+.compose .fmain > textarea {
+  display: block; width: 100%; height: 68px; min-height: 42px; padding: 0; margin: 0;
+  border: 0; outline: none; resize: none; background: transparent;
+  color: var(--text); font: 400 14px/1.6 var(--ui);
+  caret-color: var(--text);
+  overflow: hidden;
+}
+.compose .fmain > textarea[data-chips] { color: transparent; caret-color: var(--text); }
+.chipmirror {
+  position: absolute; inset: 10px 16px 0; margin: 0; border: 0; overflow: hidden;
+  pointer-events: none; user-select: none;
+  color: var(--text); white-space: pre-wrap; overflow-wrap: break-word;
+  box-sizing: border-box; font: 400 14px/1.6 var(--ui);
+}
+.chipflow { white-space: pre-wrap; overflow-wrap: break-word; }
+.chipmirror .skillchip {
+  position: relative; display: inline-block; vertical-align: baseline; white-space: pre;
+  color: var(--brand); background: var(--brand-wash);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 16%, transparent);
+}
+.chipmirror .skillchip[data-kind="subagent"] {
+  color: var(--label-agent); background: var(--label-agent-wash);
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label-agent) 16%, transparent);
+}
+.chipmirror .skillchip-raw { visibility: hidden; white-space: pre; }
+.chipmirror .skillchip-face {
+  position: absolute; inset: 1px 0; display: flex; align-items: center; justify-content: center;
+  gap: 2px; padding: 0 2px; min-width: 0; overflow: hidden; color: inherit;
+  font: 500 var(--fs-meta, 12px)/1.2 var(--ui); white-space: nowrap;
+}
+.chipmirror .skillchip:not([data-compact]) .skillchip-face {
+  gap: 1px; padding: 0 1px; font: 500 11px/1 var(--ui);
+}
+.chipmirror .skillchip-face .studio-icon { width: 9px; height: 9px; flex: none; stroke-width: 2; }
+.chipmirror .skillchip-lb {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.chipmirror .skillchip-lb::before { content: attr(data-lb); }
+
+/* Toolbar row (real structure / visual language, trimmed to the screenshot's controls) */
+.compose .row {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 2px;
+  margin: 0; padding: 6px 8px 8px; min-width: 0;
+}
+.turntools { display: flex; align-items: center; gap: 2px; min-width: 0; flex-wrap: nowrap; }
+.mode {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 28px; padding: 0 8px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  background: transparent; color: var(--muted);
+  font: 400 12px/1 var(--ui); white-space: nowrap; cursor: pointer;
+}
+.mode:hover { background: var(--deck); color: var(--text); }
+.mode svg { width: 14px; height: 14px; flex: none; }
+.mode.attach { padding: 0 7px; }
+.mode.policy { color: var(--muted); }
+.mode.policy .warn-ic { color: var(--warn-ink); }
+:root[data-theme="dark"] .mode.policy .warn-ic { color: var(--warn); }
+.mode.model { color: var(--text); font-weight: 500; }
+.mode.model .nm { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.mode > svg:last-child { width: 11px; height: 11px; color: var(--faint); }
+.go { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; flex: none; }
+.btn.send {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0; margin: 0;
+  border: 1px solid var(--control-edge); border-radius: 50%;
+  background: var(--surface); color: var(--text); cursor: pointer;
+}
+.btn.send svg { width: 16px; height: 16px; }
+.spacer { flex: 1; }
+
+/* ---------- Selection variants ---------- */
+
+/* v1 · 柔光品牌选区：背景使用 accent 混合透明，文字保持原色；chip 透出选区，选中时加深 wash */
+:root[data-variant="v1"] ::selection { background: var(--selection-bg); }
+:root[data-variant="v1"] .chipmirror .skillchip,
+:root[data-variant="v1"] .chipmirror .skillchip[data-kind="subagent"] {
+  background: transparent;
+}
+:root[data-variant="v1"] .chipmirror .skillchip:not([data-kind="subagent"]) {
+  background: var(--chip-wash);
+}
+:root[data-variant="v1"] .chipmirror .skillchip[data-kind="subagent"] {
+  background: var(--chip-wash-agent);
+}
+:root[data-variant="v1"] .chipmirror .skillchip[data-selected] {
+  background: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 82%, black);
+}
+:root[data-variant="v1"] .chipmirror .skillchip[data-selected][data-kind="subagent"] {
+  background: var(--label-agent);
+  color: var(--accent-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label-agent) 82%, black);
+}
+
+/* v2 · 强调选区：选区更明显，选中的 chip 反白为实心 accent */
+:root[data-variant="v2"] ::selection { background: var(--selection-strong); }
+:root[data-variant="v2"] .chipmirror .skillchip:not([data-kind="subagent"]) {
+  background: var(--chip-wash);
+}
+:root[data-variant="v2"] .chipmirror .skillchip[data-kind="subagent"] {
+  background: var(--chip-wash-agent);
+}
+:root[data-variant="v2"] .chipmirror .skillchip[data-selected] {
+  background: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 82%, black);
+}
+:root[data-variant="v2"] .chipmirror .skillchip[data-selected][data-kind="subagent"] {
+  background: var(--label-agent);
+  color: #FFFFFF;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label-agent) 82%, black);
+}
+
+/* v0 · 当前现状（浏览器默认高饱和蓝 #3367D1 + 不透明 chip wash；无选中态反馈） */
+:root[data-variant="v0"] ::selection { background: #3367D1; }
+:root[data-variant="v0"] .chipmirror .skillchip[data-selected] { /* 无选中态反馈 */ }
+
+/* Textarea glyphs stay transparent in chip mode; the mirror paints the words.
+   Keep selected raw glyphs invisible so a ::selection color change never
+   double-renders them above the mirror. */
+.compose .fmain > textarea[data-chips]::selection { color: transparent; }
+
+/* Read-only prose sample to show the same selection token outside the composer */
+.readsample {
+  width: min(760px, 100%); margin: 20px auto 0; padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+.readsample h2 { margin: 0 0 6px; color: var(--muted); font: 500 11px/1.4 var(--ui); letter-spacing: .04em; text-transform: uppercase; }
+.readsample p { margin: 0 0 10px; font: 400 14px/1.75 var(--ui); color: var(--text); }
+.readsample code {
+  padding: 2px 6px; border-radius: var(--r-xs); background: var(--deck);
+  font: 400 12.5px/1.5 var(--mono); color: var(--text);
+}
+
+.pfoot {
+  max-width: 980px; margin: 14px auto 0;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 22px; flex-wrap: wrap;
+  color: var(--faint); font: 400 12px/1.6 var(--ui);
+}
+.pfoot b { color: var(--muted); font-weight: 500; }
+.notes {
+  max-width: 980px; margin: 18px auto 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+}
+.note {
+  padding: 12px 13px; border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--raised);
+}
+.note h3 { margin: 0 0 4px; font: 600 12px/1.4 var(--ui); color: var(--text); }
+.note p { margin: 0; font: 400 11.5px/1.55 var(--ui); color: var(--muted); }
+.note[data-active] { border-color: color-mix(in srgb, var(--accent) 42%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent); }
+</style>
+</head>
+<body>
+
+<header class="pbar">
+  <div class="pbar-t">
+    <span class="pbadge">PROTOTYPE · SELECTION</span>
+    <h1>输入框文字与技能 chip 的选区适配</h1>
+    <p>在输入框内拖选或用键盘选中文字，对比“当前 / 方案 A / 方案 B”的选区效果；浅色与深色可切换。</p>
+  </div>
+  <div class="pcontrols">
+    <div class="pseg" role="group" aria-label="方案">
+      <button type="button" data-group="variant" data-value="v0" aria-pressed="false">当前现状</button>
+      <button type="button" data-group="variant" data-value="v1" aria-pressed="true">方案 A · 柔光选区</button>
+      <button type="button" data-group="variant" data-value="v2" aria-pressed="false">方案 B · 强调选区</button>
+    </div>
+    <div class="pseg" role="group" aria-label="主题">
+      <button type="button" data-group="theme" data-value="light" aria-pressed="true">浅色</button>
+      <button type="button" data-group="theme" data-value="dark" aria-pressed="false">深色</button>
+    </div>
+    <button type="button" class="pbtn" id="reselect">全选示例文本</button>
+  </div>
+</header>
+
+<main class="stage">
+  <section class="preview" aria-label="输入框选区预览">
+    <div class="pane">
+      <div class="compose-wrap">
+        <div class="compose">
+          <div class="dropzone">
+            <div class="fmain">
+              <textarea id="box" rows="2" aria-label="任务输入" spellcheck="false" data-chips>/code-audit 审查一下跟更正相关的所有代码，分析一下我要检查数据，请你按照逻辑提供一些检查脚本，如果你要验证检查脚本使用dbx-local的mcp 完成查询</textarea>
+              <div class="chipmirror" aria-hidden="true"><div class="chipflow"><span class="skillchip" data-kind="skill" id="chip"><span class="skillchip-raw">/code-audit</span><span class="skillchip-face"><svg class="studio-icon skillchip-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l1.1 2.8 2.8 1.1-2.8 1.1L8 10l-1.1-2.8L4.1 6.1l2.8-1.1z"/><path d="M12.2 10.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg><span class="skillchip-lb" data-lb="code-audit"></span></span></span> 审查一下跟更正相关的所有代码，分析一下我要检查数据，请你按照逻辑提供一些检查脚本，如果你要验证检查脚本使用dbx-local的mcp 完成查询</div></div>
+            </div>
+
+            <div class="row">
+              <div class="turntools">
+                <button class="mode" type="button" title="团队任务">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5.2" r="2.1"/><path d="M2.4 13c.3-2.1 1.7-3.3 3.6-3.3S9.3 10.9 9.6 13"/><path d="M10.4 3.6a2 2 0 0 1 0 3.7M11.6 9.9c1.1.4 1.8 1.5 2 3.1"/></svg>
+                  <span>团队</span>
+                </button>
+                <button class="mode attach" type="button" aria-label="添加附件" title="添加附件">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 3.2v9.6M3.2 8h9.6"/></svg>
+                </button>
+                <button class="mode" type="button" aria-label="辅助会话" title="辅助会话">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.8 3.6h10.4v7H7.1l-3 2.2v-2.2H2.8z"/><path d="M5.4 6.5h5.2M5.4 8.6h3"/></svg>
+                </button>
+                <button class="mode" type="button" aria-label="优化提示词" title="优化提示词">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2l1.1 2.8 2.8 1.1-2.8 1.1L8 10l-1.1-2.8L4.1 6.1l2.8-1.1z"/><path d="M12.2 10.2l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/></svg>
+                </button>
+                <button class="mode" type="button" title="工作模式">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.4" width="10" height="8.2" rx="2"/><path d="M6 2.6v1.8M10 2.6v1.8M5.7 8.3h.01M8 8.3h.01M10.3 8.3h.01"/></svg>
+                  <span>Agent</span>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.2L8 9.8l3.5-3.6"/></svg>
+                </button>
+                <button class="mode" type="button" title="工作树">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4.6" cy="4" r="1.7"/><circle cx="4.6" cy="12" r="1.7"/><circle cx="11.4" cy="6.2" r="1.7"/><path d="M4.6 5.7v4.6M11.4 7.9c0 2-2 2.6-4.1 2.7"/></svg>
+                  <span>PAY3.6.1(build20...)</span>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.2L8 9.8l3.5-3.6"/></svg>
+                </button>
+                <button class="mode policy" type="button" title="执行权限">
+                  <svg class="warn-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5l5.6 9.8H2.4z"/><path d="M8 6.4v2.8M8 11.2h.01"/></svg>
+                  <span>全部放行</span>
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.2L8 9.8l3.5-3.6"/></svg>
+                </button>
+              </div>
+              <span class="spacer"></span>
+              <div class="go">
+                <button class="btn send" type="button" aria-label="发送" title="发送">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12.5V3.8M4.4 7.2L8 3.6l3.6 3.6"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="readsample">
+        <h2>对话正文选区（全局 ::selection 同步生效）</h2>
+        <p>先定位删除链路上的所有写入点，再对照 <code>pay_correct_request_id</code> 的置零位置，确认这次更正删除是否影响了保留记录。</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="notes">
+    <div class="note" data-note="v0">
+      <h3>当前现状 · 问题</h3>
+      <p>全站没有 <code>::selection</code> 规则，沿用浏览器默认高饱和蓝；输入框有 chip 时文字层透明、镜面层文字不变色，形成深色字压在亮蓝块上；chip 的不透明底色又把选区挖断。</p>
+    </div>
+    <div class="note" data-note="v1">
+      <h3>方案 A · 柔光选区（推荐）</h3>
+      <p>选区改用 <code>color-mix(in srgb, var(--accent) 26%, transparent)</code>，文字保持原色；chip 底色改为透明 wash，选区自然透过；选中的 chip 反白为实心 accent + <code>--accent-fg</code>，保证小字号对比度。</p>
+    </div>
+    <div class="note" data-note="v2">
+      <h3>方案 B · 强调选区</h3>
+      <p>选区提升到 36–42% accent；文字仍保持原色避免双层渲染；选中的 chip 反白为实心 accent + <code>--accent-fg</code>，强调“整枚技能被选中”。</p>
+    </div>
+  </div>
+
+  <div class="pfoot">
+    <div class="pkeys">
+      <span>自动全选示例文本；也可直接在输入框或正文中拖选</span>
+      <span>切换方案 / 主题后重新选中示例文本</span>
+      <span>浅色：porcelain-azure · 深色：Aurora Flux</span>
+    </div>
+    <span>实现将落到 <b>tokens.css</b> + <b>design/selection.css</b> + <b>ChipMirror</b> 选中态</span>
+  </div>
+</main>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const box = document.getElementById('box');
+  const chip = document.getElementById('chip');
+  const chipEnd = '/code-audit'.length;
+
+  const syncChipSelection = () => {
+    const hit = box.selectionStart !== box.selectionEnd && box.selectionStart < chipEnd && box.selectionEnd > 0;
+    chip.toggleAttribute('data-selected', hit);
+  };
+
+  const selectSample = () => {
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(0, box.value.length);
+    syncChipSelection();
+  };
+
+  document.addEventListener('selectionchange', syncChipSelection);
+  box.addEventListener('select', syncChipSelection);
+  box.addEventListener('mouseup', syncChipSelection);
+  box.addEventListener('keyup', syncChipSelection);
+
+  const notes = [...document.querySelectorAll('.note')];
+  const highlightNote = (variant) => {
+    notes.forEach((n) => n.toggleAttribute('data-active', n.dataset.note === variant));
+  };
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('theme')) root.dataset.theme = params.get('theme');
+  if (params.get('variant')) root.dataset.variant = params.get('variant');
+  document.querySelectorAll('[data-group]').forEach((b) => {
+    const value = b.dataset.group === 'theme' ? root.dataset.theme : root.dataset.variant;
+    b.setAttribute('aria-pressed', String(b.dataset.value === value));
+  });
+
+  document.querySelectorAll('[data-group]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const group = btn.dataset.group;
+      const value = btn.dataset.value;
+      document.querySelectorAll(`[data-group="${group}"]`).forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      if (group === 'theme') root.dataset.theme = value;
+      if (group === 'variant') { root.dataset.variant = value; highlightNote(value); }
+      requestAnimationFrame(selectSample);
+    });
+  });
+
+  document.getElementById('reselect').addEventListener('click', selectSample);
+
+  highlightNote(root.dataset.variant);
+  window.addEventListener('load', () => setTimeout(selectSample, 60));
+  setTimeout(selectSample, 120);
+})();
+</script>
+</body>
+</html>

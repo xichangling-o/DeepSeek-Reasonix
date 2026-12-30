@@ -53,6 +53,7 @@ and at every contrast step, so nothing paints differently until a pack sets one.
 | `labelAgent` | `--label-agent` | `--deleg` | An agent's name: `.who` labels and sub-agent chips |
 | derived | `--brand-wash` | `--accent-wash` | Tint behind `brand`; a pack that sets `brand` derives it at 12% over its ground, as `--accent-wash` follows `accent` |
 | derived | `--label-agent-wash` | `--deleg-wash` | Tint behind `labelAgent`, derived the same way |
+| derived | `--selection-bg` | `color-mix(in srgb, var(--accent) 26%, transparent)` | Text selection background (30% in dark). `::selection` moves only the background — text keeps its own ink, and the composer's transparent textarea glyphs stay invisible over the mirror |
 
 - A decorative role reads the accent, not a status hue: a running agent is cyan,
   and a cyan link would read as running. `--label-agent` is the exception,

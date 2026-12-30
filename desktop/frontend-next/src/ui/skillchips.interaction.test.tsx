@@ -120,4 +120,29 @@ describe("skill chips in the composer", () => {
     }));
   });
 
+  it("marks a skill chip selected while the text selection covers it", async () => {
+    const { box, typeIn, container } = draw();
+    typeIn("/in");
+    await screen.findByRole("option", { name: /init/ });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(chipsOn(container)).toEqual(["/init"]));
+    const chip = container.querySelector(".chipmirror .skillchip")!;
+    expect(chip.hasAttribute("data-selected")).toBe(false);
+
+    const selectRange = (from: number, to: number) => {
+      box.setSelectionRange(from, to);
+      document.dispatchEvent(new Event("selectionchange"));
+    };
+    selectRange(0, 5);
+    await waitFor(() => expect(chip.hasAttribute("data-selected")).toBe(true));
+
+    selectRange(5, box.value.length);
+    await waitFor(() => expect(chip.hasAttribute("data-selected")).toBe(false));
+
+    selectRange(0, 2);
+    await waitFor(() => expect(chip.hasAttribute("data-selected")).toBe(true));
+
+    selectRange(0, 0);
+    await waitFor(() => expect(chip.hasAttribute("data-selected")).toBe(false));
+  });
 });

@@ -1,0 +1,8 @@
+::selection { background: var(--selection-bg); }
+
+.compose .fmain > textarea[data-chips]::selection { color: transparent; }
+
+.chipmirror .skillchip { background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.chipmirror .skillchip[data-kind="subagent"] { background: color-mix(in srgb, var(--label-agent) 10%, transparent); }
+.chipmirror .skillchip[data-selected] { color: var(--accent-fg); background: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 78%, black); }
+.chipmirror .skillchip[data-selected][data-kind="subagent"] { color: var(--accent-fg); background: var(--label-agent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--label-agent) 78%, black); }

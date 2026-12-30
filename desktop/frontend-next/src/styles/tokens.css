@@ -65,6 +65,7 @@
 
     --face-sunk: #ECEBE5; --face-code: #F4F3EF;
     --accent: #1B5CF0; --accent-fg: #FFFFFF; --accent-wash: #E6EEFD;
+    --selection-bg: color-mix(in srgb, var(--accent) 26%, transparent);
     --net: #0090B8; --net-wash: #E0F3F9;
     --deleg: #6941DC; --deleg-wash: #EFEAFC;
     --ok: #0E9F5B; --err: #C93A3F; --err-fg: #FFF;
@@ -148,6 +149,7 @@
     --control-edge: var(--border);
     --shadow-raised: 0 1px 1px rgb(0 0 0 / .3), 0 10px 26px -20px rgb(0 0 0 / .6);
     --accent: #4D9FFF; --accent-fg: #04101E; --accent-wash: rgb(77 159 255 / .12);
+    --selection-bg: color-mix(in srgb, var(--accent) 30%, transparent);
     --net: #4D9FFF; --net-wash: rgb(77 159 255 / .12);
     --deleg: oklch(74.4% .1251 295.9); --deleg-wash: oklch(26% .03 295.9);
     --ok: oklch(74.3% .1303 156.3); --err: oklch(69% .1467 26.1); --err-fg: #1A0604;
@@ -174,6 +176,7 @@
     --control-edge: var(--border);
     --shadow-raised: 0 1px 1px rgb(0 0 0 / .3), 0 10px 26px -20px rgb(0 0 0 / .6);
     --accent: #4D9FFF; --accent-fg: #04101E; --accent-wash: rgb(77 159 255 / .12);
+    --selection-bg: color-mix(in srgb, var(--accent) 30%, transparent);
     --net: #4D9FFF; --net-wash: rgb(77 159 255 / .12);
     --deleg: oklch(74.4% .1251 295.9); --deleg-wash: oklch(26% .03 295.9);
     --ok: oklch(74.3% .1303 156.3); --err: oklch(69% .1467 26.1); --err-fg: #1A0604;
@@ -197,6 +200,7 @@
     --control-edge: #68707B;
     --shadow-raised: 0 1px 1px rgb(20 26 38 / .05), 0 10px 26px -20px rgb(20 26 38 / .3);
     --accent: #1B5CF0; --accent-fg: #FFFFFF; --accent-wash: #E6EEFD;
+    --selection-bg: color-mix(in srgb, var(--accent) 26%, transparent);
     --net: #0090B8; --net-wash: #E0F3F9;
     --deleg: #6941DC; --deleg-wash: #EFEAFC;
     --ok: #0E9F5B; --err: #C93A3F; --err-fg: #FFF;
