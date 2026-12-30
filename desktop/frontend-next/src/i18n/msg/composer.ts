@@ -139,6 +139,7 @@ export const COMPOSER: Messages = {
   "composer.n_more_not_listed_search": { zh: "另有 {n} 个未列出，可通过搜索找到", en: "{n} more not listed — search to reach them" },
   "composer.n_more_waiting_for_your": { zh: "还有 {n} 条等你决定", en: "{n} more waiting for your decision" },
   "composer.n_not_verified": { zh: "{n} 个未验证", en: "{n} not verified" },
+  "composer.no_matching_commands_and_skills": { zh: "没有匹配的命令或技能", en: "No matching commands or skills" },
   "composer.n_tokens_in_all": { zh: "共 {n} tokens", en: "{n} tokens in all" },
   "composer.n_unavailable": { zh: "{n} 个不可用", en: "{n} unavailable" },
   "composer.n_undetermined": { zh: "{n} 个无法确定", en: "{n} undetermined" },

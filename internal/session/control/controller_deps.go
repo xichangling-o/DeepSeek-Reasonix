@@ -159,6 +159,10 @@ type controllerDeps struct {
 	// session grants, the just-approved-plan window) behind its own locks, off
 	// c.mu. The Controller keeps the I/O orchestration. See approval.go.
 	approval approvalManager
+	// liveCmds remembers a live composition's command directory walk briefly.
+	liveCmds liveCommandCache
+	// argFlights shares one argument-catalogue load across concurrent callers.
+	argFlights argDataFlights
 }
 
 // newControllerDeps binds everything assembly settled on, once.

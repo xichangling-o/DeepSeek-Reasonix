@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import type { AgentPort, Completion, CompletionItem } from "../port/port";
 import { chipKind } from "./skillchips";
+import { inSlashWord, mightComplete, slashWord, type SlashWord } from "./slashword";
 
 const EMPTY: Completion = { kind: "", from: 0, to: 0, items: [] };
 
@@ -42,33 +43,6 @@ const HINT: Record<string, string> = {
   "slash-arg": "chat.selects_tab_or_enter_completes",
 };
 
-// Asking the kernel costs one local round trip, so the gate is only about not
-// asking at all while ordinary prose is being typed. It is deliberately looser
-// than the real grammar — '@' mid-word and '/' mid-line are both rejected on
-// the other side — because a false yes costs a request and a false no costs a
-// menu that never opens.
-function mightComplete(text: string): boolean {
-  return text.startsWith("/") || text.includes("@") || text.includes("#");
-}
-
-// A "/" opening a word past the start of the line can only become a chip. The
-// kernel reads a slash at the start alone, so the word is asked about as if it
-// opened the line, and only what a sentence can hold comes back.
-function midSlash(text: string, caret: number): { from: number; to: number; token: string } | null {
-  const from = text.slice(0, caret).search(/\/\S*$/);
-  if (from <= 0 || !/\s/.test(text[from - 1])) return null;
-  const rest = text.slice(from).search(/\s/);
-  return { from, to: rest < 0 ? text.length : from + rest, token: text.slice(from, caret) };
-}
-
-// Whether the caret rests in a word that opens with "/" at the line start or
-// after a space: the one place a person is waiting for the command list. Prose
-// typed after a finished command still asks (an argument may complete) but is
-// not waiting, so it never announces loading.
-function inSlashWord(text: string, caret: number): boolean {
-  return /(^|\s)\/\S*$/.test(text.slice(0, caret));
-}
-
 // The chips a menu pick can become, and whether the caret rests on one: a chip
 // is finished, so the letters it is spelled with are not a word to complete.
 interface ChipHost {
@@ -76,7 +50,7 @@ interface ChipHost {
   touches: (caret: number) => boolean;
 }
 
-function ask(port: AgentPort, text: string, caret: number, mid: ReturnType<typeof midSlash>, signal: AbortSignal): Promise<Completion> {
+function ask(port: AgentPort, text: string, caret: number, mid: SlashWord | null, signal: AbortSignal): Promise<Completion> {
   if (!mid) return port.complete(text, caret, signal).then(withTyped);
   return port.complete(mid.token, mid.token.length, signal).then((r) => ({
     kind: "slash",
@@ -95,6 +69,9 @@ interface State {
   completion: Completion;
   active: number;
   open: boolean;
+  // A slash word answered with no candidate: the composer says so instead of
+  // flashing the loading line and leaving nothing behind.
+  empty: boolean;
   // The line already spells the highlighted command in full.
   typedChosen: boolean;
   loading: boolean;
@@ -139,8 +116,8 @@ export function useCompletion(
   useEffect(() => {
     const id = ++asked.current;
     const onChip = chips?.touches(caret) ?? false;
-    const mid = onChip ? null : midSlash(text, caret);
-    if (onChip || (!mid && !mightComplete(text))) {
+    const mid = onChip ? null : slashWord(text, caret);
+    if (onChip || (!mid && !mightComplete(text, caret))) {
       setCompletion(EMPTY);
       setLoading(false);
       return;
@@ -160,7 +137,9 @@ export function useCompletion(
       .then((r) => {
         if (id === asked.current) {
           window.clearTimeout(timer);
-          setCompletion(r.items?.length ? r : EMPTY);
+          if (r.items?.length) setCompletion(r);
+          else if (inSlashWord(text, caret) && !r.typed) setCompletion({ ...r, kind: "slash", items: [], query: r.query ?? "" });
+          else setCompletion(EMPTY);
           setLoading(false);
         }
       })
@@ -179,6 +158,7 @@ export function useCompletion(
 
   const items = completion.items;
   const open = dismissed !== completion && items.length > 0;
+  const empty = dismissed !== completion && completion.kind === "slash" && items.length === 0 && !loading;
   const at = Math.min(active, items.length - 1);
 
   const accept = useCallback(
@@ -203,15 +183,20 @@ export function useCompletion(
       const placed = chips?.place(text, completion, pick);
       if (placed) return apply(placed.text, placed.caret);
       const finishRef = completion.kind === "ref" && !(mode === "descend" && pick.descend);
-      const suffix = text.slice(completion.to);
+      let suffix = text.slice(completion.to);
+      let insert = pick.insert;
+      if (completion.kind === "slash" || completion.kind === "slash-arg") {
+        if (insert.endsWith(" ") && suffix.startsWith(" ")) suffix = suffix.slice(1);
+        else if (insert && suffix && !/\s$/.test(insert) && !/^\s/.test(suffix)) insert += " ";
+      }
       const separator = finishRef && !/^\s/.test(suffix) ? " " : "";
-      const next = text.slice(0, completion.from) + pick.insert + separator + suffix;
+      const next = text.slice(0, completion.from) + insert + separator + suffix;
       if (completion.kind === "ref") {
         asked.current++;
         setCompletion(EMPTY);
         setLoading(false);
       }
-      apply(next, completion.from + pick.insert.length + (finishRef ? 1 : 0));
+      apply(next, completion.from + insert.length + (finishRef ? 1 : 0));
     },
     [items, active, text, completion, apply, chips, onSession, onFilePick],
   );
@@ -224,6 +209,7 @@ export function useCompletion(
     completion,
     active: at,
     open,
+    empty,
     typedChosen,
     loading,
     kb,

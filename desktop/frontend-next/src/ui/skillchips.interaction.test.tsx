@@ -98,4 +98,26 @@ describe("skill chips in the composer", () => {
     await waitFor(() => expect(box.value).toBe("/init  "));
     expect(chipsOn(container)).toEqual(["/init"]);
   });
+
+  it("offers skills right after prose typed first without a space", async () => {
+    const onSubmit = vi.fn(async (_text: string, _chips?: ChipCall) => true);
+    const { box, typeIn, container } = draw(onSubmit);
+    typeIn("你才测/");
+    expect(await screen.findByRole("option", { name: /init/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /commit/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /compact/ })).toBeNull();
+    typeIn("你才测/in");
+    await screen.findByRole("option", { name: /init/ });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(chipsOn(container)).toEqual(["/init"]));
+    expect(box.value).toBe("你才测/init  ");
+
+    typeIn("你才测/init 再说");
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith("你才测/init 再说", {
+      submit: "你才测 再说",
+      invocations: [{ name: "init", kind: "skill", offset: 3 }],
+    }));
+  });
+
 });

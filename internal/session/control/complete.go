@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"reasonix/internal/base/fileref"
 	"reasonix/internal/base/gitignore"
@@ -67,19 +69,45 @@ type CompletionData struct {
 	Sessions []SessionOption
 }
 
-// CompletionNeedsArgData says whether completing line reads anything beyond the
-// command catalogue: an @-reference under the cursor, or the arguments after a
-// command name. It follows the branches of Complete.
-func CompletionNeedsArgData(line string, cursor int) bool {
+// completionNeeds names the parts of CompletionData one line's completion reads.
+// It follows the branches of Complete, so a command name or reference never pays
+// for an argument catalogue it does not render.
+type completionNeeds struct {
+	names    bool
+	ref      bool
+	args     bool
+	sessions bool
+}
+
+// completionNeedsFor mirrors the branches of Complete for CompletionDataFor.
+func completionNeedsFor(line string, cursor int) completionNeeds {
 	if _, _, _, ok := ActiveRefToken(line, cursor); ok {
-		return true
+		return completionNeeds{ref: true}
 	}
-	return strings.HasPrefix(line, "/") && strings.ContainsAny(line, " \t\n")
+	if _, _, _, ok := ActiveSessionToken(line, cursor); ok {
+		return completionNeeds{sessions: true}
+	}
+	if !strings.HasPrefix(line, "/") {
+		return completionNeeds{}
+	}
+	end := strings.IndexAny(line, " \t\n")
+	if end < 0 {
+		return completionNeeds{names: true}
+	}
+	word := line[:end]
+	if end == 1 || !isASCIISlashWord(word[1:]) {
+		return completionNeeds{names: true}
+	}
+	if slashCommandTakesArgs(word) {
+		return completionNeeds{args: true}
+	}
+	return completionNeeds{}
 }
 
 // Complete is the single source of the composer's completion grammar: which
 // token the cursor is in, what may replace it, and what span to replace. Every
-// frontend calls this rather than parsing the line itself.
+// frontend calls this rather than parsing the line itself. A slash before prose
+// offers the catalogue and replaces only the slash stem, keeping the prose.
 func Complete(line string, cursor int, d CompletionData) Completion {
 	// An @-reference under the cursor wins — it can appear mid-line, even inside
 	// a slash command's arguments ("/review @file").
@@ -105,7 +133,13 @@ func Complete(line string, cursor int, d CompletionData) Completion {
 		if items := dropTyped(matches, line); len(items) > 0 || typed != nil {
 			return Completion{Kind: CompleteSlash, To: len(line), Query: line, Items: items, Typed: typed}
 		}
+		if c, ok := proseSlashCompletion(line, d.Names); ok {
+			return c
+		}
 		return noCompletion()
+	}
+	if c, ok := proseSlashCompletion(line, d.Names); ok {
+		return c
 	}
 	if items, from := SlashArgItems(line, d.ArgData); len(items) > 0 {
 		to := RefTokenEnd(line, from)
@@ -113,6 +147,57 @@ func Complete(line string, cursor int, d CompletionData) Completion {
 	}
 	return noCompletion()
 }
+
+// proseSlashCompletion handles a leading slash that opens prose instead of a
+// command word: a bare "/" before whitespace, or an ASCII stem glued to text
+// typed after it. Only the stem is replaced, so the typed prose survives a pick.
+func proseSlashCompletion(line string, names []SlashItem) (Completion, bool) {
+	if names == nil {
+		names = []SlashItem{}
+	}
+	end := 1
+	for end < len(line) {
+		r, size := utf8.DecodeRuneInString(line[end:])
+		if r > unicode.MaxASCII || !slashWordRune(r) {
+			break
+		}
+		end += size
+	}
+	if end == len(line) || line[end] == '/' {
+		return Completion{}, false
+	}
+	if !isSlashSpace(line[end]) {
+		stem := line[:end]
+		items := FuzzySlashNames(names, stem)
+		if len(items) == 0 {
+			items = names
+		}
+		return Completion{Kind: CompleteSlash, To: end, Query: stem, Items: items}, true
+	}
+	if end > 1 {
+		return Completion{}, false
+	}
+	return Completion{Kind: CompleteSlash, To: end, Query: line[:end], Items: names}, true
+}
+
+func slashWordRune(r rune) bool {
+	return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' ||
+		r == '-' || r == '_' || r == '.' || r == ':'
+}
+
+func isASCIISlashWord(w string) bool {
+	if w == "" {
+		return false
+	}
+	for _, r := range w {
+		if r > unicode.MaxASCII || !slashWordRune(r) {
+			return false
+		}
+	}
+	return true
+}
+
+func isSlashSpace(b byte) bool { return b == ' ' || b == '\t' || b == '\n' }
 
 // dropTyped removes the row that would replace the token with itself. It is the
 // line reading itself back, not a suggestion — and left in, a finished @path

@@ -75,7 +75,10 @@ func SlashArgItems(line string, d ArgData) ([]SlashItem, int) {
 	}
 	from := strings.LastIndexAny(line, " \t") + 1
 	cur := line[from:]
-	prior := strings.Fields(line[:from]) // committed tokens, including the command word
+	prior := slashArgPrior(line) // committed tokens, including the command word
+	if !slashCommandTakesArgs(line[:cmdEnd]) {
+		return nil, from
+	}
 	var raw []SlashItem
 	switch line[:cmdEnd] {
 	case "/agent":
@@ -114,6 +117,21 @@ func SlashArgItems(line string, d ArgData) ([]SlashItem, int) {
 		return nil, from
 	}
 	return filterSlash(raw, line, from, cur), from
+}
+
+func slashArgPrior(line string) []string {
+	from := strings.LastIndexAny(line, " \t") + 1
+	return strings.Fields(line[:from])
+}
+
+func slashCommandTakesArgs(cmd string) bool {
+	switch cmd {
+	case "/agent", "/mcp", "/model", "/provider", "/skill", "/skills", "/plugin", "/plugins",
+		"/hooks", "/effort", "/goal", "/reasoning-language", "/theme", "/language",
+		"/currency", "/ask-timeout", "/memory", "/feedback":
+		return true
+	}
+	return false
 }
 
 func memoryArgItems(prior []string, d ArgData) []SlashItem {

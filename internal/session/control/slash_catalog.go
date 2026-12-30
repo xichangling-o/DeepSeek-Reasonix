@@ -2,6 +2,8 @@ package control
 
 import (
 	"strings"
+	"sync"
+	"time"
 
 	"reasonix/internal/base/i18n"
 	"reasonix/internal/base/textutil"
@@ -62,16 +64,169 @@ func (c *Controller) CompletionData(lang string) CompletionData {
 	return c.completionData(lang, true)
 }
 
-// CompletionDataFor assembles only what completing this line reads. Naming a
-// command needs the catalogue and nothing else; the arguments of a command and
-// an @-reference need models, servers, memory and installed packages, each of
-// which is a disk read that every keystroke would otherwise repeat.
+// CompletionDataFor assembles only what completing this line reads: names read
+// the catalogue, a reference reads workspace and MCP hosts, and a command's
+// arguments read only the fields its menu renders.
 func (c *Controller) CompletionDataFor(lang, line string, cursor int) CompletionData {
-	d := c.completionData(lang, CompletionNeedsArgData(line, cursor))
-	if _, _, _, ok := ActiveSessionToken(line, cursor); ok {
+	need := completionNeedsFor(line, cursor)
+	d := CompletionData{WorkspaceRoot: c.WorkspaceRoot()}
+	if need.names {
+		m := i18n.M
+		if lang != "" {
+			m = i18n.Catalog(lang)
+		}
+		d.Names = c.completionNames(c.Commands(), c.SlashSkills(), m)
+	}
+	if need.ref {
+		if h := c.Host(); h != nil {
+			d.ServerNames = h.ServerNames()
+			d.Resources = h.Resources()
+		}
+	}
+	if need.args {
+		d.ArgData = c.completionArgDataFor(line)
+	}
+	if need.sessions {
 		d.Sessions = c.sessionOptions()
 	}
 	return d
+}
+
+// completionArgDataFor builds only the ArgData the line's command menu reads.
+func (c *Controller) completionArgDataFor(line string) ArgData {
+	cmd := line
+	if i := strings.IndexAny(line, " \t\n"); i >= 0 {
+		cmd = line[:i]
+	}
+	prior := slashArgPrior(line)
+	key := cmd
+	if len(prior) > 1 {
+		key = cmd + "\x00" + strings.Join(prior[1:], "\x00")
+	}
+	cacheable := len(prior) == 1 && (cmd == "/model" || cmd == "/provider")
+	if !cacheable && cmd == "/mcp" && len(prior) == 2 && prior[1] == "connect" {
+		cacheable = true
+	}
+	c.argFlights.mu.Lock()
+	if cacheable {
+		if e, ok := c.argFlights.recent[key]; ok && c.argFlights.clock().Sub(e.at) < argDataCacheTTL {
+			data := e.data
+			c.argFlights.mu.Unlock()
+			return data
+		}
+	}
+	if f := c.argFlights.inflight[key]; f != nil {
+		c.argFlights.mu.Unlock()
+		<-f.done
+		return f.data
+	}
+	f := &argDataFlight{done: make(chan struct{})}
+	if c.argFlights.inflight == nil {
+		c.argFlights.inflight = map[string]*argDataFlight{}
+	}
+	c.argFlights.inflight[key] = f
+	c.argFlights.mu.Unlock()
+
+	data := c.buildArgDataFor(cmd, prior)
+
+	c.argFlights.mu.Lock()
+	delete(c.argFlights.inflight, key)
+	if cacheable {
+		if c.argFlights.recent == nil {
+			c.argFlights.recent = map[string]argDataEntry{}
+		}
+		c.argFlights.recent[key] = argDataEntry{at: c.argFlights.clock(), data: data}
+	}
+	f.data = data
+	close(f.done)
+	c.argFlights.mu.Unlock()
+	return data
+}
+
+func (c *Controller) buildArgDataFor(cmd string, prior []string) ArgData {
+	var d ArgData
+	switch cmd {
+	case "/agent":
+		d.Compositions = c.compositionArgItems()
+	case "/mcp":
+		if len(prior) == 2 && prior[1] == "connect" {
+			rootCfg, err := config.LoadForRootReadOnly(c.workspaceRoot)
+			if err != nil {
+				rootCfg = nil
+			}
+			d.DisconnectedMCP = c.disconnectedMCPNamesOf(rootCfg)
+		}
+	case "/model":
+		if len(prior) == 1 {
+			d.ModelRefs = configuredModelRefs(loadUserConfig())
+			d.CurrentModel = c.ModelRef()
+		}
+	case "/provider":
+		if len(prior) == 1 {
+			d.ProviderNames = configuredProviderNames(loadUserConfig())
+			d.CurrentModel = c.ModelRef()
+			d.CurrentProvider, _, _ = strings.Cut(d.CurrentModel, "/")
+		}
+	case "/skill", "/skills":
+		if len(prior) == 2 {
+			switch prior[1] {
+			case "disable":
+				d.Skills = c.SlashSkills()
+			case "enable":
+				d.DisabledSkills = c.DisabledSkills()
+			}
+		}
+	case "/plugin", "/plugins":
+		if len(prior) == 2 && (prior[1] == "show" || prior[1] == "cat") {
+			d.PluginNames = installedPluginNames()
+		}
+	case "/effort":
+		if len(prior) <= 1 {
+			d.CurrentModel = c.ModelRef()
+		}
+	case "/memory":
+		if len(prior) == 2 {
+			switch prior[1] {
+			case "revisions", "restore", "recover":
+				d.MemoryRefs, d.MemoryArchives = MemoryCompletionData(c.Memory())
+			}
+		}
+	}
+	return d
+}
+
+const argDataCacheTTL = 2 * time.Second
+
+type argDataFlights struct {
+	mu       sync.Mutex
+	now      func() time.Time
+	inflight map[string]*argDataFlight
+	recent   map[string]argDataEntry
+}
+
+type argDataFlight struct {
+	done chan struct{}
+	data ArgData
+}
+
+type argDataEntry struct {
+	at   time.Time
+	data ArgData
+}
+
+func (c *argDataFlights) clock() time.Time {
+	if c.now != nil {
+		return c.now()
+	}
+	return time.Now()
+}
+
+func loadUserConfig() *config.Config {
+	cfg, err := config.Load()
+	if err != nil {
+		return nil
+	}
+	return cfg
 }
 
 func (c *Controller) completionData(lang string, withArgs bool) CompletionData {

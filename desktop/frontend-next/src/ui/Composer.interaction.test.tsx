@@ -1022,3 +1022,54 @@ describe("a command typed in full beside longer commands that share its name", (
     expect(screen.queryAllByRole("option")).toHaveLength(0);
   });
 });
+
+describe("slash menu over typed prose", () => {
+  it("inserts a picked skill before the text typed first and keeps the text", async () => {
+    const port = new MockPort();
+    vi.spyOn(port, "complete").mockResolvedValue({
+      kind: "slash", from: 0, to: 1, query: "/",
+      items: [{ label: "/init", insert: "/init ", kind: "skill" }],
+    });
+    const { box, container } = draw({ port });
+    fireEvent.change(box, { target: { value: "/ 你才测", selectionStart: 5 } });
+    await screen.findByRole("option", { name: /init/ });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(box.value).toBe("/init 你才测"));
+    expect(container.querySelector(".chipmirror .skillchip")?.textContent).toBe("/init");
+  });
+
+  it("replaces only the leading slash when a command is picked before prose", async () => {
+    const port = new MockPort();
+    vi.spyOn(port, "complete").mockResolvedValue({
+      kind: "slash", from: 0, to: 1, query: "/",
+      items: [{ label: "/compact", insert: "/compact ", kind: "builtin" }],
+    });
+    const { box } = draw({ port });
+    fireEvent.change(box, { target: { value: "/你才测", selectionStart: 4 } });
+    await screen.findByRole("option", { name: /compact/ });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(box.value).toBe("/compact 你才测"));
+  });
+
+  it("says no commands matched instead of vanishing after loading", async () => {
+    const port = new MockPort();
+    vi.spyOn(port, "complete").mockResolvedValue({ kind: "", from: 0, to: 0, items: [] });
+    const { box } = draw({ port });
+    fireEvent.change(box, { target: { value: "/zzz", selectionStart: 4 } });
+    expect(await screen.findByText("没有匹配的命令或技能")).toBeTruthy();
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(screen.queryByText("没有匹配的命令或技能")).toBeNull();
+  });
+
+  it("keeps the no-match notice out of the way when the command is typed in full", async () => {
+    const port = new MockPort();
+    vi.spyOn(port, "complete").mockResolvedValue({
+      kind: "slash", from: 0, to: 7, query: "/reload", items: [],
+      typed: { label: "/reload", insert: "/reload", kind: "command" },
+    });
+    const { box } = draw({ port });
+    fireEvent.change(box, { target: { value: "/reload", selectionStart: 7 } });
+    await act(async () => {});
+    expect(screen.queryByText("没有匹配的命令或技能")).toBeNull();
+  });
+});

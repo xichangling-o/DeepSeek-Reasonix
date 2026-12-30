@@ -471,8 +471,11 @@ export function Composer({ port, status, running, queued = false, quote, restore
         />
       )}
       <div role="status" aria-live="polite" aria-label={t("common.completions")}>
-        {menu.loading && !menu.open && <div className="menu slashmenu">
+        {menu.loading && !menu.open && !menu.empty && <div className="menu slashmenu">
           <div className="mnone">{t("composer.loading_commands_and_skills")}</div>
+        </div>}
+        {menu.empty && <div className="menu slashmenu">
+          <div className="mnone">{t("composer.no_matching_commands_and_skills")}</div>
         </div>}
       </div>
       {/* What letting go will do, said before it happens. A drop that only
@@ -658,7 +661,7 @@ export function Composer({ port, status, running, queued = false, quote, restore
             }
             // Esc closes the menu and stops there: reaching the app would cancel
             // the running turn, which is not what dismissing a menu means.
-            if ((menu.open || menu.loading) && e.key === "Escape") {
+            if ((menu.open || menu.empty || menu.loading) && e.key === "Escape") {
               e.preventDefault();
               e.stopPropagation();
               menu.dismiss();

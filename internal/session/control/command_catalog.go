@@ -12,9 +12,7 @@ import (
 // Commands returns the loaded custom slash commands.
 func (c *Controller) Commands() []command.Command {
 	if summary := c.CompositionSummary(); summary != nil && summary.ResourceMode == "live" {
-		b := c.CompositionBinding()
-		cmds, _ := command.LoadRoots(config.RootsForHome(c.PresetStore().Home).CommandRootsForRoot(c.workspaceRoot)...)
-		return compositionCommands(cmds, b.Resolved)
+		return c.liveCommands()
 	}
 	if p := c.commands.Load(); p != nil {
 		return *p

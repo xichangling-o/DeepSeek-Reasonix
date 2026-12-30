@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"reasonix/internal/base/testenv"
 	"reasonix/internal/contract/config"
@@ -41,7 +42,7 @@ func completionController(t *testing.T) *Controller {
 // leaves out what the line's branch of Complete never reads.
 func TestCompletionDataForAnswersLikeTheFullData(t *testing.T) {
 	c := completionController(t)
-	for _, line := range []string{"/", "/sk", "/sk-1", "/skills ", "/skills sk-", "/model ", "/memory ", "/compact", "hello", "hello @", "/review @READ", "@READ"} {
+	for _, line := range []string{"/", "/sk", "/sk-1", "/skills ", "/skills sk-", "/skills disable ", "/skills enable ", "/skills disable x", "/model ", "/model x", "/model x ", "/provider ", "/provider x ", "/memory ", "/memory revisions ", "/memory recover ", "/plugin ", "/plugin show ", "/plugin show x", "/mcp ", "/mcp connect ", "/mcp other ", "/agent ", "/effort ", "/effort high ", "/hooks ", "/goal ", "/theme ", "/compact", "hello", "hello @", "/review @READ", "@READ", "/你才测", "/ 你才测", "/sk你才测", "/sk 你才测", "/unknown x", "/你 才测"} {
 		cursor := len(line)
 		want := Complete(line, cursor, func() CompletionData { d := c.CompletionData(""); d.Scoped = true; return d }())
 		got := Complete(line, cursor, func() CompletionData { d := c.CompletionDataFor("", line, cursor); d.Scoped = true; return d }())
@@ -57,7 +58,7 @@ func TestNamingACommandReadsNoPackageOrConfig(t *testing.T) {
 	prev := config.SetInstalledPackages(func(string) []config.InstalledPackage { parses.Add(1); return nil })
 	defer config.SetInstalledPackages(prev)
 
-	for _, line := range []string{"/", "/sk", "/sk-1"} {
+	for _, line := range []string{"/", "/sk", "/sk-1", "/你才测", "/ 你才测", "/sk你才测", "看一下 @sk", "/skills ", "/skills disable", "/skills disable ", "/model x ", "/provider x ", "/mcp ", "/plugin ", "/hooks ", "/goal ", "/effort high ", "/memory "} {
 		parses.Store(0)
 		_ = c.CompletionDataFor("", line, len(line))
 		if got := parses.Load(); got != 0 {
@@ -68,5 +69,29 @@ func TestNamingACommandReadsNoPackageOrConfig(t *testing.T) {
 	_ = c.CompletionDataFor("", "/model ", len("/model "))
 	if got := parses.Load(); got == 0 || got > 3 {
 		t.Errorf("completing a command's arguments parsed the installed packages %d times, want between 1 and 3 (user config, workspace config, skill switches)", got)
+	}
+}
+
+func TestArgumentCatalogCachesConfigBackedData(t *testing.T) {
+	c := completionController(t)
+	var parses atomic.Int64
+	prev := config.SetInstalledPackages(func(string) []config.InstalledPackage { parses.Add(1); return nil })
+	defer config.SetInstalledPackages(prev)
+	now := time.Unix(1000, 0)
+	c.argFlights.now = func() time.Time { return now }
+
+	_ = c.CompletionDataFor("", "/model ", len("/model "))
+	if parses.Load() == 0 {
+		t.Fatal("first /model completion parsed no packages; the test seam missed")
+	}
+	parses.Store(0)
+	_ = c.CompletionDataFor("", "/model deep", len("/model deep"))
+	if got := parses.Load(); got != 0 {
+		t.Fatalf("cached /model completion parsed the installed packages %d times, want 0", got)
+	}
+	now = now.Add(argDataCacheTTL)
+	_ = c.CompletionDataFor("", "/model deep", len("/model deep"))
+	if parses.Load() == 0 {
+		t.Fatal("expired /model completion did not reload the config")
 	}
 }

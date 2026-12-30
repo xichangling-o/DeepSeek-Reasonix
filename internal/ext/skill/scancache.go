@@ -24,10 +24,16 @@ type scanEntry struct {
 // completions reads each skill file once. The store's own writers drop it;
 // edits made outside the process show up when the window closes.
 type scanCache struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	entries map[scanKey]scanEntry
-	gen     uint64
+	mu       sync.Mutex
+	now      func() time.Time
+	entries  map[scanKey]scanEntry
+	inflight map[scanKey]*scanFlight
+	gen      uint64
+}
+
+type scanFlight struct {
+	done   chan struct{}
+	skills []Skill
 }
 
 func (c *scanCache) clock() time.Time {
@@ -37,48 +43,54 @@ func (c *scanCache) clock() time.Time {
 	return time.Now()
 }
 
-func (c *scanCache) get(k scanKey) ([]Skill, bool) {
+// load returns the cached scan or shares one pass across concurrent callers.
+func (c *scanCache) load(k scanKey, scan func() []Skill) []Skill {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	e, ok := c.entries[k]
-	if !ok || c.clock().Sub(e.at) >= scanTTL {
-		return nil, false
+	if e, ok := c.entries[k]; ok && c.clock().Sub(e.at) < scanTTL {
+		out := slices.Clone(e.skills)
+		c.mu.Unlock()
+		return out
 	}
-	return slices.Clone(e.skills), true
-}
+	if f := c.inflight[k]; f != nil {
+		c.mu.Unlock()
+		<-f.done
+		return slices.Clone(f.skills)
+	}
+	f := &scanFlight{done: make(chan struct{})}
+	if c.inflight == nil {
+		c.inflight = map[scanKey]*scanFlight{}
+	}
+	c.inflight[k] = f
+	gen := c.gen
+	c.mu.Unlock()
 
-func (c *scanCache) generation() uint64 {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.gen
-}
+	out := scan()
+	f.skills = slices.Clone(out)
 
-func (c *scanCache) put(k scanKey, skills []Skill, gen uint64) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	if gen != c.gen {
-		return
+	if gen == c.gen {
+		if c.entries == nil {
+			c.entries = map[scanKey]scanEntry{}
+		}
+		c.entries[k] = scanEntry{at: c.clock(), skills: slices.Clone(out)}
 	}
-	if c.entries == nil {
-		c.entries = map[scanKey]scanEntry{}
+	if c.inflight[k] == f {
+		delete(c.inflight, k)
 	}
-	c.entries[k] = scanEntry{at: c.clock(), skills: slices.Clone(skills)}
+	close(f.done)
+	c.mu.Unlock()
+	return out
 }
 
 func (c *scanCache) drop() {
 	c.mu.Lock()
 	c.entries = nil
+	c.inflight = nil
 	c.gen++
 	c.mu.Unlock()
 }
 
 func (s *Store) discoverRootCached(r discoveryRoot) []Skill {
 	k := scanKey{dir: r.Dir, scope: r.Scope, flat: r.requireFlatMarker, agent: r.forceSubagent}
-	if out, ok := s.scans.get(k); ok {
-		return out
-	}
-	gen := s.scans.generation()
-	out := s.discoverRoot(r)
-	s.scans.put(k, out, gen)
-	return out
+	return s.scans.load(k, func() []Skill { return s.discoverRoot(r) })
 }
