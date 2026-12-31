@@ -98,6 +98,14 @@ export const TEAM: Messages = {
   "team.roles.error.profile_required": { zh: "请选择能力模板。", en: "Choose a capability template." },
   "team.roles.error.save_failed": { zh: "角色设置保存失败：{detail}", en: "Could not save role settings: {detail}" },
 
+  "team.roles.template_label": { zh: "模板", en: "Template" },
+  "team.roles.template_new": { zh: "新建模板", en: "New template" },
+  "team.roles.template_id_label": { zh: "新模板 ID", en: "New template id" },
+  "team.roles.template_desc_label": { zh: "模板描述（可选）", en: "Template description (optional)" },
+  "team.roles.template_create": { zh: "创建模板", en: "Create template" },
+  "team.roles.template_hint": { zh: "新模板从当前角色清单复制开始，保存后写入项目团队模板", en: "a new template starts as a copy of the current roster, saved into the project's team templates" },
+  "team.roles.error.template_exists": { zh: "模板 ID 已存在，请换一个。", en: "That template id already exists; pick another." },
+
   "team.role.explore.name": { zh: "探索", en: "Explore" },
   "team.role.explore.desc": { zh: "广域只读调研：搜索代码并返回归纳后的结论", en: "Wide-net read-only investigation that returns one distilled answer" },
   "team.role.review.name": { zh: "评审", en: "Review" },
@@ -118,6 +126,8 @@ export const TEAM: Messages = {
   "team.role.coder.desc": { zh: "在工作区实现改动并运行相关检查", en: "Implement the change in the workspace and run the relevant checks" },
   "team.role.refactor.name": { zh: "重构", en: "Refactor" },
   "team.role.refactor.desc": { zh: "行为不变的结构优化，前后保持测试通过", en: "Refactor without changing behavior, keeping tests green before and after" },
+  "team.role.summary.name": { zh: "最终交付", en: "Final delivery" },
+  "team.role.summary.desc": { zh: "合并各角色的结果，形成一份统一的最终报告", en: "Merges every role's results into one unified final report" },
 
   "team.profile.explore": { zh: "探索", en: "Explore" },
   "team.profile.review": { zh: "评审", en: "Review" },

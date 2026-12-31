@@ -12,6 +12,10 @@ import { usePageVisible } from "../shown";
 export function useTeamWorkbench(port: AgentPort, tab: string) {
   const [board, setBoard] = useState<TeamBoard | null>(null);
   const [catalog, setCatalog] = useState<TeamTemplatesResponse | null>(null);
+  // Which template the next run starts from. The settings dialog can switch
+  // this, and a newly saved template becomes the selection, so creating one
+  // and running it are one motion.
+  const [templateId, setTemplateId] = useState("default");
   const [enabled, setEnabled] = useState<string[] | null>(null);
   const [rolesOpen, setRolesOpen] = useState(false);
   const pageVisible = usePageVisible();
@@ -19,7 +23,15 @@ export function useTeamWorkbench(port: AgentPort, tab: string) {
   const refreshBoard = useCallback(() => {
     port.teamBoard().then(setBoard).catch(() => {});
   }, [port]);
-  const template = useMemo(() => findTemplate(catalog), [catalog]);
+  const template = useMemo(() => findTemplate(catalog, templateId), [catalog, templateId]);
+  // Which template the next run starts from. Switching also resets the enabled
+  // set to the newly selected roster: a stale list would name roles the
+  // selected template does not carry, and the run would refuse them.
+  const selectTemplate = useCallback((id: string) => {
+    setTemplateId(id);
+    const next = findTemplate(catalog, id);
+    setEnabled(next ? next.roles.filter((role) => !role.disabled).map((role) => role.id) : null);
+  }, [catalog]);
   const activeRoles = useMemo(() => enabled ?? enabledRoleIds(template), [enabled, template]);
   const active = !!board?.tasks?.some((task) => task.state === "queued" || task.state === "running");
 
@@ -49,6 +61,9 @@ export function useTeamWorkbench(port: AgentPort, tab: string) {
   const closeRoles = useCallback(() => setRolesOpen(false), []);
   const saveTemplate = useCallback(async (next: TeamTemplate) => {
     const saved = await port.saveTeamTemplate(next);
+    // What was just saved is what the next run uses: creating a template and
+    // selecting it are one motion, and the strip's count follows.
+    setTemplateId(saved.id);
     setCatalog((prev) => {
       if (!prev) return { templates: [saved], profiles: [] };
       const exists = prev.templates.some((item) => item.id === saved.id);
@@ -74,17 +89,17 @@ export function useTeamWorkbench(port: AgentPort, tab: string) {
     try {
       await port.startTeamRun({
         goal: text,
-        templateId: template?.id ?? "default",
+        templateId: template?.id ?? templateId,
         ...(roles ? { roles } : {}),
       });
       return { ok: true };
     } catch (e) {
       return { ok: false, error: teamError(e) };
     }
-  }, [port, template, activeRoles, teamError]);
+  }, [port, template, templateId, activeRoles, teamError]);
 
   return {
-    board, catalog, template, activeRoles, active, rolesOpen,
+    board, catalog, template, templateId, selectTemplate, activeRoles, active, rolesOpen,
     refreshBoard, openRoles, closeRoles, saveTemplate, teamError, startRun,
   };
 }

@@ -27,6 +27,10 @@ interface RoleForm {
 
 export interface TeamRoleSettingsDialogProps {
   template: TeamTemplate;
+  // The catalog the header's template picker offers; a new template saved here
+  // joins it through onSave. Absent (an older shell), the dialog edits the one
+  // template it was given.
+  templates?: TeamTemplate[];
   profiles: TeamProfile[];
   onSave: (template: TeamTemplate) => Promise<void> | void;
   onClose: () => void;
@@ -36,10 +40,14 @@ function cloneRoles(roles: TeamRole[]): TeamRole[] {
   return roles.map((role) => ({ ...role }));
 }
 
-export function TeamRoleSettingsDialog({ template, profiles, onSave, onClose }: TeamRoleSettingsDialogProps) {
+export function TeamRoleSettingsDialog({ template, templates = [], profiles, onSave, onClose }: TeamRoleSettingsDialogProps) {
   const sheet = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useModalFocus(sheet);
+  // Which template this dialog edits. Switching loads that roster into the
+  // draft; creating a template starts from the draft the reader just shaped.
+  const [tmplId, setTmplId] = useState(template.id);
+  const [tmplDesc, setTmplDesc] = useState(template.description ?? "");
   const [roles, setRoles] = useState<TeamRole[]>(() => cloneRoles(template.roles));
   const [enabled, setEnabled] = useState<Set<string>>(
     () => new Set(template.roles.filter((role) => !role.disabled).map((role) => role.id)),
@@ -47,8 +55,13 @@ export function TeamRoleSettingsDialog({ template, profiles, onSave, onClose }: 
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<RoleForm>({ mode: "new", id: "", name: "", profile: "explore", grant: "read", description: "" });
   const [formError, setFormError] = useState("");
+  const [newOpen, setNewOpen] = useState(false);
+  const [newDraft, setNewDraft] = useState({ id: "", description: "" });
+  const [newError, setNewError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+
+  const catalog = templates.length > 0 ? templates : [template];
 
   const profileOptions = useMemo<TeamProfile[]>(() => {
     const known: TeamProfile[] = profiles.length > 0 ? profiles : PROFILE_IDS.map((id) => ({ id }));
@@ -101,6 +114,53 @@ export function TeamRoleSettingsDialog({ template, profiles, onSave, onClose }: 
     setForm({ mode: "new", id: "", name: "", profile, grant: defaultGrant(profile), description: "" });
     setFormError("");
     setFormOpen(true);
+  };
+
+  const switchTemplate = (id: string) => {
+    const next = catalog.find((tpl) => tpl.id === id);
+    if (!next || id === tmplId) return;
+    setTmplId(next.id);
+    setTmplDesc(next.description ?? "");
+    setRoles(cloneRoles(next.roles));
+    setEnabled(new Set(next.roles.filter((role) => !role.disabled).map((role) => role.id)));
+    setFormOpen(false);
+    setNewOpen(false);
+    setFormError("");
+    setNewError("");
+  };
+
+  const startNewTemplate = () => {
+    if (newOpen) {
+      setNewOpen(false);
+      setNewError("");
+      return;
+    }
+    setNewDraft({ id: "", description: "" });
+    setNewError("");
+    setNewOpen(true);
+  };
+
+  const createTemplate = () => {
+    const id = newDraft.id.trim();
+    if (!id) {
+      setNewError(t("team.roles.error.id_required"));
+      return;
+    }
+    if (!ROLE_ID.test(id)) {
+      setNewError(t("team.roles.error.id_invalid"));
+      return;
+    }
+    if (catalog.some((tpl) => tpl.id === id)) {
+      setNewError(t("team.roles.error.template_exists"));
+      return;
+    }
+    // The draft roster is what the new template starts from: the reader shaped
+    // these roles, so a copy is a better blank slate than an empty template
+    // (the kernel refuses a template with no roles anyway).
+    setTmplId(id);
+    setTmplDesc(newDraft.description.trim());
+    setNewOpen(false);
+    setNewError("");
   };
 
   const startEdit = (role: TeamRole) => {
@@ -191,7 +251,8 @@ export function TeamRoleSettingsDialog({ template, profiles, onSave, onClose }: 
     setSaving(true);
     setSaveError("");
     const next: TeamTemplate = {
-      ...template,
+      id: tmplId,
+      description: tmplDesc.trim() || undefined,
       roles: roles.map((role) => ({ ...role, disabled: !enabled.has(role.id) })),
     };
     try {
@@ -218,6 +279,62 @@ export function TeamRoleSettingsDialog({ template, profiles, onSave, onClose }: 
             <StudioIcon name="close" />
           </button>
         </header>
+
+        <div className="team-tpl-row">
+          <label className="team-field team-tpl-pick">
+            <span>{t("team.roles.template_label")}</span>
+            <select data-action="team.roles-template" value={tmplId} disabled={saving} onChange={(e) => switchTemplate(e.target.value)}>
+              {!catalog.some((tpl) => tpl.id === tmplId) && <option value={tmplId}>{tmplId}</option>}
+              {catalog.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>{tpl.id}</option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="act" data-weak="" data-action="team.roles-template-new" aria-expanded={newOpen} onClick={startNewTemplate} disabled={saving}>
+            <StudioIcon name="plus" />{t("team.roles.template_new")}
+          </button>
+        </div>
+        {newOpen && (
+          <div
+            className="team-role-form" data-testid="team-template-form" data-action="team.roles-form-key"
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || saving) return;
+              if (e.target instanceof HTMLInputElement) {
+                e.preventDefault();
+                createTemplate();
+              }
+            }}
+          >
+            <h4>{t("team.roles.template_new")}</h4>
+            <div className="team-role-form-grid">
+              <label className="team-field">
+                <span>{t("team.roles.template_id_label")}</span>
+                <input
+                  data-action="team.roles-field" value={newDraft.id} placeholder={t("team.roles.field_id_placeholder")}
+                  spellCheck={false} disabled={saving}
+                  onChange={(e) => setNewDraft({ ...newDraft, id: e.target.value })}
+                />
+              </label>
+              <label className="team-field">
+                <span>{t("team.roles.template_desc_label")}</span>
+                <input
+                  data-action="team.roles-field" value={newDraft.description} disabled={saving}
+                  onChange={(e) => setNewDraft({ ...newDraft, description: e.target.value })}
+                />
+              </label>
+            </div>
+            {newError && <p className="team-role-error" role="alert">{newError}</p>}
+            <div className="team-role-form-ft">
+              <span className="hint">{t("team.roles.template_hint")}</span>
+              <button type="button" className="act" data-weak="" data-action="team.roles-form-cancel" disabled={saving} onClick={() => { setNewOpen(false); setNewError(""); }}>
+                {t("team.roles.form_cancel")}
+              </button>
+              <button type="button" className="act" data-primary="" data-action="team.roles-template-create" disabled={saving} onClick={createTemplate}>
+                {t("team.roles.template_create")}
+              </button>
+            </div>
+          </div>
+        )}
 
         <div className="team-role-dialog-body">
           <section className="team-role-section">

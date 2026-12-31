@@ -46,7 +46,7 @@ export function TeamRolesSetting({ port }: { port: AgentPort }) {
       </SettingRow>
       {open && template && (
         <TeamRoleSettingsDialog
-          template={template} profiles={catalog?.profiles ?? []}
+          template={template} templates={catalog?.templates ?? []} profiles={catalog?.profiles ?? []}
           onSave={save} onClose={() => setOpen(false)}
         />
       )}

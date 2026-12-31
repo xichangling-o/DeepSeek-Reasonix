@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"reasonix/internal/base/testenv"
 	"reasonix/internal/contract/agentgraph"
@@ -363,7 +364,7 @@ func TestStartTeamRunDispatchesRolesThroughRunner(t *testing.T) {
 		t.Fatalf("StartTeamRun: %v", err)
 	}
 	board := waitTeamBoard(t, c, func(b teamboard.Board) bool {
-		if len(b.Tasks) != 3 {
+		if len(b.Tasks) != 4 {
 			return false
 		}
 		for _, task := range b.Tasks {
@@ -389,8 +390,8 @@ func TestStartTeamRunDispatchesRolesThroughRunner(t *testing.T) {
 	}
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
-	if len(fake.calls) != 3 {
-		t.Fatalf("runner calls = %d, want one per enabled role", len(fake.calls))
+	if len(fake.calls) != 4 {
+		t.Fatalf("runner calls = %d, want one per enabled role plus the summary", len(fake.calls))
 	}
 	byRole := map[string]delegation.RunSpec{}
 	for i, spec := range fake.calls {
@@ -404,7 +405,9 @@ func TestStartTeamRunDispatchesRolesThroughRunner(t *testing.T) {
 		if fake.callIDs[i] != "team/"+spec.Role+"/1" {
 			t.Fatalf("call id = %q for %s", fake.callIDs[i], spec.Role)
 		}
-		if !strings.Contains(spec.Task, "ship the parser") || !strings.Contains(spec.Task, spec.Role) {
+		// The summary spec merges the roles' results, so its prompt names the
+		// goal without carrying its own role id as a task section.
+		if spec.Role != "summary" && (!strings.Contains(spec.Task, "ship the parser") || !strings.Contains(spec.Task, spec.Role)) {
 			t.Fatalf("task prompt missing goal or role: %q", spec.Task)
 		}
 	}
@@ -416,6 +419,12 @@ func TestStartTeamRunDispatchesRolesThroughRunner(t *testing.T) {
 	}
 	if byRole["review"].Profile != "review" {
 		t.Fatalf("review profile = %q, want review", byRole["review"].Profile)
+	}
+	if last := fake.calls[3]; last.Role != "summary" || !last.ReadOnly || last.Profile != "write-up" {
+		t.Fatalf("summary spec = %+v, want a read-only write-up delivery pass", last)
+	}
+	if !strings.Contains(fake.calls[3].Task, "ship the parser") || !strings.Contains(fake.calls[3].Task, "result for coder") {
+		t.Fatalf("summary prompt missing goal or role results: %q", fake.calls[3].Task)
 	}
 }
 
@@ -477,8 +486,146 @@ func TestStartTeamRunRefusesOverlappingRun(t *testing.T) {
 	}
 	close(block)
 	waitTeamBoard(t, c, func(b teamboard.Board) bool {
-		return len(b.Tasks) == 1 && b.Tasks[0].State == teamboard.StateDone
+		for _, task := range b.Tasks {
+			if task.ID == "task/review" {
+				return task.State == teamboard.StateDone
+			}
+		}
+		return false
 	})
+}
+
+// The unified delivery step: once every role is done, the board carries one
+// summary task whose read-only write-up run merges the roles' results, and the
+// goal settles complete only with that delivery counted.
+func TestTeamRunAppendsSummaryDelivery(t *testing.T) {
+	c := teamController(t)
+	fake := &fakeTeamRunner{}
+	c.teamRunner = fake
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "ship the parser", TemplateID: "default", Roles: []string{"coder", "review"}}); err != nil {
+		t.Fatalf("StartTeamRun: %v", err)
+	}
+	board := waitTeamBoard(t, c, func(b teamboard.Board) bool {
+		if len(b.Tasks) != 3 {
+			return false
+		}
+		for _, task := range b.Tasks {
+			if task.State != teamboard.StateDone {
+				return false
+			}
+		}
+		return true
+	})
+	summary := board.Tasks[len(board.Tasks)-1]
+	if summary.ID != "task/summary" || summary.Role != "summary" || summary.Profile != "write-up" {
+		t.Fatalf("summary task = %+v, want the delivery task", summary)
+	}
+	if summary.Result != "result for summary" {
+		t.Fatalf("summary result = %q, want the run's answer kept in full", summary.Result)
+	}
+	if c.GoalStatus() != GoalStatusComplete {
+		t.Fatalf("goal status = %q, want complete", c.GoalStatus())
+	}
+	fake.mu.Lock()
+	defer fake.mu.Unlock()
+	if len(fake.calls) != 3 {
+		t.Fatalf("runner calls = %d, want two roles plus the summary", len(fake.calls))
+	}
+	last := fake.calls[2]
+	if last.Role != "summary" || !last.ReadOnly || last.Profile != "write-up" {
+		t.Fatalf("summary spec = %+v, want a read-only write-up pass", last)
+	}
+	if !strings.Contains(last.Task, "ship the parser") || !strings.Contains(last.Task, "result for coder") || !strings.Contains(last.Task, "result for review") {
+		t.Fatalf("summary prompt missing goal or role results: %q", last.Task)
+	}
+}
+
+// A run where nothing succeeded adds no delivery task.
+func TestTeamRunSkipsSummaryWhenNothingSucceeded(t *testing.T) {
+	c := teamController(t)
+	fake := &fakeTeamRunner{failOnce: map[string]bool{"review": true}}
+	c.teamRunner = fake
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "g", TemplateID: "default", Roles: []string{"review"}}); err != nil {
+		t.Fatalf("StartTeamRun: %v", err)
+	}
+	board := waitTeamBoard(t, c, func(b teamboard.Board) bool {
+		return len(b.Tasks) == 1 && b.Tasks[0].State == teamboard.StateFailed
+	})
+	if len(board.Tasks) != 1 {
+		t.Fatalf("board = %+v, want no summary task after a failed-only run", board.Tasks)
+	}
+}
+
+// A failed delivery pass never blocks the goal: the per-role results stand.
+func TestFailedSummaryDoesNotBlockGoal(t *testing.T) {
+	c := teamController(t)
+	fake := &fakeTeamRunner{failOnce: map[string]bool{"summary": true}}
+	c.teamRunner = fake
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "g", TemplateID: "default", Roles: []string{"review"}}); err != nil {
+		t.Fatalf("StartTeamRun: %v", err)
+	}
+	board := waitTeamBoard(t, c, func(b teamboard.Board) bool {
+		return len(b.Tasks) == 2 && b.Tasks[1].State == teamboard.StateFailed
+	})
+	if board.Tasks[0].State != teamboard.StateDone {
+		t.Fatalf("role task = %+v, want done", board.Tasks[0])
+	}
+	if c.GoalStatus() != GoalStatusComplete {
+		t.Fatalf("goal status = %q, want complete despite the failed summary", c.GoalStatus())
+	}
+}
+
+// The summary delivery task is the kernel's own; a hand retry is refused.
+func TestRetryTeamTaskRefusesSummaryTask(t *testing.T) {
+	c := teamController(t)
+	board := teamboard.Board{
+		Schema: teamboard.Schema, TemplateID: "default",
+		Tasks: []teamboard.Task{
+			{ID: "task/review", Role: "review", State: teamboard.StateDone},
+			{ID: "task/summary", Role: "summary", Profile: "write-up", State: teamboard.StateFailed},
+		},
+	}
+	if err := teamboard.Save(c.sessionPath, board); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	if err := c.RetryTeamTask(t.Context(), "task/summary"); !errors.Is(err, ErrTeamSummaryFixed) {
+		t.Fatalf("summary retry = %v, want ErrTeamSummaryFixed", err)
+	}
+}
+
+// The board keeps a role's answer in full; the old 2000-rune preview cap is gone.
+func TestTeamTaskKeepsFullResult(t *testing.T) {
+	c := teamController(t)
+	long := strings.Repeat("细节", 3000)
+	c.teamRunner = funcTeamRunner(func(_ context.Context, spec delegation.RunSpec) (delegation.RunOutput, error) {
+		return delegation.RunOutput{Ref: "sa_x", Answer: long}, nil
+	})
+	if err := c.StartTeamRun(t.Context(), TeamRunSpec{Goal: "g", TemplateID: "default", Roles: []string{"review"}}); err != nil {
+		t.Fatalf("StartTeamRun: %v", err)
+	}
+	board := waitTeamBoard(t, c, func(b teamboard.Board) bool {
+		for _, task := range b.Tasks {
+			if task.Role == "review" && task.State == teamboard.StateDone {
+				return true
+			}
+		}
+		return false
+	})
+	for _, task := range board.Tasks {
+		if task.Role != "review" {
+			continue
+		}
+		if task.Result != long {
+			t.Fatalf("result = %d runes, want the full %d", utf8.RuneCountInString(task.Result), utf8.RuneCountInString(long))
+		}
+	}
+}
+
+// funcTeamRunner adapts a closure to the TeamRunner surface for one-off specs.
+type funcTeamRunner func(ctx context.Context, spec delegation.RunSpec) (delegation.RunOutput, error)
+
+func (f funcTeamRunner) Run(ctx context.Context, spec delegation.RunSpec) (delegation.RunOutput, error) {
+	return f(ctx, spec)
 }
 
 func TestSaveTeamTemplateHotUpdatesRegistry(t *testing.T) {

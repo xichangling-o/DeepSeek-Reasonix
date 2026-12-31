@@ -92,7 +92,12 @@ func TestSteerTeamTaskRecordsGuidanceAndDeliversByTaskID(t *testing.T) {
 	}
 	close(block)
 	waitTeamBoard(t, c, func(b teamboard.Board) bool {
-		return len(b.Tasks) == 1 && b.Tasks[0].State == teamboard.StateDone
+		for _, task := range b.Tasks {
+			if task.ID == "task/review" {
+				return task.State == teamboard.StateDone
+			}
+		}
+		return false
 	})
 	if err := c.SteerTeamTask("task/review", "too late"); !errors.Is(err, ErrTeamTaskNotRunning) {
 		t.Fatalf("late steer = %v, want ErrTeamTaskNotRunning", err)
@@ -123,7 +128,12 @@ func TestSteerTeamTaskRefusesUndeliveredGuidance(t *testing.T) {
 	}
 	close(block)
 	waitTeamBoard(t, c, func(b teamboard.Board) bool {
-		return len(b.Tasks) == 1 && b.Tasks[0].State == teamboard.StateDone
+		for _, task := range b.Tasks {
+			if task.ID == "task/review" {
+				return task.State == teamboard.StateDone
+			}
+		}
+		return false
 	})
 }
 

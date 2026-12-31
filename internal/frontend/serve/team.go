@@ -161,6 +161,8 @@ func teamRefusal(w http.ResponseWriter, err error) bool {
 		refuse(w, http.StatusConflict, "team.task_not_running", err.Error(), nil)
 	case errors.Is(err, control.ErrTeamSteerEmpty):
 		refuse(w, http.StatusBadRequest, "team.steer_empty", err.Error(), nil)
+	case errors.Is(err, control.ErrTeamSummaryFixed):
+		refuse(w, http.StatusBadRequest, "team.summary_fixed", err.Error(), nil)
 	default:
 		return false
 	}

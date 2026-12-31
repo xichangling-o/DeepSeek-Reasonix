@@ -258,7 +258,7 @@ export function TeamView({ goal, goalStatus, board, canAct, canControl, template
                     <button
                       type="button" className="act team-retry-all" data-weak=""
                       data-action="team.retry-failed"
-                      onClick={() => group.forEach((task) => onRetry(task.id))}
+                      onClick={() => group.filter((task) => task.role !== "summary").forEach((task) => onRetry(task.id))}
                     >
                       {t("team.action.retry_failed")}
                     </button>
@@ -297,6 +297,9 @@ function TeamCard({
   const [resultOpen, setResultOpen] = useState(false);
   const stateKey = STATE_KEY[task.state];
   const custom = !isPresetRole(task.role);
+  // The kernel's own delivery pass: it cannot be steered, stopped or retried
+  // by hand, and it carries no template grant.
+  const summary = task.role === "summary";
   const messages = task.messages ?? [];
   const displayName = taskRoleName(task);
   const rawTitle = task.title?.trim() ?? "";
@@ -313,6 +316,7 @@ function TeamCard({
   return (
     <article
       className="team-card" data-state={task.state} data-custom={custom ? "" : undefined}
+      data-summary={summary ? "" : undefined}
       title={task.state === "failed" ? task.error : undefined}
     >
       <div className="team-card-head">
@@ -360,7 +364,7 @@ function TeamCard({
           })}
         </ul>
       )}
-      {live && (onSteer || onStop) && (
+      {live && !summary && (onSteer || onStop) && (
         <div className="team-card-ctl">
           {onSteer && (
             <>
@@ -398,7 +402,7 @@ function TeamCard({
       <div className="team-card-foot">
         <span>{t("team.attempts", { n: (task.attempt ?? 0) + 1 })}</span>
         {task.ref && <code className="team-card-ref" title={task.ref}>{task.ref}</code>}
-        {task.state === "failed" && canAct && (
+        {task.state === "failed" && canAct && !summary && (
           <button
             type="button" className="act team-retry" data-weak="" data-action="team.retry" data-target={task.id}
             onClick={() => onRetry(task.id)}

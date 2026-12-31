@@ -98,3 +98,48 @@ it("shows the save refusal when the kernel refuses the template", async () => {
   fireEvent.click(screen.getByRole("button", { name: "保存设置" }));
   await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("disk full"));
 });
+
+it("switches templates in the header and saves the picked one", async () => {
+  const second: TeamTemplate = {
+    id: "docs-team",
+    description: "docs",
+    roles: [{ id: "write-up", profile: "write-up", grant: "read" }],
+  };
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(<TeamRoleSettingsDialog template={template} templates={[template, second]} profiles={profiles} onSave={onSave} onClose={() => {}} />);
+  fireEvent.change(screen.getByLabelText("模板"), { target: { value: "docs-team" } });
+  expect(screen.getByText("已启用 1 / 1 个角色")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "保存设置" }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+  const saved = onSave.mock.calls[0][0] as TeamTemplate;
+  expect(saved.id).toBe("docs-team");
+  expect(saved.roles.map((role) => role.id)).toEqual(["write-up"]);
+});
+
+it("creates a new template from the current draft and saves it under the new id", async () => {
+  const onSave = vi.fn().mockResolvedValue(undefined);
+  render(<TeamRoleSettingsDialog template={template} templates={[template]} profiles={profiles} onSave={onSave} onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "新建模板" }));
+  fireEvent.change(screen.getByLabelText("新模板 ID"), { target: { value: "qa-team" } });
+  fireEvent.change(screen.getByLabelText("模板描述（可选）"), { target: { value: "qa roster" } });
+  fireEvent.click(screen.getByRole("button", { name: "创建模板" }));
+  // The draft carries the copied roster; disabling one role proves the copy.
+  fireEvent.click(screen.getByLabelText("已启用 探索"));
+  fireEvent.click(screen.getByRole("button", { name: "保存设置" }));
+  await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+  const saved = onSave.mock.calls[0][0] as TeamTemplate;
+  expect(saved.id).toBe("qa-team");
+  expect(saved.description).toBe("qa roster");
+  expect(saved.roles).toHaveLength(4);
+  expect(saved.roles.find((role) => role.id === "explore")?.disabled).toBe(true);
+});
+
+it("refuses a new template id that already exists", () => {
+  const onSave = vi.fn();
+  render(<TeamRoleSettingsDialog template={template} templates={[template]} profiles={profiles} onSave={onSave} onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "新建模板" }));
+  fireEvent.change(screen.getByLabelText("新模板 ID"), { target: { value: "default" } });
+  fireEvent.click(screen.getByRole("button", { name: "创建模板" }));
+  expect(screen.getByRole("alert").textContent).toBe("模板 ID 已存在，请换一个。");
+  expect(onSave).not.toHaveBeenCalled();
+});

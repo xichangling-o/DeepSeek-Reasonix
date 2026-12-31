@@ -26,8 +26,11 @@ type Role struct {
 	Description string `json:"description,omitempty"`
 	Profile     string `json:"profile"`
 	Grant       string `json:"grant"`
-	Writes      string `json:"writes,omitempty"`
-	Disabled    bool   `json:"disabled,omitempty"`
+	// Writes is free-text advisory metadata an authoring template may carry
+	// for its write roles; the enforced authority is Grant alone, and a write
+	// role's changes pass the session's own approval gates like any writer.
+	Writes   string `json:"writes,omitempty"`
+	Disabled bool   `json:"disabled,omitempty"`
 }
 
 // Template is one named team layout.
@@ -125,7 +128,7 @@ var defaultTemplate = Template{
 		{ID: "write-up", Profile: "write-up", Grant: GrantRead},
 		{ID: "verify", Profile: "verify", Grant: GrantRead},
 		{ID: "coder", Profile: "coder", Grant: GrantWrite},
-		{ID: "refactor", Profile: "refactor", Grant: GrantWrite, Writes: "write paths leased by the session"},
+		{ID: "refactor", Profile: "refactor", Grant: GrantWrite},
 	},
 }
 

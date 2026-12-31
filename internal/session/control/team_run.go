@@ -10,9 +10,7 @@ import (
 	"unicode/utf8"
 
 	"reasonix/internal/contract/agentgraph"
-	"reasonix/internal/contract/event"
 	"reasonix/internal/ext/extension"
-	"reasonix/internal/runtime/agent"
 	"reasonix/internal/runtime/delegation"
 	"reasonix/internal/runtime/team"
 	"reasonix/internal/state/teamboard"
@@ -62,6 +60,9 @@ var (
 	ErrTeamTaskNotRunning = errors.New("team task is not running")
 	// ErrTeamSteerEmpty reports an empty steering message.
 	ErrTeamSteerEmpty = errors.New("team steering message is empty")
+	// ErrTeamSummaryFixed reports a retry on the summary delivery task, which
+	// the kernel runs itself whenever a fresh team run ends — never by hand.
+	ErrTeamSummaryFixed = errors.New("the summary delivery task cannot be retried")
 )
 
 // teamRunState tracks the team executions this controller still owns, so a
@@ -324,6 +325,10 @@ func (c *Controller) RetryTeamTask(ctx context.Context, taskID string) error {
 		c.mu.Unlock()
 		return fmt.Errorf("%w: %s is %s", ErrTeamTaskNotFailed, taskID, state)
 	}
+	if board.Tasks[index].Role == summaryRoleID {
+		c.mu.Unlock()
+		return fmt.Errorf("%w: %s", ErrTeamSummaryFixed, taskID)
+	}
 	tmpl, ok := registry.LookupTemplate(board.TemplateID)
 	if !ok {
 		c.mu.Unlock()
@@ -421,6 +426,8 @@ func (c *Controller) executeTeamRun(ctx context.Context, sessionPath, parentSess
 	c.recordTeamMessages(sessionPath, mailbox.Drain("parent"))
 	if ctx.Err() != nil {
 		c.failQueuedTeamTasks(sessionPath, ctx.Err())
+	} else {
+		c.executeTeamSummary(ctx, sessionPath, parentSession, goal)
 	}
 	c.finishTeamGoal(sessionPath, goal)
 }
@@ -435,45 +442,8 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 	if taskID == "" {
 		taskID = "task/" + role.ID
 	}
-	attempt := task.Attempt
-	callID := fmt.Sprintf("team/%s/%d", role.ID, attempt+1)
-	nodeID := callID + "/0"
-
-	if err := ctx.Err(); err != nil {
-		_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
-			t.State = teamboard.StateFailed
-			t.Failure = string(delegation.FailureCancelled)
-			t.Error = "team run cancelled: " + err.Error()
-		})
-		return
-	}
-	taskCtx, cancelTask := context.WithCancel(ctx)
-	untrackTask := c.teamRun.trackTask(taskID, cancelTask)
-	defer func() {
-		untrackTask()
-		cancelTask()
-	}()
-	_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
-		t.State = teamboard.StateRunning
-		t.NodeID = nodeID
-		t.Ref = ""
-		t.Result = ""
-		t.Error = ""
-		t.Failure = ""
-		t.Read, t.Wrote = nil, nil
-		t.Tokens, t.WallMs = 0, 0
-	})
-
-	sink := event.Sink(event.Discard)
-	if c.sink != nil {
-		sink = teamUsageSink{AuditForwarder: event.AuditForwarder{Inner: c.sink}}
-	}
-	runCtx := agent.WithParentSession(taskCtx, parentSession)
-	if mailbox != nil {
-		runCtx = delegation.WithMailbox(runCtx, mailbox, role.ID)
-	}
-	runCtx = agent.WithToolCallContext(runCtx, callID, sink, c, false)
-	out, err := c.teamRunner.Run(runCtx, delegation.RunSpec{
+	task.ID = taskID
+	c.dispatchTeamTask(ctx, sessionPath, parentSession, task, delegation.RunSpec{
 		Title:    teamRoleTitle(role),
 		Task:     teamRoleTaskPrompt(goal, role, peers),
 		Kind:     "team",
@@ -481,34 +451,8 @@ func (c *Controller) executeTeamRole(ctx context.Context, sessionPath, parentSes
 		Role:     role.ID,
 		Profile:  role.Profile,
 		ReadOnly: role.Grant != team.GrantWrite,
-		Index:    0,
 		SteerKey: taskID,
-		OnRef:    func(ref string) { _ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) { t.Ref = ref }) },
-	})
-	env := delegation.Envelope(teamRoleTitle(role), out, err, 0)
-	if err != nil {
-		msg := strings.TrimSpace(env.Error)
-		if ctx.Err() != nil {
-			msg = "team run cancelled: " + ctx.Err().Error()
-		} else if taskCtx.Err() != nil {
-			msg = "stopped by user"
-		}
-		_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
-			t.State = teamboard.StateFailed
-			t.Error = truncateTeamText(msg, 1000)
-			applyTeamEnvelope(t, env)
-		})
-		c.finishTeamGoal(sessionPath, goal)
-		return
-	}
-	result := truncateTeamText(strings.TrimSpace(out.Answer), 2000)
-	_ = c.patchTeamTask(sessionPath, taskID, func(t *teamboard.Task) {
-		t.State = teamboard.StateDone
-		t.Ref = env.Ref
-		t.Result = result
-		t.Error = ""
-		applyTeamEnvelope(t, env)
-	})
+	}, mailbox)
 	c.finishTeamGoal(sessionPath, goal)
 }
 
@@ -541,6 +485,11 @@ func (c *Controller) finishTeamGoal(sessionPath, goal string) {
 			return
 		case teamboard.StateDone:
 		default:
+			if task.Role == summaryRoleID {
+				// A failed delivery pass never blocks the goal: the per-role
+				// results still stand.
+				continue
+			}
 			allDone = false
 		}
 	}
@@ -553,19 +502,6 @@ func (c *Controller) finishTeamGoal(sessionPath, goal string) {
 	}
 	path, data, ok := c.goals.stop(status, c.goalTodos())
 	c.persistGoalState(path, data, ok)
-}
-
-// teamUsageSink forwards only usage to the session stream: a team role's tool
-// events have no parent card in the transcript, so they are dropped while their
-// spend still counts.
-type teamUsageSink struct {
-	event.AuditForwarder
-}
-
-func (s teamUsageSink) Emit(e event.Event) {
-	if e.Kind == event.Usage && s.Inner != nil {
-		s.Inner.Emit(e)
-	}
 }
 
 // patchTeamTask applies one mutation to a board task under the session lock,

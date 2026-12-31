@@ -51,8 +51,9 @@ type Task struct {
 	Attempt     int      `json:"attempt,omitempty"`
 	RetryOf     string   `json:"retryOf,omitempty"`
 	CheckIDs    []string `json:"checkIds,omitempty"`
-	// Ref is the sub-agent reference the role's run persisted; Result is a
-	// bounded preview of its final answer and Error why a failed run stopped.
+	// Ref is the sub-agent reference the role's run persisted; Result is the
+	// run's final answer in full (the workbench folds the display), and Error
+	// is why a failed run stopped.
 	Ref    string `json:"ref,omitempty"`
 	Result string `json:"result,omitempty"`
 	Error  string `json:"error,omitempty"`

@@ -796,7 +796,7 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
           sideHost,
         )}
       {teamRolesOpen && teamTemplate && (
-        <TeamRoleSettingsDialog template={teamTemplate} profiles={teamCatalog?.profiles ?? []} onSave={saveTeamTemplate} onClose={closeTeamRoles} />
+        <TeamRoleSettingsDialog template={teamTemplate} templates={teamCatalog?.templates ?? []} profiles={teamCatalog?.profiles ?? []} onSave={saveTeamTemplate} onClose={closeTeamRoles} />
       )}
     </section>
   );

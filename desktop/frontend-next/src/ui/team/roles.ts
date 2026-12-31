@@ -32,6 +32,9 @@ const PRESET_ROLE_KEYS: Record<string, { name: string; desc: string }> = {
   verify: { name: "team.role.verify.name", desc: "team.role.verify.desc" },
   coder: { name: "team.role.coder.name", desc: "team.role.coder.desc" },
   refactor: { name: "team.role.refactor.name", desc: "team.role.refactor.desc" },
+  // Not a template role: the kernel's own delivery pass merges the roles'
+  // results into one final report at the end of a run.
+  summary: { name: "team.role.summary.name", desc: "team.role.summary.desc" },
 };
 
 const PROFILE_KEYS: Record<string, string> = {
