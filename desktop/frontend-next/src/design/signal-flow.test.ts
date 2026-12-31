@@ -67,8 +67,13 @@ describe("the running-task flow around the composer", () => {
     expect(css).toContain("--flow-blue: #8B7CFF");
   });
 
-  it("falls back to a static arc for OS reduced motion, but keeps the running indicator animated when the app's effects switch is reduced", () => {
+  it("falls back to a static arc for OS reduced motion, reduced effects and software-rendered launches", () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation:\s*none[\s\S]*?rotate\(150deg\)/);
-    expect(css).not.toContain('data-effects="reduced"');
+    const reduced = block(':root[data-effects="reduced"] .pane[data-run="running"] .compose > .glowring > i::before');
+    expect(reduced).toMatch(/animation:\s*none/);
+    expect(reduced).toMatch(/transform:\s*translate\(-50%, -50%\) rotate\(150deg\)/);
+    const soft = block(':root[data-software] .pane[data-run="running"] .compose > .glowring > i::before');
+    expect(soft).toMatch(/animation:\s*none/);
+    expect(css).toMatch(/data-software\] \.pane\[data-run="running"\] \.compose > \.glowring::after\s*\{\s*opacity:\s*\.7/);
   });
 });

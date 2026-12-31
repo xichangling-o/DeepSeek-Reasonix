@@ -137,12 +137,25 @@
   to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
-/* OS-level reduced motion keeps a calm static arc, no movement. The app's
-   visual-effects switch drops ambient glass/glow layers, but the running
-   indicator stays animated so it still matches the prototype. */
+/* OS-level reduced motion, the app's reduced-effects switch, and launches
+   without GPU compositing (software raster paints every frame on the CPU,
+   where this rotation is the most expensive resident animation) all settle
+   the comet into a calm static arc and calm the halo. The running indicator
+   itself stays: the border tint and the arc still mark the working pane. */
 @media (prefers-reduced-motion: reduce) {
   .pane[data-run="running"] .compose > .glowring > i::before {
     animation: none;
     transform: translate(-50%, -50%) rotate(150deg);
   }
+}
+
+:root[data-effects="reduced"] .pane[data-run="running"] .compose > .glowring > i::before,
+:root[data-software] .pane[data-run="running"] .compose > .glowring > i::before {
+  animation: none;
+  transform: translate(-50%, -50%) rotate(150deg);
+}
+
+:root[data-effects="reduced"] .pane[data-run="running"] .compose > .glowring::after,
+:root[data-software] .pane[data-run="running"] .compose > .glowring::after {
+  opacity: .7;
 }

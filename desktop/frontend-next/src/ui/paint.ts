@@ -153,5 +153,20 @@ export function usePaint(hub: HubPort, runtimes: RuntimeView[], running: boolean
     else delete document.documentElement.dataset.effects;
   }, [effects]);
 
+  // One launch-time fact: whether this window got GPU compositing at all. A
+  // launch without it (the saved switch, or a system that only offers software
+  // raster) paints every frame on the CPU, so the root dataset carries
+  // `data-software` and the running-state animation degrades to a static arc.
+  useEffect(() => {
+    let alive = true;
+    host().graphics().then((g) => {
+      if (!alive) return;
+      const soft = !!g && (g.launchedOff || (g.compositing !== "" && !/^enabled/i.test(g.compositing)));
+      if (soft) document.documentElement.dataset.software = "";
+      else delete document.documentElement.dataset.software;
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   return { theme, setTheme, scheme, contrast, setContrast, weight, setWeight, effects, look, onLook, pack, reloadThemes };
 }
