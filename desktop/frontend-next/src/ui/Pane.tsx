@@ -699,9 +699,6 @@ function PaneView({ port, hub, rt, title, active, visible, sideHost, side, onFoc
           analysis; hidden removes it from layout without throwing its state
           away. */}
       <div className="compose" hidden={tab !== "flow"} data-rise={isRising() ? "" : undefined}>
-        <span className="glowring" aria-hidden="true">
-          <i />
-        </span>
         {/* Everything stacked above the input box shares one ceiling, so no
             child of this region may grow without bound. */}
         <PlanFold plan={s.plan} goal={status?.goal} goalStatus={status?.goalStatus} goalRuntime={status?.goalRuntime} shown={tab === "flow"} running={running} paused={blocked}

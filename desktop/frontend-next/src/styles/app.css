@@ -1477,51 +1477,10 @@
                 0 14px 34px -22px color-mix(in srgb, var(--accent) 50%, transparent);
   }
 
-  .pane[data-run="running"] .compose:focus-within {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .13),
-                0 0 0 3px color-mix(in srgb, var(--net) 10%, transparent),
-                0 14px 34px -22px color-mix(in srgb, var(--net) 42%, transparent);
-  }
-  .pane[data-run="running"] .compose:focus-within::after {
-    border-color: color-mix(in srgb, var(--net) 55%, var(--border));
-  }
-
-  .glowring {
-    position: absolute; inset: -1px; border-radius: calc(var(--r-lg) + 1px); padding: 1px;
-    pointer-events: none; overflow: hidden; opacity: 0;
-    transition: opacity var(--m-panel);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-            mask-composite: exclude;
-  }
-
-  .pane[data-run="running"] .glowring { opacity: 1; --glow: var(--net) }
   .pane[data-run="halt"] .compose::after { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)) }
 
   .pane[data-run="halt"]:has(.apv:not([data-sealed]), .ask) .compose:not(:focus-within)::after {
     border-color: var(--border);
-  }
-
-  .glowring i {
-    position: absolute; width: 150px; height: 150px;
-    background: radial-gradient(circle closest-side,
-      var(--glow) 0%,
-      color-mix(in srgb, var(--glow) 42%, transparent) 38%,
-      transparent 72%);
-    offset-path: border-box;
-    offset-distance: 0%;
-    animation: trace 3.4s linear infinite;
-
-    animation-play-state: paused;
-  }
-  .pane[data-run="running"] .glowring i { animation-play-state: running }
-  @keyframes trace { to { offset-distance: 100% } }
-
-  @supports not (offset-path: border-box) {
-    .glowring { display: none }
-    .pane[data-run="running"] .compose::after { border-color: var(--net) }
-    .pane[data-run="halt"] .compose::after { border-color: var(--accent) }
   }
 
   .compose textarea {
@@ -1987,7 +1946,6 @@
 
   @media (prefers-reduced-motion: reduce) {
     .pip, .caret { animation: none !important; opacity: 1 !important }
-    .glowring { display: none }
     .pane[data-run="running"] .compose::after { border-color: var(--net) }
     .pane[data-run="halt"] .compose::after { border-color: var(--accent) }
     .call, .nest, .ask, .hits > *, .steps > *, .term-l, .dl, .plan .s, .find,
@@ -3977,7 +3935,6 @@
   }
   .pane[data-off] { visibility: hidden; pointer-events: none; content-visibility: hidden }
   .pane[data-off] .call[data-running] > .g .sym,
-  .pane[data-off] .glowring i,
   .pane[data-off] :is(.await i, .caret) { animation-play-state: paused !important }
 
   .pane:not([data-off]) { view-transition-name: pane }
